@@ -31,6 +31,14 @@ Route::get('/estudiante/solicitar', function () {
     return Inertia::render('estudiante/SolicitarView');
 });
 
+//5.21 estudiante (seguimiento)
+Route::get('/estudiante/mis-tutorias', function () {
+    return Inertia::render('estudiante/MisTutoriasView');
+});
+Route::get('/estudiante/postulacion', function () {
+    return Inertia::render('estudiante/PostulacionView');
+});
+
 //5.19 tutor
 Route::get('/tutor/agenda', function () {
     return Inertia::render('tutor/AgendaView');
