@@ -170,3 +170,146 @@
         @apply bg-background text-foreground;
     }
 }
+
+/* === Estilos Magnus Academy === */
+:root {
+    --mg-primary: #1e3a8a;
+    --mg-primary-dark: #172554;
+    --accent: #f59e0b;
+    --ink: #0f172a;
+    --grey: #5a6478;
+    --grey-light: #94a3b8;
+    --borde: #e2e8f0;
+}
+
+.contenedor {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0 20px;
+}
+
+.pagina {
+    padding-top: 16px;
+    padding-bottom: 64px;
+}
+
+.encabezado {
+    background: linear-gradient(135deg, var(--mg-primary) 0%, var(--mg-primary-dark) 100%);
+    color: #ffffff;
+    padding: 28px 0 44px;
+    border-bottom-left-radius: 28px;
+    border-bottom-right-radius: 28px;
+}
+
+.encabezado.corto {
+    padding-bottom: 24px;
+}
+
+.enc-fila {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.enc-titulo {
+    font-size: 26px;
+    font-weight: 700;
+    margin: 0;
+    line-height: 1.2;
+    color: #ffffff;
+}
+
+.enc-sub {
+    font-size: 14px;
+    opacity: 0.85;
+    margin: 4px 0 0;
+    color: #ffffff;
+}
+
+.marca-blanca {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 15px;
+    margin-bottom: 16px;
+    color: #ffffff;
+}
+
+.marca-blanca small {
+    font-weight: 500;
+    opacity: 0.75;
+    letter-spacing: 1px;
+    font-size: 11px;
+}
+
+.btn-vidrio,
+.logo-vidrio {
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+    border-radius: 12px;
+    width: 42px;
+    height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.btn-vidrio:hover {
+    background: rgba(255, 255, 255, 0.24);
+}
+
+.flotante {
+    margin-top: -26px;
+    margin-bottom: 12px;
+}
+
+.card-flotante {
+    background: #ffffff;
+    border: 1px solid var(--borde);
+    border-radius: 16px;
+    box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
+}
+
+.chip-tu {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--borde);
+    background: #ffffff;
+    color: var(--grey);
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.chip-tu:hover {
+    border-color: var(--mg-primary);
+    color: var(--mg-primary);
+}
+
+.chip-tu.on {
+    background: var(--mg-primary);
+    border-color: var(--mg-primary);
+    color: #ffffff;
+}
+
+.resumen {
+    font-size: 13.5px;
+    color: var(--grey);
+    font-weight: 500;
+}
+
+.grilla {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 18px;
+}
+
