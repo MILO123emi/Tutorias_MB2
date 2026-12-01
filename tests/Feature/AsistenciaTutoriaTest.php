@@ -125,7 +125,7 @@ test('el API responde 429 en español cuando se pasa el límite de intentos', fu
 
     foreach (range(1, 11) as $intento) {
         $respuesta = $this->postJson('/api/v1/auth/login', [
-            'email' => "invalido{$intento}@unicah.edu",
+            'email' => 'invalido@unicah.edu',
             'password' => 'incorrecta',
         ]);
     }

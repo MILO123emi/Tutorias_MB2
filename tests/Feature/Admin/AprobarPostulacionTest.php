@@ -97,7 +97,8 @@ test('el tutor aprobado entra a su agenda y aparece en la busqueda de tutores', 
     Sanctum::actingAs($admin);
     $this->postJson("/api/v1/admin/postulaciones/{$perfil->id}/aprobar")->assertOk();
 
-    Sanctum::actingAs($postulante);
+    // fresh() para no reusar el perfil PENDIENTE que quedó cargado en el modelo
+    Sanctum::actingAs($postulante->fresh());
     $this->getJson('/api/v1/mi-agenda')->assertOk();
 
     $otro = User::factory()->create(['carrera_id' => $postulante->carrera_id]);

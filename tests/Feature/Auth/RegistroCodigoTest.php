@@ -80,3 +80,38 @@ test('suma un intento con un código incorrecto', function () {
         'intentos' => 1,
     ]);
 });
+
+test('devuelve un registro_token con el código correcto después de un intento incorrecto', function () {
+    $expiraAt = now()->addMinutes(15)->startOfSecond();
+    $registro = CodigoVerificacion::create([
+        'correo' => 'nuevo@unicah.edu',
+        'tipo' => 'VERIFICAR_CORREO',
+        'codigo_hash' => Hash::make('123456'),
+        'intentos' => 0,
+        'expira_at' => $expiraAt,
+        'ultimo_envio_at' => now(),
+    ]);
+
+    $this->postJson('/api/v1/auth/registro/verificar-codigo', [
+        'correo' => 'nuevo@unicah.edu',
+        'codigo' => '000000',
+    ])->assertUnprocessable()->assertJsonValidationErrors('codigo');
+
+    $registro->refresh();
+    expect($registro->intentos)->toBe(1);
+    expect($registro->expira_at->toDateTimeString())->toBe($expiraAt->toDateTimeString());
+
+    $this->travel(2)->seconds();
+
+    $respuesta = $this->postJson('/api/v1/auth/registro/verificar-codigo', [
+        'correo' => 'nuevo@unicah.edu',
+        'codigo' => '123456',
+    ])->assertOk()->assertJsonStructure(['registro_token']);
+
+    $token = $respuesta->json('registro_token');
+    expect($token)->toBeString()->toHaveLength(64);
+    $this->assertDatabaseHas('codigos_verificacion', [
+        'id' => $registro->id,
+        'token_registro_hash' => hash('sha256', $token),
+    ]);
+});

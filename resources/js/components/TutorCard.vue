@@ -1,28 +1,41 @@
 <script setup>
-import { computed } from 'vue'
-import UserAvatar from './UserAvatar.vue'
-import { router } from '@inertiajs/vue3'
+import { computed } from "vue";
+import UserAvatar from "./UserAvatar.vue";
+import { router } from "@inertiajs/vue3";
 
-const props = defineProps({ tutor: { type: Object, required: true } })
-const esNuevo = computed(() => props.tutor.totalCalificaciones < 3)
-const materias = computed(() => props.tutor.materias.map((m) => m.nombre).join(' · '))
+const props = defineProps({ tutor: { type: Object, required: true } });
+const esNuevo = computed(() => props.tutor.totalCalificaciones < 3);
+const materias = computed(() => props.tutor.materias.map((m) => m.nombre).join(" · "));
+import { ChevronRight, Star } from "@lucide/vue";
+
+import SpotlightCard from "@/components/bits/SpotlightCard.vue";
 </script>
 
 <template>
-  <a :href="`/estudiante/tutores/${tutor.id}`" class="tu-card clic d-flex align-center pa-4" style="gap: 14px" @click.prevent="router.visit(`/estudiante/tutores/${tutor.id}`)">
-    <UserAvatar :size="64" />
-    <div style="flex: 1; min-width: 0">
-      <div class="text-body-1 font-weight-bold text-truncate">{{ tutor.name }}</div>
-      <div class="text-caption t-muted mt-1 text-truncate">{{ typeof tutor.carrera === 'string' ? tutor.carrera : tutor.carrera?.nombre }}</div>
-      <div class="text-caption t-primary mt-1 text-truncate">{{ materias }}</div>
-      <div class="mt-2">
-        <span v-if="esNuevo" class="pill pill-sol">Nuevo</span>
-        <span v-else class="d-inline-flex align-center" style="gap: 4px">
-          <v-icon icon="mdi-star" size="16" color="#FFC21F" />
-          <span class="text-body-2 font-weight-bold">{{ Number(tutor.promedio ?? tutor.promedio_calificacion).toFixed(1) }} ({{ tutor.totalCalificaciones ?? tutor.total_calificaciones }})</span>
-        </span>
+  <SpotlightCard class="tutor-explorar h-full"
+    ><a
+      :href="`/estudiante/tutores/${tutor.id}`"
+      class="flex h-full flex-col p-6"
+      @click.prevent="router.visit(`/estudiante/tutores/${tutor.id}`)"
+      ><div class="flex items-start justify-between gap-3">
+        <UserAvatar :size="72" :src="tutor.foto_url" :nombre="tutor.name" /><span
+          v-if="esNuevo"
+          class="pill pill-sol"
+          data-bounce
+          >Nuevo tutor</span
+        ><span v-else class="pill pill-azul" data-bounce
+          ><Star :size="14" class="mr-1 fill-current" />{{
+            Number(tutor.promedio ?? tutor.promedio_calificacion).toFixed(1)
+          }}
+          ({{ tutor.totalCalificaciones ?? tutor.total_calificaciones }})</span
+        >
       </div>
-    </div>
-    <v-icon icon="mdi-chevron-right" size="22" color="#5A6478" />
-  </a>
+      <h2 class="mt-5 text-lg font-extrabold whitespace-normal">{{ tutor.name }}</h2>
+      <p class="mt-1 text-xs text-muted-foreground">
+        {{ typeof tutor.carrera === "string" ? tutor.carrera : tutor.carrera?.nombre }}
+      </p>
+      <p class="mt-4 flex-1 text-sm text-primary">{{ materias }}</p>
+      <span class="mt-6 flex items-center justify-between border-t pt-4 text-sm font-bold"
+        >Ver perfil y horarios<ChevronRight :size="20" /></span></a
+  ></SpotlightCard>
 </template>

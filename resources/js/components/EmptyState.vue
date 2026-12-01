@@ -1,16 +1,12 @@
 <script setup>
+import EstadoVacio from "@/components/magnus/EstadoVacio.vue";
 defineProps({
   texto: String,
-  mascota: { type: String, default: 'libros' }, // saludo | libros | pensando | pulgar | feliz
+  mascota: { type: String, default: "pensando" }, // saludo | libros | pensando | pulgar | feliz
   accion: String,
-})
-defineEmits(['accion'])
+});
+defineEmits(["accion"]);
 </script>
-
 <template>
-  <div class="vacio">
-    <img :src="`/img/magnus-${mascota}.webp`" alt="" />
-    <div>{{ texto }}</div>
-    <v-btn v-if="accion" class="btn-chico azul mt-3" @click="$emit('accion')">{{ accion }}</v-btn>
-  </div>
+  <EstadoVacio :texto="texto" :mascota="mascota" :accion="accion" @accion="$emit('accion')" />
 </template>
