@@ -28,21 +28,21 @@ Route::prefix('v1')->group(function () {
     Route::prefix('auth')->group(function () {
         // ---------- Sin token ----------
         Route::post('registro/enviar-codigo', [RegistroController::class, 'enviarCodigo'])
-            ->middleware('throttle:10,1');
+            ->middleware('throttle:api-registro-enviar-codigo');
         Route::post('registro/verificar-codigo', [RegistroController::class, 'verificarCodigo'])
-            ->middleware('throttle:20,1');
+            ->middleware('throttle:api-registro-verificar-codigo');
         Route::post('registro/completar', [RegistroController::class, 'completar'])
-            ->middleware('throttle:10,1');
+            ->middleware('throttle:api-registro-completar');
         Route::get('registro/carreras', [CarreraController::class, 'index'])
-            ->middleware('throttle:30,1');
+            ->middleware('throttle:api-registro-carreras');
 
         Route::post('recuperar/enviar-codigo', [RecuperacionController::class, 'enviarCodigo'])
-            ->middleware('throttle:10,1');
+            ->middleware('throttle:api-recuperar-enviar-codigo');
         Route::post('recuperar/restablecer', [RecuperacionController::class, 'restablecer'])
-            ->middleware('throttle:20,1');
+            ->middleware('throttle:api-recuperar-restablecer');
 
         Route::post('login', [SesionController::class, 'login'])
-            ->middleware('throttle:10,1');
+            ->middleware('throttle:api-login');
 
         // ---------- Con token ----------
         Route::middleware(['auth:sanctum', 'cuenta.activa'])->group(function () {
