@@ -1,7 +1,10 @@
 <?php
 
-use Inertia\Inertia;
 use App\Http\Controllers\Auth\RegistroController;
+use App\Http\Controllers\Web\AdminController;
+use App\Http\Controllers\Web\EstudianteController;
+use App\Http\Controllers\Web\TutorController as WebTutorController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'Welcome')->name('home');
@@ -16,42 +19,40 @@ Route::middleware('guest')->group(function () {
     Route::post('registro/completar', [RegistroController::class, 'completar'])->name('registro.completar.store');
 });
 
+Route::middleware(['auth', 'cuenta.activa'])->group(function () {
+    Route::get('/estudiante/explorar', [EstudianteController::class, 'explorar'])->name('estudiante.explorar');
+    Route::get('/estudiante/tutores/{id}', [EstudianteController::class, 'tutor'])->whereNumber('id')->name('estudiante.tutor');
+    Route::get('/estudiante/tutores/{id}/solicitar', [EstudianteController::class, 'solicitar'])->whereNumber('id')->name('estudiante.solicitar');
+    Route::post('/estudiante/tutorias', [EstudianteController::class, 'reservar'])->name('estudiante.reservar');
+    Route::get('/estudiante/tutorias/{tutoria}/confirmacion', [EstudianteController::class, 'confirmacion'])->name('estudiante.confirmacion');
+    Route::get('/estudiante/mis-tutorias', [EstudianteController::class, 'misTutorias'])->name('estudiante.mis-tutorias');
+    Route::get('/estudiante/postulacion', [EstudianteController::class, 'postulacion'])->name('estudiante.postulacion');
+    Route::post('/estudiante/postulacion', [EstudianteController::class, 'postular'])->name('estudiante.postular');
+    Route::post('/tutorias/{tutoria}/cancelar', [EstudianteController::class, 'cancelar'])->name('tutorias.cancelar');
+    Route::post('/tutorias/{tutoria}/inasistencia', [EstudianteController::class, 'inasistencia'])->name('tutorias.inasistencia');
+    Route::post('/tutorias/{tutoria}/calificar', [EstudianteController::class, 'calificar'])->name('tutorias.calificar');
+    Route::middleware('tutor')->group(function () {
+        Route::get('/tutor/agenda', [WebTutorController::class, 'agenda'])->name('tutor.agenda');
+        Route::post('/tutorias/{tutoria}/asistencia', [WebTutorController::class, 'asistencia'])->name('tutorias.asistencia');
+        Route::get('/tutor/horarios', [WebTutorController::class, 'horarios'])->name('tutor.horarios');
+        Route::put('/tutor/horarios', [WebTutorController::class, 'guardarHorarios'])->name('tutor.horarios.update');
+    });
+    Route::middleware('admin')->prefix('admin')->group(function () {
+        Route::get('/', [AdminController::class, 'resumen'])->name('admin.resumen');
+        Route::get('/postulaciones', [AdminController::class, 'postulaciones'])->name('admin.postulaciones');
+        Route::post('/postulaciones/{perfil}/aprobar', [AdminController::class, 'aprobar'])->whereNumber('perfil')->name('admin.postulaciones.aprobar');
+        Route::post('/postulaciones/{perfil}/rechazar', [AdminController::class, 'rechazar'])->whereNumber('perfil')->name('admin.postulaciones.rechazar');
+        Route::get('/fotos', [AdminController::class, 'fotos'])->name('admin.fotos');
+        Route::post('/fotos/{solicitud}/aprobar', [AdminController::class, 'aprobarFoto'])->whereNumber('solicitud')->name('admin.fotos.aprobar');
+        Route::post('/fotos/{solicitud}/rechazar', [AdminController::class, 'rechazarFoto'])->whereNumber('solicitud')->name('admin.fotos.rechazar');
+        Route::get('/no-realizadas', [AdminController::class, 'noRealizadas'])->name('admin.no-realizadas');
+        Route::get('/bitacora', [AdminController::class, 'bitacora'])->name('admin.bitacora');
+    });
+    Route::get('/dashboard', function (Request $request) {
+        $user = $request->user();
 
-//5.19 estudiante
-Route::get('/estudiante/explorar', function () {
-    return Inertia::render('estudiante/ExplorarView');
-});
-Route::get('/estudiante/perfiltutor', function () {
-    return Inertia::render('estudiante/PerfilTutorView');
-});
-Route::get('/estudiante/confirmacion', function () {
-    return Inertia::render('estudiante/ConfirmacionView');
-});
-Route::get('/estudiante/solicitar', function () {
-    return Inertia::render('estudiante/SolicitarView');
-});
-
-//5.21 estudiante (seguimiento)
-Route::get('/estudiante/mis-tutorias', function () {
-    return Inertia::render('estudiante/MisTutoriasView');
-});
-Route::get('/estudiante/postulacion', function () {
-    return Inertia::render('estudiante/PostulacionView');
-});
-
-//5.19 tutor
-Route::get('/tutor/agenda', function () {
-    return Inertia::render('tutor/AgendaView');
-});
-Route::get('/tutor/horarios', function () {
-    return Inertia::render('tutor/HorariosView');
-});
-
-
-
-
-Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+        return redirect()->route($user->esAdmin() ? 'admin.resumen' : ($user->esTutorAprobado() ? 'tutor.agenda' : 'estudiante.explorar'));
+    })->name('dashboard');
 });
 
 require __DIR__.'/settings.php';

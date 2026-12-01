@@ -1,49 +1,32 @@
 <script setup>
 import { computed, ref } from 'vue'
+import { router } from '@inertiajs/vue3'
 import AppHeader from '../../components/AppHeader.vue'
 import TutorCard from '../../components/TutorCard.vue'
 import EmptyState from '../../components/EmptyState.vue'
 
-const MI_CARRERA = 'Ing. en Sistemas'
-const tutores = [
-  { id: 1, name: 'Denis Zuniga', carrera: 'Ing. en Sistemas', promedio: 4.8, totalCalificaciones: 12, modalidades: ['PRESENCIAL', 'VIRTUAL'], materias: [{ id: 1, nombre: 'Cálculo I' }, { id: 2, nombre: 'Álgebra' }, { id: 3, nombre: 'Física I' }] },
-  { id: 2, name: 'María López', carrera: 'Ing. en Sistemas', promedio: 4.5, totalCalificaciones: 8, modalidades: ['PRESENCIAL'], materias: [{ id: 4, nombre: 'Programación' }, { id: 5, nombre: 'Bases de datos' }] },
-  { id: 3, name: 'Luis Pérez', carrera: 'Ing. Industrial', promedio: 0, totalCalificaciones: 1, modalidades: ['VIRTUAL'], materias: [{ id: 6, nombre: 'Estadística' }, { id: 3, nombre: 'Física I' }] },
-  { id: 4, name: 'Ana Ruiz', carrera: 'Ing. en Sistemas', promedio: 4.9, totalCalificaciones: 21, modalidades: ['PRESENCIAL'], materias: [{ id: 4, nombre: 'Programación' }, { id: 7, nombre: 'Estructuras de datos' }, { id: 1, nombre: 'Cálculo I' }] },
-  { id: 5, name: 'Pedro Díaz', carrera: 'Administración', promedio: 4.2, totalCalificaciones: 5, modalidades: ['PRESENCIAL'], materias: [{ id: 8, nombre: 'Contabilidad' }, { id: 9, nombre: 'Finanzas' }] },
-  { id: 6, name: 'Sofía Mejía', carrera: 'Ing. en Sistemas', promedio: 0, totalCalificaciones: 0, modalidades: [], materias: [{ id: 2, nombre: 'Álgebra' }] },
-]
-
-const materiasDisponibles = [
-  ...new Map(tutores.flatMap((t) => t.materias).map((m) => [m.id, m])).values(),
-].sort((a, b) => a.nombre.localeCompare(b.nombre))
-
-const buscar = ref('')
-const carrera = ref('mi') 
-const materia = ref(null)
-const modalidad = ref(null) 
-
-const filtrados = computed(() => {
-  const q = buscar.value.trim().toLowerCase()
-  return tutores.filter((t) =>
-    (!q || t.name.toLowerCase().includes(q)) &&
-    (carrera.value === 'todas' || t.carrera === MI_CARRERA) &&
-    (!materia.value || t.materias.some((m) => m.id === materia.value.id)) &&
-    (!modalidad.value || t.modalidades.includes(modalidad.value)),
-  )
-})
+const props = defineProps({ tutores: Object, materias: Object })
+const tutores = computed(() => (props.tutores?.data ?? []).map((t) => ({ ...t, carrera: t.carrera?.nombre ?? '', promedio: Number(t.promedio_calificacion ?? 0), totalCalificaciones: t.total_calificaciones })))
+const materiasDisponibles = computed(() => props.materias?.data ?? [])
+const buscar = ref(new URLSearchParams(window.location.search).get('buscar') ?? '')
+const carrera = ref(new URLSearchParams(window.location.search).get('carrera_id') === 'todas' ? 'todas' : 'mi')
+const materia = ref(materiasDisponibles.value.find((m) => String(m.id) === new URLSearchParams(window.location.search).get('materia_id')) ?? null)
+const modalidad = ref(new URLSearchParams(window.location.search).get('modalidad') ?? null)
+const filtrados = computed(() => tutores.value)
 
 const resumen = computed(() => {
-  const n = filtrados.value.length
+  const n = props.tutores?.meta?.total ?? filtrados.value.length
   return `${carrera.value === 'mi' ? MI_CARRERA : 'Todas las carreras'} · ${n} ${n === 1 ? 'tutor' : 'tutores'}`
 })
 
-const alternar = (v) => (modalidad.value = modalidad.value === v ? null : v)
+const buscarDatos = () => router.get('/estudiante/explorar', { buscar: buscar.value || undefined, carrera_id: carrera.value === 'todas' ? 'todas' : undefined, materia_id: materia.value?.id, modalidad: modalidad.value }, { preserveState: true, preserveScroll: true })
+const alternar = (v) => { modalidad.value = modalidad.value === v ? null : v; buscarDatos() }
 const limpiar = () => {
   buscar.value = ''
   carrera.value = 'todas'
   materia.value = null
   modalidad.value = null
+  buscarDatos()
 }
 </script>
 
@@ -58,14 +41,14 @@ const limpiar = () => {
       </template>
       <div class="card-flotante d-flex align-center px-4" style="height: 52px; gap: 12px">
         <v-icon icon="mdi-magnify" size="20" color="#5A6478" />
-        <input v-model="buscar" class="buscador" type="search" placeholder="Buscar tutor por nombre" />
+        <input v-model="buscar" class="buscador" type="search" placeholder="Buscar tutor por nombre" @input="buscarDatos" />
       </div>
     </AppHeader>
 
     <div class="contenedor pagina">
       <div class="d-flex flex-wrap align-center mt-3" style="gap: 8px">
-        <button class="chip-tu" :class="{ on: carrera === 'mi' }" @click="carrera = 'mi'">Mi carrera</button>
-        <button class="chip-tu" :class="{ on: carrera === 'todas' }" @click="carrera = 'todas'">Todas</button>
+        <button class="chip-tu" :class="{ on: carrera === 'mi' }" @click="carrera = 'mi'; buscarDatos()">Mi carrera</button>
+        <button class="chip-tu" :class="{ on: carrera === 'todas' }" @click="carrera = 'todas'; buscarDatos()">Todas</button>
 
         <v-menu>
           <template #activator="{ props }">
@@ -76,7 +59,7 @@ const limpiar = () => {
             </button>
           </template>
           <v-list density="compact" max-height="320">
-            <v-list-item v-for="m in materiasDisponibles" :key="m.id" :title="m.nombre" @click="materia = m" />
+              <v-list-item v-for="m in materiasDisponibles" :key="m.id" :title="m.nombre" @click="materia = m; buscarDatos()" />
           </v-list>
         </v-menu>
 

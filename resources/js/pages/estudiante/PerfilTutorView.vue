@@ -5,7 +5,7 @@ import UserAvatar from '../../components/UserAvatar.vue'
 import EmptyState from '../../components/EmptyState.vue'
 import AppHeader from '../../components/AppHeader.vue'
 
-const props = defineProps({ id: [String, Number] })
+const props = defineProps({ tutor: Object, bloques: Object })
 
 // Formatos de fecha y hora (es-HN)
 const pad = (n) => String(n).padStart(2, '0')
@@ -21,31 +21,8 @@ const diaNumero = (iso) => String(desdeIso(iso).getDate())
 const modalidadYLugar = (m, lugar) => (lugar ? `${modalidadTexto(m)} · ${lugar}` : modalidadTexto(m))
 const isoLocal = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 
-const tutor = computed(() => ({
-  id: Number(props.id) || 1, name: 'Denis Zuniga', carrera: 'Ing. en Sistemas', promedio: 4.8, totalCalificaciones: 12, totalCumplidas: 15,
-  bio: 'Estudiante de último año. Me gusta explicar con ejemplos y resolver ejercicios paso a paso.',
-  materias: [{ id: 1, nombre: 'Cálculo I' }, { id: 2, nombre: 'Álgebra' }, { id: 3, nombre: 'Física I' }],
-}))
-
-const semanal = [
-  ...[1, 3].flatMap((dia) => [8, 9, 14].map((hora) => ({ dia, hora, modalidad: 'PRESENCIAL', lugar: 'Biblioteca, 2.º piso' }))),
-  ...[5].flatMap((dia) => [10, 11].map((hora) => ({ dia, hora, modalidad: 'VIRTUAL', lugar: 'https://meet.example/denis' }))),
-]
-
-const bloques = computed(() => {
-  const salida = []
-  const hoy = new Date()
-  for (let i = 0; i < 14; i++) {
-    const d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + i)
-    const dow = d.getDay() === 0 ? 7 : d.getDay()
-    semanal.filter((s) => s.dia === dow).forEach((s) => {
-      if (i === 0 && s.hora <= hoy.getHours()) return
-      const fecha = isoLocal(d)
-      salida.push({ clave: `${fecha}#${s.hora}`, fecha, horaInicio: s.hora, horaFin: s.hora + 1, modalidad: s.modalidad, lugar: s.lugar, disponible: (Number(fecha.slice(-2)) + s.hora) % 4 !== 0 })
-    })
-  }
-  return salida
-})
+const tutor = computed(() => props.tutor?.data ? ({ ...props.tutor.data, carrera: props.tutor.data.carrera?.nombre ?? '', promedio: Number(props.tutor.data.promedio_calificacion ?? 0), totalCalificaciones: props.tutor.data.total_calificaciones, totalCumplidas: props.tutor.data.total_cumplidas }) : null)
+const bloques = computed(() => (props.bloques?.data ?? []).map((b) => ({ ...b, clave: `${b.fecha}#${b.hora_inicio}`, horaInicio: b.hora_inicio, horaFin: b.hora_fin, lugar: b.lugar_o_enlace })))
 const fechas = computed(() => [...new Set(bloques.value.map((b) => b.fecha))])
 
 const fecha = ref(null)
@@ -64,11 +41,8 @@ const volver = () => window.history.back()
 const solicitar = () => {
   const b = elegido.value
   router.get(`/estudiante/tutores/${tutor.value.id}/solicitar`, {
-    tutor: tutor.value.name,
     fecha: b.fecha,
-    hora: b.horaInicio,
-    modalidad: b.modalidad,
-    lugar: b.lugar,
+    hora: b.hora_inicio,
   })
 }
 </script>

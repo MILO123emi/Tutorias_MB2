@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
+import { router } from '@inertiajs/vue3'
 import AppHeader from '../../components/AppHeader.vue'
 import PublicarHorarioDialog from '../../components/PublicarHorarioDialog.vue'
 
@@ -10,14 +11,8 @@ const horaTexto = (h) => `${String(h).padStart(2, '0')}:00`
 const rangoHoras = (a, b) => `${horaTexto(a)} – ${horaTexto(b)}`
 const modalidadTexto = (m) => (String(m).toUpperCase() === 'VIRTUAL' ? 'Virtual' : 'Presencial')
 
-// ── Datos de ejemplo: horario semanal publicado por el tutor (reemplazar por la API) ──
-const bloques = ref([
-  { diaSemana: 1, horaInicio: 8, modalidad: 'PRESENCIAL', lugar: 'Biblioteca, 2.º piso' },
-  { diaSemana: 1, horaInicio: 9, modalidad: 'PRESENCIAL', lugar: 'Biblioteca, 2.º piso' },
-  { diaSemana: 1, horaInicio: 14, modalidad: 'VIRTUAL', lugar: 'https://meet.example/tutor' },
-  { diaSemana: 3, horaInicio: 10, modalidad: 'PRESENCIAL', lugar: '' },
-  { diaSemana: 5, horaInicio: 15, modalidad: 'PRESENCIAL', lugar: 'Edificio B, aula 204' },
-])
+const props = defineProps({ bloques: Object })
+const bloques = ref((props.bloques?.data ?? []).map((b) => ({ diaSemana: b.dia_semana, horaInicio: b.hora_inicio, modalidad: b.modalidad, lugar: b.lugar_o_enlace ?? '' })))
 const dia = ref(1) // 1 = lunes … 6 = sábado
 
 const delDia = computed(() => bloques.value.filter((b) => b.diaSemana === dia.value))
@@ -34,6 +29,7 @@ const publicar = ref({ abierto: false, hora: 7 })
 const quitar = ref({ abierto: false, bloque: null })
 const snack = ref({ abierto: false, texto: '' })
 const avisar = (texto) => (snack.value = { abierto: true, texto })
+const guardar = () => router.put('/tutor/horarios', { bloques: bloques.value.map((b) => ({ dia_semana: b.diaSemana, hora_inicio: b.horaInicio, modalidad: b.modalidad, lugar_o_enlace: b.lugar || null })) }, { preserveScroll: true, onError: (errors) => avisar(errors.general || 'No se pudieron guardar los horarios.') })
 
 const alTocar = (hora) => {
   const b = publicadoEn(hora)
@@ -46,7 +42,7 @@ const confirmarPublicar = ({ modalidad, lugar }) => {
     (b) => !(b.diaSemana === dia.value && b.horaInicio === publicar.value.hora),
   )
   bloques.value.push({ diaSemana: dia.value, horaInicio: publicar.value.hora, modalidad, lugar })
-  avisar('Horario publicado.')
+  guardar()
 }
 
 const confirmarQuitar = () => {
@@ -54,7 +50,7 @@ const confirmarQuitar = () => {
   if (!b) return
   bloques.value = bloques.value.filter((x) => x !== b)
   quitar.value.abierto = false
-  avisar('Horario quitado.')
+  guardar()
 }
 </script>
 

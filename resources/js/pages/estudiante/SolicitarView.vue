@@ -4,8 +4,7 @@ import { router } from '@inertiajs/vue3'
 import AppHeader from '../../components/AppHeader.vue'
 import UserAvatar from '../../components/UserAvatar.vue'
 
-defineProps({ id: String })
-const q = Object.fromEntries(new URLSearchParams(window.location.search))
+const props = defineProps({ tutor: Object, bloque: Object, materias: Object })
 
 // Formatos de fecha y hora (es-HN)
 const pad = (n) => String(n).padStart(2, '0')
@@ -21,23 +20,12 @@ const fechaLarga = (iso) => {
 const modalidadTexto = (m) => (String(m).toUpperCase() === 'VIRTUAL' ? 'Virtual' : 'Presencial')
 const modalidadYLugar = (m, lugar) => (lugar ? `${modalidadTexto(m)} · ${lugar}` : modalidadTexto(m))
 
-const hoy = new Date()
-const bloque = {
-  tutor: q.tutor || 'Denis Zuniga',
-  fecha: q.fecha || `${hoy.getFullYear()}-${pad(hoy.getMonth() + 1)}-${pad(hoy.getDate())}`,
-  hora: Number(q.hora) || 14,
-  modalidad: q.modalidad || 'PRESENCIAL',
-  lugar: q.lugar ?? 'Biblioteca, 2.º piso',
-}
+const tutor = props.tutor?.data ?? props.tutor
+const bloque = { tutor: tutor?.name, fecha: props.bloque.fecha, hora: props.bloque.hora_inicio, modalidad: props.bloque.modalidad, lugar: props.bloque.lugar_o_enlace }
+const materias = props.materias?.data ?? []
 
-const materias = [
-  { id: 1, nombre: 'Cálculo I' },
-  { id: 2, nombre: 'Álgebra' },
-  { id: 3, nombre: 'Física I' },
-]
-
-const TEMA = { min: 5, max: 100 }
-const DESC = { min: 20, max: 500 }
+const TEMA = { min: 1, max: 255 }
+const DESC = { min: 0, max: 5000 }
 const form = reactive({ materia: null, tema: '', descripcion: '' })
 const errores = reactive({ materia: '', tema: '', descripcion: '' })
 const enviando = ref(false)
@@ -53,9 +41,7 @@ const validar = () => {
       : tema.length > TEMA.max
         ? `Máximo ${TEMA.max} caracteres.`
         : ''
-  errores.descripcion = !desc
-    ? 'Contale al tutor qué necesitás repasar.'
-    : desc.length < DESC.min
+  errores.descripcion = desc.length < DESC.min
       ? `Escribí al menos ${DESC.min} caracteres (${desc.length}/${DESC.min}).`
       : desc.length > DESC.max
         ? `Máximo ${DESC.max} caracteres.`
@@ -66,18 +52,7 @@ const validar = () => {
 const enviar = async () => {
   if (!validar() || enviando.value) return
   enviando.value = true
-  await new Promise((r) => setTimeout(r, 700)) 
-
-  router.visit('/estudiante/confirmacion', {
-    replace: true,
-    data: {
-      tutor: bloque.tutor,
-      materia: materias.find((m) => m.id === form.materia)?.nombre,
-      fecha: bloque.fecha,
-      hora: bloque.hora,
-      modalidad: bloque.modalidad,
-    },
-  })
+  router.post('/estudiante/tutorias', { tutor_id: tutor.id, fecha: bloque.fecha, hora_inicio: bloque.hora, materia_id: form.materia, tema: form.tema.trim(), descripcion: form.descripcion.trim() || null }, { onError: (errors) => { enviando.value = false; errores.descripcion = errors.general || errors.descripcion || ''; errores.tema = errors.tema || ''; errores.materia = errors.materia_id || '' }, onFinish: () => { enviando.value = false } })
 }
 </script>
 

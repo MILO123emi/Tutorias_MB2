@@ -22,17 +22,9 @@ const fechaLarga = (iso) => {
 
 const modalidadTexto = (m) => (String(m).toUpperCase() === 'VIRTUAL' ? 'Virtual' : 'Presencial')
 
-const hoy = new Date()
-const fechaDefecto = `${hoy.getFullYear()}-${pad(hoy.getMonth() + 1)}-${pad(hoy.getDate())}`
-const params = Object.fromEntries(new URLSearchParams(window.location.search))
-
-const q = {
-  tutor: params.tutor || 'Denis Zuniga',
-  materia: params.materia || 'Cálculo I',
-  fecha: params.fecha || fechaDefecto,
-  hora: params.hora || 14,
-  modalidad: params.modalidad || 'PRESENCIAL',
-}
+const props = defineProps({ tutoria: Object })
+const data = props.tutoria?.data ?? props.tutoria
+const q = { tutor: data?.tutor?.name, materia: data?.materia?.nombre, fecha: data?.fecha, hora: data?.hora_inicio, modalidad: data?.modalidad }
 </script>
 
 <template>
@@ -62,7 +54,7 @@ const q = {
     <v-btn class="btn-grad mt-6" block @click="router.visit('/estudiante/mis-tutorias')">
       Ver en mis tutorías
     </v-btn>
-    <v-btn class="btn-contorno mt-3" block @click="router.visit('/estudiante/inicio')">
+    <v-btn class="btn-contorno mt-3" block @click="router.visit('/estudiante/explorar')">
       Volver al inicio
     </v-btn>
   </div>

@@ -5,7 +5,7 @@ import EstadoPill from './EstadoPill.vue'
 
 // Tarjeta de la agenda del tutor (item_agenda.xml).
 const props = defineProps({ tutoria: { type: Object, required: true } })
-defineEmits(['reportar', 'cancelar'])
+defineEmits(['reportar', 'cancelar', 'asistencia'])
 
 // Formatos de fecha y hora (es-HN)
 const pad = (n) => String(n).padStart(2, '0')
@@ -22,8 +22,12 @@ const cuando = computed(() => {
   const lugar = t.lugar ? ` (${t.lugar})` : ''
   return `${fechaCorta(t.fecha)} · ${horaTexto(t.horaInicio)} a ${horaTexto(t.horaFin)} · ${modalidadTexto(t.modalidad)}${lugar}`
 })
-const reportable = computed(() => props.tutoria.proxima && props.tutoria.estado === 'CONFIRMADA')
-const cancelable = computed(() => props.tutoria.proxima && ['CONFIRMADA', 'SIN_CONFIRMAR'].includes(props.tutoria.estado))
+const empezo = computed(() => {
+  const [y, m, d] = props.tutoria.fecha.split('-').map(Number)
+  return Date.now() >= new Date(y, m - 1, d, props.tutoria.horaInicio).getTime()
+})
+const reportable = computed(() => props.tutoria.estado === 'CONFIRMADA' && empezo.value)
+const cancelable = computed(() => props.tutoria.proxima && !empezo.value && ['CONFIRMADA', 'SIN_CONFIRMAR'].includes(props.tutoria.estado))
 </script>
 
 <template>
@@ -40,6 +44,7 @@ const cancelable = computed(() => props.tutoria.proxima && ['CONFIRMADA', 'SIN_C
     <div class="text-caption t-muted mt-1">{{ cuando }}</div>
     <div class="text-caption t-muted mt-1">Nota: {{ tutoria.nota || 'sin nota' }}</div>
     <div v-if="reportable || cancelable" class="d-flex mt-3" style="gap: 12px">
+      <v-btn v-if="reportable" class="btn-chico azul flex-1-1" @click="$emit('asistencia', tutoria)">Confirmar asistencia</v-btn>
       <v-btn v-if="reportable" class="btn-chico rojo flex-1-1" @click="$emit('reportar', tutoria)">Reportar inasistencia</v-btn>
       <v-btn v-if="cancelable" class="btn-chico rojo flex-1-1" @click="$emit('cancelar', tutoria)">Cancelar</v-btn>
     </div>

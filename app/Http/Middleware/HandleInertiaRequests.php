@@ -41,6 +41,11 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            'rol' => [
+                'es_admin' => $request->user()?->esAdmin() ?? false,
+                'es_tutor' => $request->user()?->esTutorAprobado() ?? false,
+            ],
+            'flash' => ['ok' => fn () => $request->session()->get('ok')],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

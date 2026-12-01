@@ -7,23 +7,8 @@ import EmptyState from '../../components/EmptyState.vue'
 import MotivoDialog from '../../components/MotivoDialog.vue'
 import CalificarDialog from '../../components/CalificarDialog.vue'
 
-// ── Datos de ejemplo (misma forma que TutoriaResource): reemplazar por GET /api/v1/mis-tutorias?tipo=proximas|historial ──
-const fechaOffset = (dias) => {
-  const d = new Date()
-  d.setDate(d.getDate() + dias)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-const base = { descripcion: '', modalidad: 'PRESENCIAL', lugar_o_enlace: 'Biblioteca', calificada: false }
-
-const tutorias = ref([
-  { ...base, id: 301, estado: 'CONFIRMADA', tutor: { id: 1, name: 'Denis Zuniga', foto_url: null }, materia: { id: 1, nombre: 'Cálculo I' }, tema: 'Derivadas implícitas', fecha: fechaOffset(1), hora_inicio: 14, hora_fin: 15 },
-  { ...base, id: 302, estado: 'CONFIRMADA', tutor: { id: 2, name: 'María López', foto_url: null }, materia: { id: 4, nombre: 'Programación' }, tema: 'Recursividad', fecha: fechaOffset(3), hora_inicio: 9, hora_fin: 10, modalidad: 'VIRTUAL', lugar_o_enlace: 'https://meet.example/maria', descripcion: 'Llevar el ejercicio 4' },
-  { ...base, id: 303, estado: 'CONFIRMADA', tutor: { id: 4, name: 'Ana Ruiz', foto_url: null }, materia: { id: 7, nombre: 'Estructuras de datos' }, tema: 'Árboles binarios', fecha: fechaOffset(-1), hora_inicio: 10, hora_fin: 11, lugar_o_enlace: 'Aula 204' },
-  { ...base, id: 401, estado: 'COMPLETADA', tutor: { id: 1, name: 'Denis Zuniga', foto_url: null }, materia: { id: 2, nombre: 'Álgebra' }, tema: 'Matrices y determinantes', fecha: fechaOffset(-3), hora_inicio: 15, hora_fin: 16 },
-  { ...base, id: 402, estado: 'COMPLETADA', calificada: true, tutor: { id: 2, name: 'María López', foto_url: null }, materia: { id: 5, nombre: 'Bases de datos' }, tema: 'Normalización', fecha: fechaOffset(-7), hora_inicio: 8, hora_fin: 9 },
-  { ...base, id: 403, estado: 'CANCELADA_ESTUDIANTE', tutor: { id: 3, name: 'Luis Pérez', foto_url: null }, materia: { id: 6, nombre: 'Estadística' }, tema: 'Distribución normal', fecha: fechaOffset(-8), hora_inicio: 11, hora_fin: 12, modalidad: 'VIRTUAL', lugar_o_enlace: 'https://meet.example/luis' },
-  { ...base, id: 404, estado: 'NO_ASISTIO_TUTOR', tutor: { id: 5, name: 'Pedro Díaz', foto_url: null }, materia: { id: 8, nombre: 'Contabilidad' }, tema: 'Balance general', fecha: fechaOffset(-10), hora_inicio: 16, hora_fin: 17 },
-])
+const props = defineProps({ tutorias: Object, tipo: String })
+const tutorias = computed(() => props.tutorias?.data ?? [])
 
 // Reloj propio para que "Cancelar" pase a "Reportar inasistencia" cuando empieza la tutoría.
 const ahora = ref(Date.now())
@@ -31,17 +16,11 @@ let reloj
 onMounted(() => { reloj = setInterval(() => (ahora.value = Date.now()), 60_000) })
 onBeforeUnmount(() => clearInterval(reloj))
 
-const tab = ref('proximas')
+const tab = computed(() => props.tipo || 'proximas')
 
 // La API separa así: próximas = CONFIRMADA; historial = todo lo demás (más reciente primero).
 const lista = computed(() => {
-  const proximas = tutorias.value
-    .filter((t) => t.estado === 'CONFIRMADA')
-    .sort((a, b) => (a.fecha + a.hora_inicio).localeCompare(b.fecha + b.hora_inicio))
-  const historial = tutorias.value
-    .filter((t) => t.estado !== 'CONFIRMADA')
-    .sort((a, b) => (b.fecha + String(b.hora_inicio).padStart(2, '0')).localeCompare(a.fecha + String(a.hora_inicio).padStart(2, '0')))
-  return tab.value === 'proximas' ? proximas : historial
+  return tutorias.value
 })
 
 const porCalificar = computed(() => tutorias.value.filter((t) => t.estado === 'COMPLETADA' && !t.calificada).length)
@@ -66,29 +45,23 @@ const textos = computed(() =>
     : { titulo: 'Reportar inasistencia', mensaje: 'Contá qué pasó. Bienestar revisará el reporte.', boton: 'Enviar reporte' },
 )
 
-// Reemplazar el cuerpo por:
-//   POST /api/v1/tutorias/{id}/cancelar     { motivo }  -> CANCELADA_ESTUDIANTE
-//   POST /api/v1/tutorias/{id}/inasistencia { motivo }  -> NO_ASISTIO_TUTOR
-// Errores 403/409/422 traen { message }: mostrarlos con avisar(message, true) y no tocar la lista.
 const confirmarMotivo = (motivo) => {
   const t = dialogo.value.tutoria
   if (!t) return
   const cancelar = dialogo.value.tipo === 'cancelar'
-  t.estado = cancelar ? 'CANCELADA_ESTUDIANTE' : 'NO_ASISTIO_TUTOR'
-  avisar(cancelar ? 'Tutoría cancelada.' : 'Reporte enviado.')
+  router.post(`/tutorias/${t.id}/${cancelar ? 'cancelar' : 'inasistencia'}`, { motivo }, { preserveScroll: true, onError: (errors) => avisar(errors.general || 'No se pudo completar la acción.', true) })
 }
 
 // ── Calificar ──
 const calificando = ref({ abierto: false, tutoria: null })
 const abrirCalificar = (tutoria) => (calificando.value = { abierto: true, tutoria })
 
-// Reemplazar por POST /api/v1/tutorias/{id}/calificar { puntuacion, comentario }  (409 si ya se calificó)
 const confirmarCalificacion = ({ puntuacion, comentario }) => {
   const t = calificando.value.tutoria
   if (!t) return
-  t.calificada = true
-  avisar('¡Gracias por calificar!')
+  router.post(`/tutorias/${t.id}/calificar`, { puntuacion, comentario }, { preserveScroll: true, onError: (errors) => avisar(errors.general || 'No se pudo guardar la calificación.', true) })
 }
+const cambiarTab = (tipo) => router.get('/estudiante/mis-tutorias', { tipo }, { preserveState: true, preserveScroll: true })
 </script>
 
 <template>
@@ -96,8 +69,8 @@ const confirmarCalificacion = ({ puntuacion, comentario }) => {
     <AppHeader title="Mis tutorías" subtitle="Seguí tus tutorías y calificá las que ya tuviste." brand>
       <div class="card-flotante d-inline-block pa-2" style="max-width: 100%">
         <div class="d-flex" style="gap: 8px">
-          <button class="chip-tu" :class="{ on: tab === 'proximas' }" @click="tab = 'proximas'">Próximas</button>
-          <button class="chip-tu" :class="{ on: tab === 'historial' }" @click="tab = 'historial'">
+          <button class="chip-tu" :class="{ on: tab === 'proximas' }" @click="cambiarTab('proximas')">Próximas</button>
+          <button class="chip-tu" :class="{ on: tab === 'historial' }" @click="cambiarTab('historial')">
             Historial
             <span v-if="porCalificar" class="pill pill-sol" style="padding: 1px 8px">{{ porCalificar }}</span>
           </button>

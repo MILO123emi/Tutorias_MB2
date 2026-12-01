@@ -1,16 +1,12 @@
 <script setup>
 import { computed, ref } from 'vue'
+import { router } from '@inertiajs/vue3'
 import AppHeader from '../../components/AppHeader.vue'
 
-// ── Datos de ejemplo: reemplazar por la API ──
-// Materias de MI carrera: GET /api/v1/materias (la API solo acepta materias de la carrera del estudiante).
-const MI_CARRERA = 'Ing. en Sistemas'
-const materiasCarrera = [
-  { id: 1, nombre: 'Cálculo I' }, { id: 2, nombre: 'Álgebra' }, { id: 3, nombre: 'Física I' },
-  { id: 4, nombre: 'Programación' }, { id: 5, nombre: 'Bases de datos' }, { id: 7, nombre: 'Estructuras de datos' },
-]
-// Mi postulación actual: GET /api/v1/postulaciones/mia -> data: null | { estado, motivo_rechazo, materias, ... }
-const postulacion = ref(null)
+const props = defineProps({ materias: Object, postulacion: Object, nombreCarrera: String })
+const materiasCarrera = computed(() => props.materias?.data ?? [])
+const postulacion = computed(() => props.postulacion?.data ?? null)
+const MI_CARRERA = props.nombreCarrera || 'tu carrera'
 
 const LIMITES = { bio: 1000, lugar: 255, materias: 10 }
 
@@ -42,22 +38,14 @@ const alternar = (m) => {
   delete errores.value.materias
 }
 
-// Reemplazar por POST /api/v1/postulaciones { bio, lugar_presencial_default, enlace_virtual_default, materias: [ids] }
-// 201 -> PerfilTutorResource (estado PENDIENTE). 409: ya hay postulación pendiente / ya sos tutor / perfil inactivo.
-const enviar = async () => {
+const enviar = () => {
   if (!validar()) return
   enviando.value = true
-  try {
-    postulacion.value = {
-      estado: 'PENDIENTE',
-      motivo_rechazo: null,
-      bio: bio.value.trim() || null,
-      materias: materiasCarrera.filter((m) => seleccionadas.value.includes(m.id)),
-    }
-    snack.value = { abierto: true, texto: 'Postulación enviada. Bienestar la revisará.', error: false }
-  } finally {
-    enviando.value = false
-  }
+  router.post('/estudiante/postulacion', { bio: bio.value, lugar_presencial_default: lugar.value, enlace_virtual_default: enlace.value, materias: seleccionadas.value }, {
+    preserveScroll: true,
+    onError: (errors) => { snack.value = { abierto: true, texto: errors.general || 'Revisá los datos de la postulación.', error: true } },
+    onFinish: () => { enviando.value = false },
+  })
 }
 
 const ESTADOS = {

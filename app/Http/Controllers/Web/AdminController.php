@@ -1,0 +1,116 @@
+<?php
+
+namespace App\Http\Controllers\Web;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\AprobarPostulacionRequest;
+use App\Http\Requests\FiltrarBitacoraRequest;
+use App\Http\Requests\FiltrarNoRealizadasRequest;
+use App\Http\Requests\RechazarFotoRequest;
+use App\Http\Requests\RechazarPostulacionRequest;
+use App\Http\Resources\BitacoraResource;
+use App\Http\Resources\PerfilTutorResource;
+use App\Http\Resources\SolicitudFotoResource;
+use App\Http\Resources\TutoriaNoRealizadaResource;
+use App\Http\Resources\TutoriaResource;
+use App\Models\PerfilTutor;
+use App\Models\SolicitudFoto;
+use App\Services\AdminResumenService;
+use App\Services\ConsultaAdminService;
+use App\Services\PerfilService;
+use App\Services\PostulacionService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+
+class AdminController extends Controller
+{
+    public function resumen(AdminResumenService $service): InertiaResponse
+    {
+        $data = $service->resumen();
+
+        return Inertia::render('admin/ResumenView', ['fecha' => $data['fecha'], 'contadores' => $data['contadores'], 'tutorias' => TutoriaResource::collection($data['tutorias_hoy'])]);
+    }
+
+    public function postulaciones(PostulacionService $service): InertiaResponse
+    {
+        $data = PerfilTutorResource::collection($service->pendientes());
+        $data->collection->each->conPostulante();
+
+        return Inertia::render('admin/PostulacionesView', ['postulaciones' => $data]);
+    }
+
+    public function aprobar(AprobarPostulacionRequest $request, int $perfil, PostulacionService $service): RedirectResponse
+    {
+        try {
+            $service->aprobar($request->user(), PerfilTutor::findOrFail($perfil), $request->validated('materias'));
+
+            return back()->with('ok', 'Postulación aprobada.');
+        } catch (HttpExceptionInterface $e) {
+            return back()->withErrors(['general' => $e->getMessage()]);
+        }
+    }
+
+    public function rechazar(RechazarPostulacionRequest $request, int $perfil, PostulacionService $service): RedirectResponse
+    {
+        try {
+            $service->rechazar($request->user(), PerfilTutor::findOrFail($perfil), $request->validated('motivo'));
+
+            return back()->with('ok', 'Postulación rechazada.');
+        } catch (HttpExceptionInterface $e) {
+            return back()->withErrors(['general' => $e->getMessage()]);
+        }
+    }
+
+    public function fotos(PerfilService $service): InertiaResponse
+    {
+        $data = SolicitudFotoResource::collection($service->fotosPendientes());
+        $data->collection->each->conUsuario();
+
+        return Inertia::render('admin/FotosView', ['fotos' => $data]);
+    }
+
+    public function aprobarFoto(Request $request, int $solicitud, PerfilService $service): RedirectResponse
+    {
+        try {
+            $service->aprobarFoto($request->user(), SolicitudFoto::findOrFail($solicitud));
+
+            return back()->with('ok', 'Foto aprobada.');
+        } catch (HttpExceptionInterface $e) {
+            return back()->withErrors(['general' => $e->getMessage()]);
+        }
+    }
+
+    public function rechazarFoto(RechazarFotoRequest $request, int $solicitud, PerfilService $service): RedirectResponse
+    {
+        try {
+            $service->rechazarFoto($request->user(), SolicitudFoto::findOrFail($solicitud), $request->validated('motivo'));
+
+            return back()->with('ok', 'Foto rechazada.');
+        } catch (HttpExceptionInterface $e) {
+            return back()->withErrors(['general' => $e->getMessage()]);
+        }
+    }
+
+    public function noRealizadas(FiltrarNoRealizadasRequest $request, ConsultaAdminService $consultas): InertiaResponse
+    {
+        return Inertia::render('admin/NoRealizadasView', [
+            'noRealizadas' => TutoriaNoRealizadaResource::collection($consultas->noRealizadas(
+                $request->validated(), $request->filled('revisado'), $request->boolean('revisado'),
+            )),
+            'filtros' => $request->validated(),
+        ]);
+    }
+
+    public function bitacora(FiltrarBitacoraRequest $request, ConsultaAdminService $consultas): InertiaResponse
+    {
+        return Inertia::render('admin/BitacoraView', [
+            'eventos' => BitacoraResource::collection($consultas->bitacora(
+                $request->validated(), $request->filled('requiere_atencion'), $request->boolean('requiere_atencion'), $request->boolean('pendientes'),
+            )),
+            'filtros' => $request->validated(),
+        ]);
+    }
+}
