@@ -62,7 +62,7 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function esTutorAprobado(): bool
     {
-        return $this->perfilTutor?->estado === 'APROBADO';
+        return $this->perfilTutor()->where('estado', 'APROBADO')->exists();
     }
 
     public function carrera(): BelongsTo
@@ -83,6 +83,12 @@ class User extends Authenticatable implements MustVerifyEmail
     public function disponibilidad(): HasMany
     {
         return $this->hasMany(Disponibilidad::class, 'tutor_id');
+    }
+
+    /** @return HasMany<Dispositivo, $this> */
+    public function dispositivos(): HasMany
+    {
+        return $this->hasMany(Dispositivo::class);
     }
 
     public function tutoriasComoEstudiante(): HasMany
