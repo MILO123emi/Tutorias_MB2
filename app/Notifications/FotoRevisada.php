@@ -4,17 +4,14 @@ namespace App\Notifications;
 
 use App\Models\SolicitudFoto;
 use App\Models\User;
+use App\Notifications\Concerns\EnvioFcm;
 use Illuminate\Notifications\Notification;
 
 class FotoRevisada extends Notification
 {
-    public function __construct(private SolicitudFoto $solicitud, private string $estado, private ?string $motivo) {}
+    use EnvioFcm;
 
-    /** @return array<int, string> */
-    public function via(User $notifiable): array
-    {
-        return ['database'];
-    }
+    public function __construct(private SolicitudFoto $solicitud, private string $estado, private ?string $motivo) {}
 
     /** @return array<string, mixed> */
     public function toArray(User $notifiable): array

@@ -4,17 +4,14 @@ namespace App\Notifications;
 
 use App\Models\Citacion;
 use App\Models\User;
+use App\Notifications\Concerns\EnvioFcm;
 use Illuminate\Notifications\Notification;
 
 class CitacionRecibida extends Notification
 {
-    public function __construct(private Citacion $citacion) {}
+    use EnvioFcm;
 
-    /** @return array<int, string> */
-    public function via(User $notifiable): array
-    {
-        return ['database'];
-    }
+    public function __construct(private Citacion $citacion) {}
 
     /** @return array<string, mixed> */
     public function toArray(User $notifiable): array

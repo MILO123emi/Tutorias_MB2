@@ -4,18 +4,15 @@ namespace App\Notifications;
 
 use App\Models\Tutoria;
 use App\Models\User;
+use App\Notifications\Concerns\EnvioFcm;
 use Illuminate\Notifications\Notification;
 
 // Avisa a la contraparte sin compartir el motivo privado.
 class TutoriaCancelada extends Notification
 {
-    public function __construct(public Tutoria $tutoria) {}
+    use EnvioFcm;
 
-    /** @return array<int, string> */
-    public function via(User $notifiable): array
-    {
-        return ['database'];
-    }
+    public function __construct(public Tutoria $tutoria) {}
 
     /** @return array<string, mixed> */
     public function toArray(User $notifiable): array
