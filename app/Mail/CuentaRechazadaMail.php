@@ -15,6 +15,6 @@ class CuentaRechazadaMail extends Mailable
 
     public function build(): self
     {
-        return $this->subject('Revisá los datos de tu cuenta')->html('<p>Tu cuenta necesita correcciones.</p><p>'.$this->categoria.': '.$this->motivo.'</p>');
+        return $this->subject('Revisá los datos de tu cuenta')->html('<p>Tu cuenta necesita correcciones.</p><p>'.e($this->categoria).': '.e($this->motivo).'</p>');
     }
 }

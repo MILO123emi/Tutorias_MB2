@@ -15,6 +15,6 @@ class CuentaAprobadaMail extends Mailable
 
     public function build(): self
     {
-        return $this->subject('Tu cuenta fue aprobada')->html('<p>Hola '.$this->usuario->name.', tu cuenta de Tutor U fue aprobada.</p>');
+        return $this->subject('Tu cuenta fue aprobada')->html('<p>Hola '.e($this->usuario->name).', tu cuenta de Tutor U fue aprobada.</p>');
     }
 }

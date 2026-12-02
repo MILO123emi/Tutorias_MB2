@@ -5,24 +5,22 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use App\Models\User;
-use App\Services\AlcanceCampusService;
 use App\Services\ValidacionCuentaService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class CuentaAdminController extends Controller
 {
-    public function index(Request $r, AlcanceCampusService $alcance): AnonymousResourceCollection
+    public function index(Request $r, ValidacionCuentaService $s): AnonymousResourceCollection
     {
         $datos = $r->validate([
             'estado' => ['nullable', 'in:PENDIENTE,APROBADA,RECHAZADA'],
             'campus_id' => ['nullable', 'integer', 'exists:campus,id'],
         ]);
 
-        $cuentas = User::where('estado_cuenta', $datos['estado'] ?? 'PENDIENTE');
-        $alcance->filtrarUsuarios($cuentas, $r->user(), isset($datos['campus_id']) ? (int) $datos['campus_id'] : null);
+        $campus = isset($datos['campus_id']) ? (int) $datos['campus_id'] : null;
 
-        return UserResource::collection($cuentas->with(['campus', 'carrera'])->orderBy('revision_solicitada_at')->paginate(15));
+        return UserResource::collection($s->bandeja($r->user(), $datos['estado'] ?? null, $campus)->paginate(15));
     }
 
     public function aprobar(Request $r, User $user, ValidacionCuentaService $s): UserResource

@@ -6,12 +6,27 @@ use App\Mail\CuentaAprobadaMail;
 use App\Mail\CuentaRechazadaMail;
 use App\Models\User;
 use App\Models\ValidacionCuenta;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
 class ValidacionCuentaService
 {
     public function __construct(private BitacoraService $bitacora, private AlcanceCampusService $alcance) {}
+
+    /** Bandeja de cuentas. El validador solo ve cuentas pendientes de estudiantes. */
+    public function bandeja(User $actor, ?string $estado, ?int $campusId): Builder
+    {
+        $cuentas = User::query()->with(['campus', 'carrera'])->orderBy('revision_solicitada_at');
+
+        if ($actor->esAdmin()) {
+            $cuentas->where('estado_cuenta', $estado ?? 'PENDIENTE');
+        } else {
+            $cuentas->where('estado_cuenta', 'PENDIENTE')->where('rol', 'ESTUDIANTE');
+        }
+
+        return $this->alcance->filtrarUsuarios($cuentas, $actor, $campusId);
+    }
 
     public function revisar(User $actor, User $usuario, string $resultado, ?string $categoria = null, ?string $motivo = null): User
     {
