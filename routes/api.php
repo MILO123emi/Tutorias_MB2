@@ -151,6 +151,7 @@ Route::prefix('v1')->group(function () {
             Route::post('validadores', [PanelGestionController::class, 'nombrar']);
             Route::delete('validadores/{user}', [PanelGestionController::class, 'quitar'])->whereNumber('user');
             Route::post('validadores/{user}/activar', [PanelGestionController::class, 'activar'])->whereNumber('user');
+            Route::post('validadores/{user}/restablecer-clave', [PanelGestionController::class, 'restablecerClave'])->whereNumber('user');
             Route::get('admins', [PanelGestionController::class, 'admins']);
             Route::post('admins', [PanelGestionController::class, 'crearAdmin']);
         });

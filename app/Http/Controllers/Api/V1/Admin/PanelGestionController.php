@@ -40,6 +40,14 @@ class PanelGestionController extends Controller
         return response()->json(['message' => 'Validador activado.']);
     }
 
+    public function restablecerClave(Request $r, User $user, PanelGestionService $s): JsonResponse
+    {
+        $password = $s->restablecerClaveValidador($r->user(), $user);
+
+        return response()->json(['password' => $password, 'message' => 'Clave restablecida.'])
+            ->header('Cache-Control', 'no-store');
+    }
+
     public function admins(Request $r, PanelGestionService $s): AnonymousResourceCollection
     {
         return UserResource::collection($s->administradores($r->user()));

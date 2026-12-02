@@ -5,6 +5,9 @@ namespace App\Services;
 use App\Models\Campus;
 use App\Models\User;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 
 class PanelGestionService
 {
@@ -36,6 +39,30 @@ class PanelGestionService
         abort_unless($usuario->rol === 'VALIDADOR' && $this->enAlcance($admin, $usuario), 404);
         $usuario->forceFill(['activo' => true])->save();
         $this->bitacora->registrar($admin, 'VALIDADOR_ACTIVADO', 'users', $usuario->id);
+    }
+
+    public function restablecerClaveValidador(User $admin, User $validador): string
+    {
+        abort_unless($validador->rol === 'VALIDADOR' && $this->enAlcance($admin, $validador), 404);
+
+        $alfabeto = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+        $clave = '';
+        for ($i = 0; $i < 12; $i++) {
+            $clave .= $alfabeto[random_int(0, strlen($alfabeto) - 1)];
+        }
+
+        DB::transaction(function () use ($admin, $validador, $clave): void {
+            $validador->forceFill(['password' => Hash::make($clave)])->save();
+            $validador->tokens()->delete();
+
+            if (Schema::hasTable('sessions') && Schema::hasColumn('sessions', 'user_id')) {
+                DB::table('sessions')->where('user_id', (string) $validador->id)->delete();
+            }
+
+            $this->bitacora->registrar($admin, 'VALIDADOR_CLAVE_RESTABLECIDA', 'users', $validador->id);
+        });
+
+        return $clave;
     }
 
     private function enAlcance(User $admin, User $usuario): bool

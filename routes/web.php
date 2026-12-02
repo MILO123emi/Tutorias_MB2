@@ -70,6 +70,7 @@ Route::middleware(['auth', 'cuenta.activa', 'cuenta.aprobada'])->group(function 
         Route::post('/validadores', [GestionPanelController::class, 'nombrar'])->name('admin.validadores.nombrar');
         Route::delete('/validadores/{user}', [GestionPanelController::class, 'quitar'])->whereNumber('user')->name('admin.validadores.quitar');
         Route::post('/validadores/{user}/activar', [GestionPanelController::class, 'activar'])->whereNumber('user')->name('admin.validadores.activar');
+        Route::post('/validadores/{user}/restablecer-clave', [GestionPanelController::class, 'restablecerClave'])->whereNumber('user')->name('admin.validadores.restablecer-clave');
         Route::get('/administradores', [GestionPanelController::class, 'administradores'])->name('admin.administradores');
         Route::post('/administradores', [GestionPanelController::class, 'crear'])->name('admin.administradores.crear');
     });
