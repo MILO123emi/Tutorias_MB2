@@ -4,10 +4,44 @@ namespace App\Services;
 
 use App\Models\Campus;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class PanelGestionService
 {
     public function __construct(private BitacoraService $bitacora) {}
+
+    public function validadores(User $admin): LengthAwarePaginator
+    {
+        return User::where('es_validador', true)->with('campus')
+            ->when(! $admin->esAdminPrincipal(), fn ($q) => $q->where('campus_id', $admin->campus_id))
+            ->paginate(15);
+    }
+
+    public function administradores(User $admin): LengthAwarePaginator
+    {
+        return User::whereIn('rol', ['ADMIN', 'OBSERVADOR'])->with('campus')
+            ->when(! $admin->esAdminPrincipal(), fn ($q) => $q->where('campus_id', $admin->campus_id))
+            ->paginate(15);
+    }
+
+    public function candidatosValidador(User $admin, string $q): Collection
+    {
+        $q = trim($q);
+        if (mb_strlen($q) < 2) {
+            return new Collection;
+        }
+
+        $patron = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $q).'%';
+
+        return User::query()->where('rol', 'ESTUDIANTE')->where('estado_cuenta', 'APROBADA')
+            ->where('activo', true)->where('es_validador', false)
+            ->when(! $admin->esAdminPrincipal(), fn ($query) => $query->where('campus_id', $admin->campus_id))
+            ->where(fn ($query) => $query->whereRaw("name LIKE ? ESCAPE '!'", [$patron])
+                ->orWhereRaw("email LIKE ? ESCAPE '!'", [$patron])
+                ->orWhereRaw("numero_cuenta LIKE ? ESCAPE '!'", [$patron]))
+            ->orderBy('name')->limit(10)->get(['id', 'name', 'email']);
+    }
 
     public function nombrarValidador(User $admin, User $usuario): User
     {

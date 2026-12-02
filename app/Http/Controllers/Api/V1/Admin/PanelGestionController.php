@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CrearAdminRequest;
+use App\Http\Requests\NombrarValidadorRequest;
 use App\Http\Resources\CampusResource;
 use App\Http\Resources\UserResource;
 use App\Models\Campus;
@@ -11,18 +13,17 @@ use App\Services\PanelGestionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Validation\Rules\Password;
 
 class PanelGestionController extends Controller
 {
-    public function validadores(Request $r): AnonymousResourceCollection
+    public function validadores(Request $r, PanelGestionService $s): AnonymousResourceCollection
     {
-        return UserResource::collection(User::where('es_validador', true)->when(! $r->user()->esAdminPrincipal(), fn ($q) => $q->where('campus_id', $r->user()->campus_id))->paginate(15));
+        return UserResource::collection($s->validadores($r->user()));
     }
 
-    public function nombrar(Request $r, PanelGestionService $s): UserResource
+    public function nombrar(NombrarValidadorRequest $r, PanelGestionService $s): UserResource
     {
-        $d = $r->validate(['user_id' => 'required|exists:users,id']);
+        $d = $r->validated();
 
         return new UserResource($s->nombrarValidador($r->user(), User::query()->findOrFail((int) $d['user_id'])));
     }
@@ -34,14 +35,14 @@ class PanelGestionController extends Controller
         return response()->json(['message' => 'Validador removido.']);
     }
 
-    public function admins(Request $r): AnonymousResourceCollection
+    public function admins(Request $r, PanelGestionService $s): AnonymousResourceCollection
     {
-        return UserResource::collection(User::whereIn('rol', ['ADMIN', 'OBSERVADOR'])->when(! $r->user()->esAdminPrincipal(), fn ($q) => $q->where('campus_id', $r->user()->campus_id))->paginate(15));
+        return UserResource::collection($s->administradores($r->user()));
     }
 
-    public function crearAdmin(Request $r, PanelGestionService $s): JsonResponse
+    public function crearAdmin(CrearAdminRequest $r, PanelGestionService $s): JsonResponse
     {
-        $d = $r->validate(['name' => 'required|string|max:255', 'email' => 'required|email|unique:users,email', 'password' => ['required', 'confirmed', Password::min(8)], 'rol' => 'required|in:ADMIN,OBSERVADOR', 'campus_id' => [$r->user()->esAdminPrincipal() ? 'required' : 'nullable', 'exists:campus,id']]);
+        $d = $r->validated();
 
         return response()->json(['usuario' => new UserResource($s->crearAdmin($r->user(), $d))], 201);
     }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\RechazarCuentaRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use App\Services\ValidacionCuentaService;
@@ -28,9 +29,9 @@ class CuentaAdminController extends Controller
         return new UserResource($s->revisar($r->user(), $user, 'APROBADA'));
     }
 
-    public function rechazar(Request $r, User $user, ValidacionCuentaService $s): UserResource
+    public function rechazar(RechazarCuentaRequest $r, User $user, ValidacionCuentaService $s): UserResource
     {
-        $d = $r->validate(['categoria_motivo' => 'required|in:FOTO,NUMERO_CUENTA,CAMPUS,DATOS,OTRO', 'motivo' => 'required|string|min:10|max:500']);
+        $d = $r->validated();
 
         return new UserResource($s->revisar($r->user(), $user, 'RECHAZADA', $d['categoria_motivo'], $d['motivo']));
     }
