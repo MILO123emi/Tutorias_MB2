@@ -37,23 +37,47 @@ php artisan serve --host=0.0.0.0 --port=8000
 
 En otra terminal ejecutá `php artisan queue:work --tries=3`. Para probar también el cierre automático de tutorías, ejecutá `php artisan schedule:work` en una tercera terminal.
 
-Abrí `http://127.0.0.1:8000/login`. En el emulador Android, configurá `http://10.0.2.2:8000/api/v1/` como URL base del API. Ingresá con la clave que configuraste en `DEMO_PASSWORD`.
+También podés levantar todo junto con `composer run dev` (servidor, cola, Vite y logs). Si cambiás algo de `DB_*` en el `.env`, cerralo y volvé a abrirlo: el servidor no toma la base nueva hasta reiniciar.
 
-| Correo | Rol | Campus | Qué podés probar |
+Si ya tenías `tutorias_demo` de antes, repetí `migrate:fresh --seed` y `db:seed --class=DemoSeeder`. Las migraciones del 02/12 cambian los roles y la base vieja no sirve para probar al validador.
+
+Abrí `http://127.0.0.1:8000/login`. En el emulador Android, configurá `http://10.0.2.2:8000/api/v1/` como URL base del API. Las cuentas demo entran con la clave de `DEMO_PASSWORD`.
+
+### Qué cuenta usar para cada prueba
+
+Los correos terminan en `@demo.unicah.edu`. La sesión del navegador es una sola: para cambiar de perfil, cerrá sesión o abrí otra ventana privada.
+
+| Correo | Rol | Campus | Qué probar |
 |---|---|---|---|
-| `admin.isidro@demo.unicah.edu` | Administrador | San Isidro | Resumen, postulaciones, bitácora y alcance de campus |
-| `rectora.isidro@demo.unicah.edu` | Administradora | San Isidro | Segunda cuenta ADMIN del campus |
-| `admin.pedro@demo.unicah.edu` | Administrador | San Pedro y San Pablo | Comparar la bandeja y la gestión del otro campus |
-| `validador.isidro@demo.unicah.edu` | Validador | San Isidro | Tres cuentas pendientes y una solicitud de foto |
-| `validador.pedro@demo.unicah.edu` | Validador | San Pedro y San Pablo | Dos cuentas pendientes de su campus |
-| `validador.inactivo.isidro@demo.unicah.edu` | Validador inactivo | San Isidro | Probar el bloqueo de una cuenta desactivada |
-| `estudiante1.isidro@demo.unicah.edu` | Estudiante | San Isidro | Confirmar asistencia a una tutoría que empezó hace poco |
-| `estudiante2.isidro@demo.unicah.edu` | Estudiante | San Isidro | Explorar tutores y consultar tutorías y evaluaciones |
-| `estudiante1.pedro@demo.unicah.edu` | Estudiante | San Pedro y San Pablo | Buscar tutores de su sede y ver la postulación pendiente |
-| `ana.martinez@demo.unicah.edu` | Tutor | San Isidro | Revisar agenda y disponibilidad |
-| `tutor1.pedro@demo.unicah.edu` | Tutor | San Pedro y San Pablo | Revisar materias y horario en el segundo campus |
-| `pendiente1.isidro@demo.unicah.edu` | Estudiante pendiente | San Isidro | Pantalla de cuenta en revisión |
-| `rechazada.isidro@demo.unicah.edu` | Estudiante rechazado | San Isidro | Consultar el motivo y volver a enviar la solicitud |
+| `ADMIN_PRINCIPAL_EMAIL` del `.env` | Admin principal | Todos | Filtro de campus en las gráficas y crear admins o validadores en cualquier sede. El catálogo de campus solo está en el API (`admin/campus`). Entra con `ADMIN_PRINCIPAL_PASSWORD` |
+| `admin.isidro` | Admin | San Isidro | Gráficas de Resumen y No realizadas, citar y marcar revisado, postulación pendiente, crear y desactivar validadores, cambiar y quitar su foto sin aprobación |
+| `rectora.isidro` | Admin | San Isidro | Segunda admin del campus: ve lo mismo que `admin.isidro` |
+| `admin.pedro` | Admin | San Pedro y San Pablo | Que no aparezca nada de San Isidro |
+| `validador.isidro` | Validador | San Isidro | Solo ve Cuentas, Fotos y Perfil. Tiene 3 cuentas pendientes y 1 foto por revisar. Perfil sin foto. `/tutor/agenda` y `/admin/no-realizadas` dan 403 |
+| `validador.pedro` | Validador | San Pedro y San Pablo | 2 cuentas pendientes, ninguna de San Isidro |
+| `validador.inactivo.isidro` | Validador desactivado | San Isidro | El login lo rechaza como cuenta suspendida |
+| `estudiante1.isidro` | Estudiante | San Isidro | "Confirmar asistencia" en Mis tutorías (tutoría de hoy con Carlos Reyes). Tiene una postulación a tutor pendiente |
+| `estudiante2.isidro` | Estudiante | San Isidro | Historial con calificaciones, reservas a futuro y una solicitud de foto pendiente que se ve en Perfil |
+| `estudiante1.pedro` | Estudiante | San Pedro y San Pablo | Explorar solo muestra tutores de su sede |
+| `ana.martinez` | Tutora | San Isidro | Agenda, horarios y "Reportar inasistencia" (tutoría de hoy con `estudiante2.isidro`). Mis materias |
+| `carlos.reyes` | Tutor | San Isidro | Ya no tiene "Confirmar asistencia"; eso lo hace el estudiante |
+| `tutor1.pedro` | Tutor | San Pedro y San Pablo | Mis materias y horario en el otro campus |
+| `pendiente1.isidro` | Cuenta pendiente | San Isidro | Pantalla "Tu cuenta está en revisión" |
+| `rechazada.isidro` | Cuenta rechazada | San Isidro | Motivo del rechazo (foto) y reenvío de la solicitud |
+
+Las tutorías de asistencia usan la hora en punto más reciente del día en que corrés el seeder. "Confirmar asistencia" se ve hasta 25 horas después del inicio; si pasó más tiempo, volvé a correr `db:seed --class=DemoSeeder`.
+
+### Recorrido sugerido
+
+1. Con `validador.isidro`, aprobá una cuenta pendiente y rechazá otra con motivo. Aprobá la foto de `estudiante2.isidro`.
+2. Con `pendiente1.isidro` o la cuenta que rechazaste, revisá lo que ve después de la decisión.
+3. Con `admin.isidro`, mirá las gráficas y creá un validador nuevo. Desactivalo y probá que ya no puede entrar. Activalo de nuevo.
+4. Con `admin.isidro`, aprobá la postulación de `estudiante1.isidro` y subí una foto propia desde Perfil.
+5. Con `ana.martinez`, cambiá tus materias en Mis materias y reportá la inasistencia de hoy.
+6. Con `estudiante1.isidro`, confirmá la asistencia de hoy y calificá la tutoría.
+7. Con `admin.pedro` y `validador.pedro`, comprobá que no se ve nada de San Isidro.
+
+Si probás la app Android, usá las mismas cuentas. Revisá también las pantallas a 375 px de ancho; Perfil del estudiante es la que más conviene mirar.
 
 ## Procesos aparte
 
@@ -94,8 +118,10 @@ La demostración se carga aparte con `DemoSeeder`. Los correos de esta tabla ter
 | Rol | Pantallas |
 |---|---|
 | Estudiante | Explorar `/estudiante/explorar`, perfil `/estudiante/tutores/{id}`, solicitar `/estudiante/tutores/{id}/solicitar`, confirmación `/estudiante/tutorias/{id}/confirmacion`, mis tutorías `/estudiante/mis-tutorias`, postulación `/estudiante/postulacion` |
-| Tutor | Agenda `/tutor/agenda`, horarios `/tutor/horarios` |
-| Administración | Resumen `/admin`, postulaciones `/admin/postulaciones`, fotos `/admin/fotos`, no realizadas `/admin/no-realizadas`, bitácora `/admin/bitacora` |
+| Tutor | Lo del estudiante, más agenda `/tutor/agenda`, horarios `/tutor/horarios` y mis materias `/tutor/materias` |
+| Validador | Cuentas `/admin/cuentas`, fotos `/admin/fotos`, perfil `/settings/profile` |
+| Administración | Resumen `/admin`, cuentas `/admin/cuentas`, postulaciones `/admin/postulaciones`, fotos `/admin/fotos`, no realizadas `/admin/no-realizadas`, bitácora `/admin/bitacora`, validadores `/admin/validadores`, administradores `/admin/administradores` |
+| Todos | Perfil y foto `/settings/profile`. El estudiante y el tutor mandan la foto a revisión; el admin la cambia directo |
 
 La API móvil está bajo `/api/v1`. Sus rutas administrativas y de tutor requieren los permisos del rol correspondiente.
 
