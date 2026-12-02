@@ -23,6 +23,24 @@ test('el correo de aprobación escapa el nombre', function () {
         ->and($html)->toContain('&lt;b&gt;Ana&lt;/b&gt;');
 });
 
+test('el correo de rechazo usa la etiqueta de categoría y escapa valores desconocidos', function () {
+    $usuario = User::factory()->pendiente()->create();
+
+    foreach ([
+        'FOTO' => 'Foto',
+        'NUMERO_CUENTA' => 'Número de cuenta',
+        'CAMPUS' => 'Campus',
+        'DATOS' => 'Datos personales',
+        'OTRO' => 'Otro',
+        '<b>Categoría</b>' => '&lt;b&gt;Categoría&lt;/b&gt;',
+    ] as $codigo => $etiqueta) {
+        $html = (new CuentaRechazadaMail($usuario, $codigo, 'Revisá tu solicitud.'))->render();
+
+        expect($html)->toContain($etiqueta.': Revisá tu solicitud.')
+            ->not->toContain($codigo.': Revisá tu solicitud.');
+    }
+});
+
 test('el validador solo recibe cuentas pendientes de estudiantes aunque pida otro estado', function () {
     $validador = User::factory()->validador()->create();
     $pendiente = User::factory()->pendiente()->create(['campus_id' => $validador->campus_id]);
