@@ -43,15 +43,14 @@ test('cargar la demo dos veces conserva los conteos aunque cambie la semana', fu
 test('la demo carga las cuentas por campus, perfil y estado previstos', function () {
     sembrarDemo($this);
     foreach ([
-        ['San Isidro', 1, 1, 6, 3, 1, 9],
-        ['San Pedro y San Pablo', 1, 0, 3, 2, 0, 2],
-    ] as [$nombre, $admins, $observadores, $estudiantes, $pendientes, $rechazadas, $tutores]) {
+        ['San Isidro', 2, 2, 6, 3, 1, 9],
+        ['San Pedro y San Pablo', 1, 1, 3, 2, 0, 2],
+    ] as [$nombre, $admins, $validadores, $estudiantes, $pendientes, $rechazadas, $tutores]) {
         $cuentas = User::where('campus_id', Campus::where('nombre', $nombre)->value('id'))
             ->where('email', 'like', '%@demo.unicah.edu');
         expect((clone $cuentas)->where('rol', 'ADMIN')->count())->toBe($admins)
-            ->and((clone $cuentas)->where('rol', 'OBSERVADOR')->count())->toBe($observadores)
-            ->and((clone $cuentas)->where('es_validador', true)->where('estado_cuenta', 'APROBADA')->count())->toBe(1)
-            ->and((clone $cuentas)->where('rol', 'ESTUDIANTE')->where('es_validador', false)->where('estado_cuenta', 'APROBADA')
+            ->and((clone $cuentas)->where('rol', 'VALIDADOR')->count())->toBe($validadores)
+            ->and((clone $cuentas)->where('rol', 'ESTUDIANTE')->where('estado_cuenta', 'APROBADA')
                 ->whereDoesntHave('perfilTutor', fn ($q) => $q->where('estado', 'APROBADO'))->count())->toBe($estudiantes)
             ->and((clone $cuentas)->where('estado_cuenta', 'PENDIENTE')->whereNotNull('foto_url')->distinct()->count('revision_solicitada_at'))->toBe($pendientes)
             ->and((clone $cuentas)->where('estado_cuenta', 'RECHAZADA')->count())->toBe($rechazadas)
@@ -100,7 +99,7 @@ test('las tutorías demo usan estados válidos y notas de uno a cinco', function
     $estudiante = User::where('email', 'estudiante2.isidro@demo.unicah.edu')->sole();
     $tutorias = $estudiante->tutoriasComoEstudiante();
     expect($tutorias->pluck('estado')->countBy()->sortKeys()->all())
-        ->toBe(['CANCELADA_ESTUDIANTE' => 1, 'COMPLETADA' => 3, 'CONFIRMADA' => 4, 'NO_ASISTIO_TUTOR' => 1]);
+        ->toBe(['CANCELADA_ESTUDIANTE' => 1, 'COMPLETADA' => 3, 'CONFIRMADA' => 5, 'NO_ASISTIO_TUTOR' => 1]);
     expect((clone $tutorias)->where('estado', 'CONFIRMADA')->whereDate('fecha', '>', today())->count())->toBe(4);
     expect((clone $tutorias)->where('estado', 'COMPLETADA')->whereDate('fecha', '<', today())->count())->toBe(3);
     $notas = DB::table('evaluaciones')->where('estudiante_id', $estudiante->id)->pluck('puntuacion');
@@ -112,4 +111,16 @@ test('las tutorías demo usan estados válidos y notas de uno a cinco', function
     $this->assertDatabaseHas('tutorias_no_realizadas', ['tipo' => 'CANCELADA_ESTUDIANTE', 'motivo_para_admin' => 'Choque con otra actividad académica.']);
     $this->assertDatabaseCount('citaciones', 1);
     $this->assertDatabaseHas('bitacora', ['tipo_evento' => 'INASISTENCIA_REPORTADA', 'requiere_atencion' => true]);
+});
+
+test('la demo usa cuentas VALIDADOR separadas y prepara acciones recientes', function () {
+    sembrarDemo($this);
+    $validador = User::where('email', 'validador.isidro@demo.unicah.edu')->sole();
+    expect($validador->rol)->toBe('VALIDADOR')->and($validador->esValidador())->toBeTrue();
+    $this->assertDatabaseHas('users', ['email' => 'validador.inactivo.isidro@demo.unicah.edu', 'rol' => 'VALIDADOR', 'activo' => false]);
+    $this->assertDatabaseHas('users', ['email' => 'rectora.isidro@demo.unicah.edu', 'rol' => 'ADMIN']);
+    $estudiante = User::where('email', 'estudiante1.isidro@demo.unicah.edu')->sole();
+    $this->assertDatabaseHas('tutorias', ['estudiante_id' => $estudiante->id, 'estado' => 'CONFIRMADA', 'fecha' => today()->toDateString()]);
+    $this->assertDatabaseHas('tutorias', ['tutor_id' => User::where('email', 'ana.martinez@demo.unicah.edu')->value('id'), 'estado' => 'CONFIRMADA', 'fecha' => today()->toDateString()]);
+    expect(User::where('email', 'like', 'pendiente%@demo.unicah.edu')->where('name', 'like', '%Solicitud%')->count())->toBe(0);
 });

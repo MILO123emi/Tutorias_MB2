@@ -42,10 +42,12 @@ Abrí `http://127.0.0.1:8000/login`. En el emulador Android, configurá `http://
 | Correo | Rol | Campus | Qué podés probar |
 |---|---|---|---|
 | `admin.isidro@demo.unicah.edu` | Administrador | San Isidro | Resumen, postulaciones, bitácora y alcance de campus |
+| `rectora.isidro@demo.unicah.edu` | Administradora | San Isidro | Segunda cuenta ADMIN del campus |
 | `admin.pedro@demo.unicah.edu` | Administrador | San Pedro y San Pablo | Comparar la bandeja y la gestión del otro campus |
 | `validador.isidro@demo.unicah.edu` | Validador | San Isidro | Tres cuentas pendientes y una solicitud de foto |
 | `validador.pedro@demo.unicah.edu` | Validador | San Pedro y San Pablo | Dos cuentas pendientes de su campus |
-| `observador.isidro@demo.unicah.edu` | Observador | San Isidro | Resumen, no realizadas y bitácora en solo lectura |
+| `validador.inactivo.isidro@demo.unicah.edu` | Validador inactivo | San Isidro | Probar el bloqueo de una cuenta desactivada |
+| `estudiante1.isidro@demo.unicah.edu` | Estudiante | San Isidro | Confirmar asistencia a una tutoría que empezó hace poco |
 | `estudiante2.isidro@demo.unicah.edu` | Estudiante | San Isidro | Explorar tutores y consultar tutorías y evaluaciones |
 | `estudiante1.pedro@demo.unicah.edu` | Estudiante | San Pedro y San Pablo | Buscar tutores de su sede y ver la postulación pendiente |
 | `ana.martinez@demo.unicah.edu` | Tutor | San Isidro | Revisar agenda y disponibilidad |
@@ -77,8 +79,9 @@ La demostración se carga aparte con `DemoSeeder`. Los correos de esta tabla ter
 | Correo (parte antes de @) | Rol y campus |
 |---|---|
 | `admin.isidro`, `admin.pedro` | Administración de San Isidro y San Pedro y San Pablo, respectivamente |
-| `observador.isidro` | Observador de San Isidro |
+| `rectora.isidro` | Segunda administradora de San Isidro |
 | `validador.isidro`, `validador.pedro` | Validación de San Isidro y San Pedro y San Pablo, respectivamente |
+| `validador.inactivo.isidro` | Validador desactivado de San Isidro |
 | `estudiante1.isidro` a `estudiante6.isidro` | Estudiantes aprobados de San Isidro (el primero tiene postulación pendiente) |
 | `estudiante1.pedro` a `estudiante3.pedro` | Estudiantes aprobados de San Pedro y San Pablo (el primero tiene postulación pendiente) |
 | `pendiente1.isidro` a `pendiente3.isidro`, `pendiente1.pedro` a `pendiente2.pedro` | Estudiantes pendientes |

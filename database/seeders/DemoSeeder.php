@@ -59,9 +59,11 @@ class DemoSeeder extends Seeder
                     "$alias.$sede", $nombre, $numero + $indice, $campus, $materia, $clave, $datos,
                 );
 
-                $admin = $cuenta('admin', 'Administración '.$campus->nombre, 0, ['rol' => 'ADMIN']);
-                $validador = $cuenta('validador', 'Validación '.$campus->nombre, 1, ['es_validador' => true]);
-                $this->evento($admin, 'VALIDADOR_NOMBRADO', 'users', $validador->id);
+                $nombreAdmin = $sede === 'isidro' ? 'Marta Carolina Izaguirre' : 'Óscar Manuel Sierra';
+                $nombreValidador = $sede === 'isidro' ? 'Mariela Sofía Pineda' : 'Andrea Lucila Ponce';
+                $admin = $cuenta('admin', $nombreAdmin, 0, ['rol' => 'ADMIN']);
+                $validador = $cuenta('validador', $nombreValidador, 1, ['rol' => 'VALIDADOR']);
+                $this->evento($admin, 'VALIDADOR_CREADO', 'users', $validador->id);
 
                 $estudiantes = [];
                 foreach (array_slice(['Andrea Reyes', 'Bruno Flores', 'Camila Mejía', 'Diego López', 'Elena Paz', 'Fabián Cruz'], 0, $aprobados) as $i => $nombre) {
@@ -69,7 +71,7 @@ class DemoSeeder extends Seeder
                 }
 
                 for ($i = 1; $i <= $pendientes; $i++) {
-                    $pendiente = $cuenta('pendiente'.$i, 'Solicitud '.$i.' · '.$campus->nombre, 8 + $i, [
+                    $pendiente = $cuenta('pendiente'.$i, ['Gabriela Isabel Membreño', 'Héctor Alejandro Cáceres', 'Noelia Fernanda Barahona'][$i - 1], 8 + $i, [
                         'estado_cuenta' => 'PENDIENTE',
                         'revision_solicitada_at' => now()->subDays($i),
                         'foto_url' => $disco->url($archivo),
@@ -103,8 +105,8 @@ class DemoSeeder extends Seeder
                     continue;
                 }
 
-                $cuenta('observador', 'Observación San Isidro', 12, ['rol' => 'OBSERVADOR']);
-                $rechazada = $cuenta('rechazada', 'Solicitud por corregir', 13, ['estado_cuenta' => 'RECHAZADA']);
+                $cuenta('rectora', 'Claudia Marisol Amador', 12, ['rol' => 'ADMIN']);
+                $rechazada = $cuenta('rechazada', 'Sofía Alejandra Zúñiga', 13, ['estado_cuenta' => 'RECHAZADA']);
                 ValidacionCuenta::updateOrCreate(
                     ['user_id' => $rechazada->id, 'resultado' => 'RECHAZADA'],
                     ['categoria_motivo' => 'FOTO', 'motivo' => 'Subí una foto donde se vea tu rostro.', 'revisado_por' => $validador->id],
@@ -117,14 +119,17 @@ class DemoSeeder extends Seeder
                 );
                 $this->evento($estudiantes[1], 'FOTO_SOLICITADA', 'solicitudes_foto', $foto->id, true);
 
+                $cuenta('validador.inactivo', 'Tomás Enrique Valladares', 14, ['rol' => 'VALIDADOR', 'activo' => false]);
+
                 $this->tutorias($estudiantes[1], $admin);
+                $this->tutoriasPruebaAsistencia($admin);
             }
         });
 
         $this->command?->table(['Correo', 'Rol'], User::where('email', 'like', '%@demo.unicah.edu')
             ->with('perfilTutor')->orderBy('email')->get()
             ->map(fn (User $user) => [$user->email, match (true) {
-                $user->es_validador => 'VALIDADOR',
+                $user->esValidador() => 'VALIDADOR',
                 $user->esTutorAprobado() => 'TUTOR',
                 default => $user->rol,
             }])->all());
@@ -134,7 +139,7 @@ class DemoSeeder extends Seeder
     {
         return User::updateOrCreate(['email' => "$alias@demo.unicah.edu"], $datos + [
             'name' => $nombre, 'password' => $clave, 'numero_cuenta' => sprintf('990000000%04d', $numero),
-            'rol' => 'ESTUDIANTE', 'estado_cuenta' => 'APROBADA', 'es_validador' => false,
+            'rol' => 'ESTUDIANTE', 'estado_cuenta' => 'APROBADA',
             'activo' => true, 'email_verified_at' => now(), 'campus_id' => $campus->id,
             'carrera_id' => $materia->carrera_id, 'revision_solicitada_at' => null,
         ]);
@@ -198,6 +203,28 @@ class DemoSeeder extends Seeder
                     $this->evento($admin, 'CITACION_CREADA', 'citaciones', $citacion->id);
                 }
             }
+        }
+    }
+
+    private function tutoriasPruebaAsistencia(User $admin): void
+    {
+        $estudiante = User::where('email', 'estudiante1.isidro@demo.unicah.edu')->firstOrFail();
+        $estudianteInasistencia = User::where('email', 'estudiante2.isidro@demo.unicah.edu')->firstOrFail();
+        $tutorConfirmacion = User::where('email', 'carlos.reyes@demo.unicah.edu')->firstOrFail();
+        $tutoraInasistencia = User::where('email', 'ana.martinez@demo.unicah.edu')->firstOrFail();
+        $inicio = now()->subMinutes(30)->startOfHour();
+        $hora = max(7, min(20, $inicio->hour));
+
+        foreach ([
+            [$estudiante, $tutorConfirmacion, 'Confirmar asistencia de demostración'],
+            [$estudianteInasistencia, $tutoraInasistencia, 'Reportar inasistencia de demostración'],
+        ] as [$persona, $tutor, $tema]) {
+            $materia = $tutor->materias()->orderBy('materias.id')->firstOrFail();
+            Tutoria::updateOrCreate(['estudiante_id' => $persona->id, 'tema' => $tema], [
+                'tutor_id' => $tutor->id, 'materia_id' => $materia->id, 'fecha' => today()->toDateString(),
+                'hora_inicio' => $hora, 'modalidad' => 'PRESENCIAL', 'lugar_o_enlace' => 'Biblioteca',
+                'estado' => 'CONFIRMADA', 'asistencia_confirmada_at' => null,
+            ]);
         }
     }
 
