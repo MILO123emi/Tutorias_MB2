@@ -14,6 +14,7 @@ import {
   LogOut,
   Search,
   Menu,
+  Ellipsis,
   Sun,
   Moon,
   X,
@@ -42,10 +43,13 @@ const items = computed(() => {
   if (user.value.rol === "ADMIN" || rol.value?.es_admin)
     return [
       { label: "Resumen", href: "/admin", icon: LayoutDashboard },
+      { label: "Cuentas", href: "/admin/cuentas", icon: ClipboardList },
       { label: "Postulaciones", href: "/admin/postulaciones", icon: GraduationCap },
       { label: "Fotos", href: "/admin/fotos", icon: Image },
       { label: "No realizadas", href: "/admin/no-realizadas", icon: ClipboardList },
       { label: "Bitácora", href: "/admin/bitacora", icon: History },
+      { label: "Validadores", href: "/admin/validadores", icon: ClipboardList },
+      { label: "Administradores", href: "/admin/administradores", icon: Settings },
     ];
   return [
     ...(rol.value?.es_tutor
@@ -64,7 +68,16 @@ const active = (href: string) =>
   href === "/estudiante/explorar"
     ? current.value.startsWith("/estudiante/tutores") || current.value === href
     : current.value === href;
-const activeIndex = computed(() => items.value.findIndex((item) => active(item.href)));
+const validacion = [
+  { label: "Cuentas", href: "/admin/cuentas", icon: ClipboardList },
+  { label: "Fotos", href: "/admin/fotos", icon: Image },
+];
+const tieneMas = computed(() => !!(rol.value?.es_admin || rol.value?.es_validador));
+const itemsMovil = computed(() => {
+  if (rol.value?.es_admin) return items.value.slice(0, 3);
+  return tieneMas.value ? items.value.slice(0, 4) : items.value;
+});
+const activeIndex = computed(() => itemsMovil.value.findIndex((item) => active(item.href)));
 watch(
   () => page.url,
   () => {
@@ -94,12 +107,6 @@ watch(
       >
       <p class="px-4 text-xs text-blue-200">Tu espacio para aprender</p>
       <nav class="sidebar-menu" aria-label="Menú principal">
-        <span
-          v-if="activeIndex >= 0"
-          class="sidebar-indicator"
-          :style="{ transform: `translateY(${activeIndex * 52}px)` }"
-          aria-hidden="true"
-        />
         <Link
           v-for="item in items"
           :key="item.href"
@@ -108,6 +115,12 @@ watch(
           class="sidebar-link"
           ><component :is="item.icon" :size="20" />{{ item.label }}</Link
         >
+        <div v-if="rol?.es_validador && !rol.es_admin" role="group" aria-label="Validación">
+          <p class="px-4 py-2 text-xs font-semibold text-blue-200">Validación</p>
+          <Link v-for="item in validacion" :key="item.href" :href="item.href"
+            class="sidebar-link" :aria-current="active(item.href) ? 'page' : undefined"
+            ><component :is="item.icon" :size="20" />{{ item.label }}</Link>
+        </div>
       </nav>
       <div class="sidebar-user">
         <Avatar :size="40" :src="String(user.foto_url || user.avatar || '')" :nombre="user.name" />
@@ -149,7 +162,7 @@ watch(
     <nav
       class="mobile-bottom"
       aria-label="Accesos principales"
-      :style="{ '--items': items.length }"
+      :style="{ '--items': itemsMovil.length + Number(tieneMas) }"
     >
       <span
         v-if="activeIndex >= 0"
@@ -157,12 +170,14 @@ watch(
         :style="{ transform: `translateX(${activeIndex * 100}%)` }"
         aria-hidden="true"
       /><Link
-        v-for="item in items"
+        v-for="item in itemsMovil"
         :key="item.href"
         :href="item.href"
         :aria-current="active(item.href) ? 'page' : undefined"
         ><component :is="item.icon" :size="20" /><span>{{ item.label }}</span></Link
       >
+      <button v-if="tieneMas" type="button" :aria-expanded="open" aria-controls="menu-magnus"
+        @click="open = !open"><Ellipsis :size="20" /><span>Más</span></button>
     </nav>
     <Toaster />
   </div>
