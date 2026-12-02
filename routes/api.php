@@ -111,6 +111,8 @@ Route::prefix('v1')->group(function () {
             });
 
             Route::middleware('tutor')->group(function () {
+                Route::get('tutor/materias', [TutorController::class, 'materias']);
+                Route::put('tutor/materias', [TutorController::class, 'actualizarMaterias']);
                 Route::get('mi-agenda', [AgendaController::class, 'index']);
                 Route::get('mi-disponibilidad', [DisponibilidadController::class, 'show']);
                 Route::put('mi-disponibilidad', [DisponibilidadController::class, 'update']);

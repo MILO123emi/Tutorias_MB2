@@ -42,6 +42,8 @@ Route::middleware(['auth', 'cuenta.activa', 'cuenta.aprobada'])->group(function 
         Route::get('/tutor/agenda', [WebTutorController::class, 'agenda'])->name('tutor.agenda');
         Route::get('/tutor/horarios', [WebTutorController::class, 'horarios'])->name('tutor.horarios');
         Route::put('/tutor/horarios', [WebTutorController::class, 'guardarHorarios'])->name('tutor.horarios.update');
+        Route::get('/tutor/materias', [WebTutorController::class, 'materias'])->name('tutor.materias');
+        Route::put('/tutor/materias', [WebTutorController::class, 'guardarMaterias'])->name('tutor.materias.update');
     });
     Route::middleware('admin')->prefix('admin')->group(function () {
         Route::get('/', [AdminController::class, 'resumen'])->name('admin.resumen');

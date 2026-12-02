@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ActualizarMateriasTutorRequest;
 use App\Http\Requests\GuardarDisponibilidadRequest;
 use App\Http\Resources\DisponibilidadResource;
 use App\Http\Resources\TutoriaResource;
 use App\Services\ConsultaWebService;
 use App\Services\DisponibilidadService;
+use App\Services\MateriasTutorService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -16,6 +18,21 @@ use Inertia\Response as InertiaResponse;
 
 class TutorController extends Controller
 {
+    public function materias(Request $request, MateriasTutorService $service): InertiaResponse
+    {
+        return Inertia::render('tutor/MateriasView', [
+            'materias' => $service->disponibles($request->user()),
+            'seleccionadas' => $request->user()->materias()->pluck('materias.id')->all(),
+        ]);
+    }
+
+    public function guardarMaterias(ActualizarMateriasTutorRequest $request, MateriasTutorService $service): RedirectResponse
+    {
+        $service->actualizar($request->user(), $request->validated('materias'));
+
+        return back()->with('ok', 'Materias actualizadas.');
+    }
+
     public function agenda(Request $request, ConsultaWebService $consultas): InertiaResponse
     {
         $datos = $request->validate(['tipo' => ['nullable', Rule::in(['hoy', 'proximas', 'historial'])]]);
