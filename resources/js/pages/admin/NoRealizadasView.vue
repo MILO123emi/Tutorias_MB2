@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, ref } from "vue";
+import { computed, reactive, ref } from "vue";
 import { router } from "@inertiajs/vue3";
 import BandaMarca from "@/components/magnus/BandaMarca.vue";
 import GraficaPanel from "@/components/magnus/GraficaPanel.vue";
@@ -36,6 +36,15 @@ const form = reactive({
   hasta: props.filtros?.hasta ?? "",
   campus_id: props.campusId ?? "",
 });
+const campusOpciones = [
+  { nombre: "Todos los campus", id: "todos" },
+  ...(props.campus ?? []).map((sede) => ({ ...sede, id: String(sede.id) })),
+];
+const tituloSeccion = computed(() => !props.campus?.length
+  ? "Tutorías no realizadas"
+  : props.campusId === null || props.campusId === undefined
+    ? "Tutorías no realizadas · Todos los campus"
+    : `Tutorías no realizadas · Campus ${props.campus.find((sede) => sede.id === props.campusId)?.nombre ?? "seleccionado"}`);
 
 const filtrar = () =>
   router.get(
@@ -77,13 +86,13 @@ const abrirCitacion = (item) => {
 <template>
   <div>
     <BandaMarca
-      title="Tutorías no realizadas"
+      :title="tituloSeccion"
       subtitle="Consultá cancelaciones, ausencias y vencimientos."
       back="/admin"
     />
     <section class="contenedor pagina pt-6">
       <section class="grid gap-4 pb-6 lg:grid-cols-2" aria-label="Gráficas de tutorías no realizadas">
-        <SelectMarca v-if="campus?.length" v-model="form.campus_id" label="Campus de las gráficas" :items="campus" item-title="nombre" item-value="id" clearable />
+        <SelectMarca v-if="campus?.length" v-model="form.campus_id" label="Campus de las gráficas y los casos" :items="campusOpciones" item-title="nombre" item-value="id" />
         <GraficaPanel titulo="Tutorías no realizadas por tipo" aria-label="Tutorías no realizadas agrupadas por tipo" tipo="dona" :datos="graficas?.tipos ?? []" />
         <GraficaPanel titulo="Tutorías no realizadas por semana · últimas 8 semanas" aria-label="Tutorías no realizadas por semana en las últimas ocho semanas" tipo="barra" :datos="graficas?.semanales ?? []" />
       </section>

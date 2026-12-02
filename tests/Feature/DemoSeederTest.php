@@ -124,3 +124,14 @@ test('la demo usa cuentas VALIDADOR separadas y prepara acciones recientes', fun
     $this->assertDatabaseHas('tutorias', ['tutor_id' => User::where('email', 'ana.martinez@demo.unicah.edu')->value('id'), 'estado' => 'CONFIRMADA', 'fecha' => today()->toDateString()]);
     expect(User::where('email', 'like', 'pendiente%@demo.unicah.edu')->where('name', 'like', '%Solicitud%')->count())->toBe(0);
 });
+
+test('la demo permite comparar campus y tiene comentarios para Evaluaciones', function () {
+    sembrarDemo($this);
+    $principal = User::where('es_admin_principal', true)->firstOrFail();
+    $estudiante = User::where('email', 'estudiante2.pedro@demo.unicah.edu')->firstOrFail();
+    $tutoria = $estudiante->tutoriasComoEstudiante()->where('tema', 'Tutoría de comparación por campus')->firstOrFail();
+
+    expect($principal->campus_id)->toBe(Campus::where('nombre', 'San Isidro')->value('id'));
+    $this->assertDatabaseHas('evaluaciones', ['tutoria_id' => $tutoria->id, 'comentario' => 'Explicó con ejemplos sencillos.']);
+    expect(Campus::whereHas('users.tutoriasComoEstudiante')->count())->toBeGreaterThanOrEqual(2);
+});

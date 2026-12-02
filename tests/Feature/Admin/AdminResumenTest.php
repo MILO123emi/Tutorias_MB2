@@ -100,13 +100,17 @@ test('las gráficas del admin de campus excluyen tutorías de otra sede', functi
         ->where('graficas.materias.0.nombre', 'Materia local')->has('graficas.materias', 1));
 });
 
-test('el principal puede filtrar las gráficas por campus', function () {
-    $principal = User::factory()->adminPrincipal()->create();
+test('Resumen del principal se queda en su campus incluso si llega un filtro antiguo', function () {
     $campus = Campus::where('nombre', 'San Pedro y San Pablo')->firstOrFail();
+    $campusPropio = Campus::where('nombre', 'San Isidro')->firstOrFail();
+    $principal = User::factory()->adminPrincipal()->create(['campus_id' => $campusPropio->id]);
+    $local = User::factory()->create(['campus_id' => $campusPropio->id]);
     $estudiante = User::factory()->create(['campus_id' => $campus->id]);
-    $materia = Materia::factory()->create(['nombre' => 'Materia filtrada']);
-    Tutoria::factory()->create(['estudiante_id' => $estudiante->id, 'materia_id' => $materia->id]);
+    $materiaLocal = Materia::factory()->create(['nombre' => 'Materia propia']);
+    $materiaAjena = Materia::factory()->create(['nombre' => 'Materia externa']);
+    Tutoria::factory()->create(['estudiante_id' => $local->id, 'materia_id' => $materiaLocal->id]);
+    Tutoria::factory()->create(['estudiante_id' => $estudiante->id, 'materia_id' => $materiaAjena->id]);
 
     $this->actingAs($principal)->get('/admin?campus_id='.$campus->id)->assertInertia(fn ($page) => $page
-        ->where('campusId', $campus->id)->where('graficas.materias.0.nombre', 'Materia filtrada')->has('graficas.materias', 1));
+        ->where('campusId', $campusPropio->id)->where('graficas.materias.0.nombre', 'Materia propia')->has('graficas.materias', 1));
 });

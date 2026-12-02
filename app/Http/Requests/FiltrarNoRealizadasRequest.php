@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Campus;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -28,6 +29,10 @@ class FiltrarNoRealizadasRequest extends FormRequest
             'tutor_id' => ['nullable', 'integer'],
             'estudiante_id' => ['nullable', 'integer'],
             'materia_id' => ['nullable', 'integer'],
+            'campus_id' => [
+                $this->user()?->esAdminPrincipal() ? 'nullable' : 'prohibited',
+                Rule::in([...Campus::pluck('id')->map(fn ($id) => (string) $id)->all(), 'todos']),
+            ],
         ];
     }
 }

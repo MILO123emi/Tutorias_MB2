@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Bitacora;
+use App\Models\Evaluacion;
 use App\Models\TutoriaNoRealizada;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -39,6 +40,41 @@ class ConsultaAdminService
 
     public function __construct(private BitacoraService $bitacora) {}
 
+    /** @param array<string, mixed> $filtros
+     * @return array{evaluaciones: LengthAwarePaginator, resumenTutores: array<int, array<string, mixed>>, tutores: array<int, array{id: int, nombre: string}>} */
+    public function evaluaciones(User $actor, array $filtros): array
+    {
+        $campusId = $actor->esAdminPrincipal() ? ($filtros['campus_id'] ?? null) : $actor->campus_id;
+        $base = Evaluacion::query()
+            ->whereHas('tutoria', fn (Builder $q) => $q
+                ->when($campusId, fn (Builder $t) => $t->whereHas('estudiante', fn (Builder $u) => $u->where('campus_id', $campusId))))
+            ->when($filtros['tutor_id'] ?? null, fn (Builder $q, int $id) => $q->where('tutor_id', $id))
+            ->when($filtros['puntuacion'] ?? null, fn (Builder $q, int $puntuacion) => $q->where('puntuacion', $puntuacion))
+            ->when(filter_var($filtros['solo_con_comentario'] ?? false, FILTER_VALIDATE_BOOLEAN), fn (Builder $q) => $q->whereNotNull('comentario')->where('comentario', '<>', ''));
+
+        $resumenTutores = (clone $base)->select('tutor_id')
+            ->selectRaw('ROUND(AVG(puntuacion), 2) as promedio, COUNT(*) as cantidad')
+            ->groupBy('tutor_id')->with('tutor:id,name')->orderBy('tutor_id')->get()
+            ->map(fn (Evaluacion $item) => [
+                'tutor_id' => $item->tutor_id,
+                'tutor' => $item->tutor->name,
+                'promedio' => round((float) $item->promedio, 2),
+                'cantidad' => (int) $item->cantidad,
+            ])->all();
+
+        $tutores = User::query()->join('evaluaciones', 'users.id', '=', 'evaluaciones.tutor_id')
+            ->join('tutorias', 'tutorias.id', '=', 'evaluaciones.tutoria_id')
+            ->join('users as estudiantes', 'estudiantes.id', '=', 'tutorias.estudiante_id')
+            ->when($campusId, fn (Builder $q) => $q->where('estudiantes.campus_id', $campusId))
+            ->select('users.id', 'users.name')->distinct()->orderBy('users.name')->get()
+            ->map(fn (User $tutor) => ['id' => $tutor->id, 'nombre' => $tutor->name])->all();
+
+        $evaluaciones = (clone $base)->with(['tutor:id,name', 'estudiante:id,name', 'tutoria.materia:id,nombre'])
+            ->latest('created_at')->orderByDesc('id')->paginate(15)->withQueryString();
+
+        return compact('evaluaciones', 'resumenTutores', 'tutores');
+    }
+
     /**
      * Conteo del período (rango de fechas de la tutoría) para el banner de la pantalla.
      *
@@ -47,9 +83,10 @@ class ConsultaAdminService
      */
     public function resumenNoRealizadas(array $filtros, ?User $actor = null): array
     {
+        $campusId = $this->campusNoRealizadas($filtros, $actor);
         $porTipo = TutoriaNoRealizada::query()
             ->whereHas('tutoria', fn (Builder $q) => $q
-                ->when($actor && ! $actor->esAdminPrincipal(), fn (Builder $t) => $t->whereHas('estudiante', fn (Builder $u) => $u->where('campus_id', $actor->campus_id)))
+                ->when($campusId, fn (Builder $t) => $t->whereHas('estudiante', fn (Builder $u) => $u->where('campus_id', $campusId)))
                 ->when($filtros['desde'] ?? null, fn (Builder $query, string $desde) => $query->whereDate('fecha', '>=', $desde))
                 ->when($filtros['hasta'] ?? null, fn (Builder $query, string $hasta) => $query->whereDate('fecha', '<=', $hasta)))
             ->selectRaw('tipo, count(*) as total')
@@ -97,19 +134,35 @@ class ConsultaAdminService
      * @return LengthAwarePaginator<int, TutoriaNoRealizada> */
     public function noRealizadas(array $filtros, bool $filtroRevisado, bool $revisado, ?User $actor = null): LengthAwarePaginator
     {
+        $campusId = $this->campusNoRealizadas($filtros, $actor);
+
         return TutoriaNoRealizada::query()
             ->with(['tutoria.materia', 'tutoria.tutor', 'tutoria.estudiante', 'reportador', 'revisor'])
             ->when($filtros['tipo'] ?? null, fn (Builder $q, string $tipo) => $q->where('tipo', $tipo))
             ->when($filtros['grupo'] ?? null, fn (Builder $q, string $grupo) => $q->whereIn('tipo', self::GRUPOS[$grupo]))
             ->when($filtroRevisado, fn (Builder $q) => $revisado ? $q->whereNotNull('revisado_at') : $q->sinRevisar())
             ->whereHas('tutoria', fn (Builder $q) => $q
-                ->when($actor && ! $actor->esAdminPrincipal(), fn (Builder $t) => $t->whereHas('estudiante', fn (Builder $u) => $u->where('campus_id', $actor->campus_id)))
+                ->when($campusId, fn (Builder $t) => $t->whereHas('estudiante', fn (Builder $u) => $u->where('campus_id', $campusId)))
                 ->when($filtros['desde'] ?? null, fn (Builder $query, string $desde) => $query->whereDate('fecha', '>=', $desde))
                 ->when($filtros['hasta'] ?? null, fn (Builder $query, string $hasta) => $query->whereDate('fecha', '<=', $hasta))
                 ->when($filtros['tutor_id'] ?? null, fn (Builder $query, int $id) => $query->where('tutor_id', $id))
                 ->when($filtros['estudiante_id'] ?? null, fn (Builder $query, int $id) => $query->where('estudiante_id', $id))
                 ->when($filtros['materia_id'] ?? null, fn (Builder $query, int $id) => $query->where('materia_id', $id)))
             ->latest()->orderByDesc('id')->paginate(15)->withQueryString();
+    }
+
+    private function campusNoRealizadas(array $filtros, ?User $actor): ?int
+    {
+        if (! $actor) {
+            return null;
+        }
+        if (! $actor->esAdminPrincipal()) {
+            return $actor->campus_id;
+        }
+
+        $seleccion = $filtros['campus_id'] ?? $actor->campus_id;
+
+        return $seleccion === 'todos' || $seleccion === null ? null : (int) $seleccion;
     }
 
     /** @param array<string, mixed> $filtros

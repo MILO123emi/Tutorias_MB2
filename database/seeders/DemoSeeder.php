@@ -102,6 +102,8 @@ class DemoSeeder extends Seeder
                         $this->evento($admin, 'TUTOR_APROBADO', 'perfil_tutor', $perfil->id);
                     }
 
+                    $this->tutoriaComparacion($estudiantes[1]);
+
                     continue;
                 }
 
@@ -226,6 +228,30 @@ class DemoSeeder extends Seeder
                 'estado' => 'CONFIRMADA', 'asistencia_confirmada_at' => null,
             ]);
         }
+    }
+
+    private function tutoriaComparacion(User $estudiante): void
+    {
+        $tutor = User::where('email', 'tutor1.pedro@demo.unicah.edu')->firstOrFail();
+        $materia = $tutor->materias()->orderBy('materias.id')->firstOrFail();
+        $tutoria = Tutoria::updateOrCreate(['estudiante_id' => $estudiante->id, 'tema' => 'Tutoría de comparación por campus'], [
+            'tutor_id' => $tutor->id,
+            'materia_id' => $materia->id,
+            'fecha' => today()->subDay()->toDateString(),
+            'hora_inicio' => 14,
+            'modalidad' => 'PRESENCIAL',
+            'lugar_o_enlace' => 'Biblioteca',
+            'estado' => 'COMPLETADA',
+            'asistencia_confirmada_at' => today()->subDay()->setTime(15, 0),
+        ]);
+        $evaluacion = Evaluacion::updateOrCreate(['tutoria_id' => $tutoria->id], [
+            'estudiante_id' => $estudiante->id,
+            'tutor_id' => $tutor->id,
+            'puntuacion' => 4,
+            'comentario' => 'Explicó con ejemplos sencillos.',
+        ]);
+        $this->evento($estudiante, 'ASISTENCIA_CONFIRMADA', 'tutorias', $tutoria->id);
+        $this->evento($estudiante, 'TUTORIA_CALIFICADA', 'evaluaciones', $evaluacion->id);
     }
 
     private function evento(User $actor, string $tipo, string $entidad, int $id, bool $atencion = false): void

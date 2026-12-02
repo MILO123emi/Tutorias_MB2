@@ -5,10 +5,13 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CrearAdminRequest;
 use App\Http\Requests\CrearValidadorRequest;
+use App\Http\Requests\FiltrarEvaluacionesRequest;
 use App\Http\Resources\CampusResource;
+use App\Http\Resources\EvaluacionAdminResource;
 use App\Http\Resources\UserResource;
 use App\Models\Campus;
 use App\Models\User;
+use App\Services\ConsultaAdminService;
 use App\Services\PanelGestionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -46,6 +49,14 @@ class PanelGestionController extends Controller
 
         return response()->json(['password' => $password, 'message' => 'Clave restablecida.'])
             ->header('Cache-Control', 'no-store');
+    }
+
+    public function evaluaciones(FiltrarEvaluacionesRequest $r, ConsultaAdminService $s)
+    {
+        $datos = $s->evaluaciones($r->user(), $r->validated());
+
+        return EvaluacionAdminResource::collection($datos['evaluaciones'])
+            ->additional(['resumen_tutores' => $datos['resumenTutores']]);
     }
 
     public function admins(Request $r, PanelGestionService $s): AnonymousResourceCollection

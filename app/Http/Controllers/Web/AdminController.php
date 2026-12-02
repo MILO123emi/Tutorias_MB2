@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\AprobarPostulacionRequest;
 use App\Http\Requests\CrearCitacionRequest;
 use App\Http\Requests\FiltrarBitacoraRequest;
+use App\Http\Requests\FiltrarEvaluacionesRequest;
 use App\Http\Requests\FiltrarNoRealizadasRequest;
 use App\Http\Requests\RechazarFotoRequest;
 use App\Http\Requests\RechazarPostulacionRequest;
 use App\Http\Resources\BitacoraResource;
+use App\Http\Resources\EvaluacionAdminResource;
 use App\Http\Resources\PerfilTutorResource;
 use App\Http\Resources\SolicitudFotoResource;
 use App\Http\Resources\TutoriaNoRealizadaResource;
@@ -23,6 +25,7 @@ use App\Services\CitacionService;
 use App\Services\ConsultaAdminService;
 use App\Services\PerfilService;
 use App\Services\PostulacionService;
+use App\Services\ProgramaAdminService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -33,10 +36,10 @@ class AdminController extends Controller
 {
     public function resumen(Request $request, AdminResumenService $service): InertiaResponse
     {
-        $data = $service->resumen($request->user());
-        $campusId = $request->user()->esAdminPrincipal() ? ($request->integer('campus_id') ?: null) : null;
+        $campusId = $request->user()->esAdminPrincipal() ? $request->user()->campus_id : null;
+        $data = $service->resumen($request->user(), $campusId);
 
-        return Inertia::render('admin/ResumenView', ['fecha' => $data['fecha'], 'contadores' => $data['contadores'], 'tutorias' => TutoriaResource::collection($data['tutorias_hoy']), 'graficas' => $service->graficas($request->user(), $campusId), 'campusId' => $campusId, 'campus' => $request->user()->esAdminPrincipal() ? Campus::orderBy('nombre')->get(['id', 'nombre']) : []]);
+        return Inertia::render('admin/ResumenView', ['fecha' => $data['fecha'], 'contadores' => $data['contadores'], 'tutorias' => TutoriaResource::collection($data['tutorias_hoy']), 'graficas' => $service->graficas($request->user(), $campusId), 'campusId' => $campusId]);
     }
 
     public function postulaciones(Request $request, PostulacionService $service): InertiaResponse
@@ -101,14 +104,20 @@ class AdminController extends Controller
 
     public function noRealizadas(FiltrarNoRealizadasRequest $request, ConsultaAdminService $consultas): InertiaResponse
     {
-        $campusId = $request->user()->esAdminPrincipal() ? (($request->validate(['campus_id' => 'nullable|integer|exists:campus,id'])['campus_id'] ?? null) ? (int) $request->input('campus_id') : null) : null;
+        $filtros = $request->validated();
+        $campusId = null;
+        if ($request->user()->esAdminPrincipal()) {
+            $seleccion = $filtros['campus_id'] ?? $request->user()->campus_id ?? Campus::where('nombre', 'San Isidro')->value('id');
+            $campusId = $seleccion === 'todos' ? null : (int) $seleccion;
+            $filtros['campus_id'] = $seleccion === 'todos' ? 'todos' : $campusId;
+        }
 
         return Inertia::render('admin/NoRealizadasView', [
             'noRealizadas' => TutoriaNoRealizadaResource::collection($consultas->noRealizadas(
-                $request->validated(), $request->filled('revisado'), $request->boolean('revisado'), $request->user(),
+                $filtros, $request->filled('revisado'), $request->boolean('revisado'), $request->user(),
             )),
-            'resumen' => $consultas->resumenNoRealizadas($request->validated(), $request->user()),
-            'filtros' => $request->validated(),
+            'resumen' => $consultas->resumenNoRealizadas($filtros, $request->user()),
+            'filtros' => $filtros,
             'graficas' => $consultas->graficasNoRealizadas($request->user(), $campusId),
             'campusId' => $campusId,
             'campus' => $request->user()->esAdminPrincipal() ? Campus::orderBy('nombre')->get(['id', 'nombre']) : [],
@@ -136,6 +145,34 @@ class AdminController extends Controller
                 $request->validated(), $request->filled('requiere_atencion'), $request->boolean('requiere_atencion'), $request->boolean('pendientes'), $request->user(),
             )),
             'filtros' => $request->validated(),
+        ]);
+    }
+
+    public function evaluaciones(FiltrarEvaluacionesRequest $request, ConsultaAdminService $consultas): InertiaResponse
+    {
+        $datos = $consultas->evaluaciones($request->user(), $request->validated());
+
+        return Inertia::render('admin/EvaluacionesView', [
+            'evaluaciones' => EvaluacionAdminResource::collection($datos['evaluaciones']),
+            'resumenTutores' => $datos['resumenTutores'],
+            'tutores' => $datos['tutores'],
+            'filtros' => $request->validated(),
+            'campus' => $request->user()->esAdminPrincipal() ? Campus::orderBy('nombre')->get(['id', 'nombre']) : [],
+        ]);
+    }
+
+    public function programa(Request $request, AdminResumenService $resumen, ProgramaAdminService $programa): InertiaResponse
+    {
+        $datos = $request->validate(['campus_id' => 'nullable|integer|exists:campus,id']);
+        $usuario = $request->user();
+        $campusId = $datos['campus_id'] ?? $usuario->campus_id ?? Campus::where('nombre', 'San Isidro')->value('id');
+
+        return Inertia::render('admin/ProgramaView', [
+            'programa' => $resumen->graficas($usuario),
+            'comparacion' => $programa->comparacion(),
+            'campus' => Campus::orderBy('nombre')->get(['id', 'nombre']),
+            'campusId' => (int) $campusId,
+            'graficasCampus' => $resumen->graficas($usuario, (int) $campusId),
         ]);
     }
 }

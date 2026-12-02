@@ -21,6 +21,8 @@ Para la instalación en el servidor, consultá el [borrador de la guía de despl
 
 ## Probar en tu máquina
 
+`ADMIN_PRINCIPAL_CAMPUS` debe coincidir con el nombre del catálogo. Si falta o no existe, el seeder usa San Isidro.
+
 1. En MySQL local, creá una base de pruebas vacía llamada `tutorias_demo`. Copiá `.env.example` a `.env` si todavía no tenés un archivo local. Configurá `DB_CONNECTION=mysql`, `DB_HOST=127.0.0.1`, `DB_PORT=3306`, `DB_DATABASE=tutorias_demo`, tu usuario y contraseña de MySQL y una clave propia en `DEMO_PASSWORD`. Para pruebas sin SMTP podés usar `MAIL_MAILER=log`. Si `APP_KEY` está vacío, ejecutá `php artisan key:generate`.
 2. Definí `APP_URL` antes de sembrar o subir fotos. Para la web local usá `http://127.0.0.1:8000`. Si también vas a probar fotos desde el emulador, usá una IP de tu máquina que puedan alcanzar ambos, conservando el puerto 8000. Las fotos guardan la URL que estaba configurada en ese momento.
 3. Limpiá la caché de configuración y verificá que Laravel apunta a `tutorias_demo`. **`migrate:fresh` borra todas las tablas de la base seleccionada.** Ejecutalo únicamente sobre la base de prueba.
@@ -49,10 +51,10 @@ Los correos terminan en `@demo.unicah.edu`. La sesión del navegador es una sola
 
 | Correo | Rol | Campus | Qué probar |
 |---|---|---|---|
-| `ADMIN_PRINCIPAL_EMAIL` del `.env` | Admin principal | Todos | Filtro de campus en las gráficas y crear admins o validadores en cualquier sede. El catálogo de campus solo está en el API (`admin/campus`). Entra con `ADMIN_PRINCIPAL_PASSWORD` |
-| `admin.isidro` | Admin | San Isidro | Gráficas de Resumen y No realizadas, citar y marcar revisado, postulación pendiente, crear y desactivar validadores, cambiar y quitar su foto sin aprobación |
+| `ADMIN_PRINCIPAL_EMAIL` del `.env` | Admin principal | `ADMIN_PRINCIPAL_CAMPUS` (por defecto San Isidro) | Resumen y No realizadas de su campus; Programa con datos globales, comparación y gráficas por sede; Evaluaciones; crear admins o validadores en cualquier sede. Entra con `ADMIN_PRINCIPAL_PASSWORD` |
+| `admin.isidro` | Admin | San Isidro | Gráficas de Resumen y No realizadas, Evaluaciones, citar y marcar revisado, postulación pendiente, crear y desactivar validadores, restablecer su contraseña, cambiar y quitar su foto sin aprobación |
 | `rectora.isidro` | Admin | San Isidro | Segunda admin del campus: ve lo mismo que `admin.isidro` |
-| `admin.pedro` | Admin | San Pedro y San Pablo | Que no aparezca nada de San Isidro |
+| `admin.pedro` | Admin | San Pedro y San Pablo | Que no aparezca nada de San Isidro; Evaluaciones solo de su campus |
 | `validador.isidro` | Validador | San Isidro | Solo ve Cuentas, Fotos y Perfil. Tiene 3 cuentas pendientes y 1 foto por revisar. Perfil sin foto. `/tutor/agenda` y `/admin/no-realizadas` dan 403 |
 | `validador.pedro` | Validador | San Pedro y San Pablo | 2 cuentas pendientes, ninguna de San Isidro |
 | `validador.inactivo.isidro` | Validador desactivado | San Isidro | El login lo rechaza como cuenta suspendida |

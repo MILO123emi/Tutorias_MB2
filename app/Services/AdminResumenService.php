@@ -35,10 +35,10 @@ class AdminResumenService
     }
 
     /** @return array{fecha: string, contadores: array<string, int>, tutorias_hoy: Collection<int, Tutoria>} */
-    public function resumen(?User $actor = null): array
+    public function resumen(?User $actor = null, ?int $campusId = null): array
     {
         $fecha = CarbonImmutable::now(config('app.timezone'))->toDateString();
-        $campus = $actor && ! $actor->esAdminPrincipal() ? $actor->campus_id : null;
+        $campus = $actor?->esAdminPrincipal() ? $campusId : $actor?->campus_id;
         $tutorias = Tutoria::whereDate('fecha', $fecha)
             ->when($campus, fn ($q) => $q->whereHas('estudiante', fn ($u) => $u->where('campus_id', $campus)))
             ->with(['materia', 'tutor', 'estudiante'])

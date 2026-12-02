@@ -133,6 +133,7 @@ Route::prefix('v1')->group(function () {
 
     Route::middleware(['auth:sanctum', 'cuenta.activa', 'cuenta.aprobada', 'admin'])->prefix('admin')->group(function () {
         Route::get('resumen', [ResumenController::class, 'show']);
+        Route::get('evaluaciones', [PanelGestionController::class, 'evaluaciones']);
         Route::get('no-realizadas', [NoRealizadaAdminController::class, 'index']);
         Route::get('bitacora', [BitacoraAdminController::class, 'index']);
     });
