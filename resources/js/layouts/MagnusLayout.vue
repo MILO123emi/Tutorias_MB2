@@ -56,6 +56,7 @@ const items = computed(() => {
       ? [
           { label: "Agenda", href: "/tutor/agenda", icon: CalendarDays },
           { label: "Horarios", href: "/tutor/horarios", icon: Clock3 },
+          { label: "Mis materias", href: "/tutor/materias", icon: GraduationCap },
         ]
       : []),
     { label: "Explorar", href: "/estudiante/explorar", icon: Search },
