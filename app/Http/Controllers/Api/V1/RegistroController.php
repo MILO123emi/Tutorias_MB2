@@ -51,7 +51,7 @@ class RegistroController extends Controller
     {
         $resultado = $this->cuentas->completarRegistro(
             $request->validated('registro_token'),
-            $request->safe()->only(['name', 'carrera_id', 'telefono', 'password']),
+            [...$request->safe()->only(['name', 'carrera_id', 'telefono', 'password', 'campus_id', 'numero_cuenta']), 'foto' => $request->file('foto')],
             $request->validated('device_name') ?? 'app',
         );
 

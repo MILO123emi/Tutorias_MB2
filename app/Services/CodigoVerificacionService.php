@@ -96,7 +96,7 @@ class CodigoVerificacionService
                 }
 
                 return ['error' => "Código incorrecto. Te quedan {$restantes} "
-                    . ($restantes === 1 ? 'intento.' : 'intentos.')];
+                    .($restantes === 1 ? 'intento.' : 'intentos.')];
             }
 
             // Código correcto: se marca como usado y se genera el token de registro

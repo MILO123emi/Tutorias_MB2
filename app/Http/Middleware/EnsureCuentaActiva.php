@@ -15,6 +15,9 @@ class EnsureCuentaActiva
     public function handle(Request $request, Closure $next): Response
     {
         if ($request->user() && ! $request->user()->activo) {
+            if ($request->is('api/*')) {
+                return response()->json(['message' => 'Tu cuenta está suspendida. Comunícate con Bienestar.', 'codigo' => 'CUENTA_SUSPENDIDA'], 403);
+            }
             abort(403, 'Tu cuenta está suspendida. Comunícate con Bienestar.');
         }
 

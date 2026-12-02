@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 class CompletarRegistroRequest extends FormRequest
@@ -33,6 +34,9 @@ class CompletarRegistroRequest extends FormRequest
             'registro_token' => ['required', 'string'],
             'name' => ['required', 'string', 'max:255'],
             'carrera_id' => ['required', 'integer', 'exists:carreras,id'],
+            'campus_id' => ['required', 'integer', Rule::exists('campus', 'id')->where('activo', true)],
+            'numero_cuenta' => ['required', 'digits:13', 'unique:users,numero_cuenta'],
+            'foto' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'telefono' => ['required', 'string', 'regex:/^\d{8}$/'],
             'password' => ['required', 'confirmed', Password::defaults()],
             'device_name' => ['sometimes', 'string', 'max:255'],
