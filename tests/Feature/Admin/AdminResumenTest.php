@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\Bitacora;
+use App\Models\Campus;
+use App\Models\Materia;
 use App\Models\PerfilTutor;
 use App\Models\SolicitudFoto;
 use App\Models\Tutoria;
@@ -76,4 +78,35 @@ test('usa la fecha de Tegucigalpa al consultar el resumen', function () {
     $this->getJson('/api/v1/admin/resumen')->assertOk()
         ->assertJsonPath('data.fecha', '2026-11-24')
         ->assertJsonPath('data.contadores.tutorias_hoy', 1);
+});
+
+test('el resumen web entrega series de gráficas en el alcance del campus', function () {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)->get('/admin')->assertOk()
+        ->assertInertia(fn ($page) => $page->has('graficas.estados')->has('graficas.semanales')->has('graficas.materias'));
+});
+
+test('las gráficas del admin de campus excluyen tutorías de otra sede', function () {
+    $admin = User::factory()->admin()->create();
+    $local = User::factory()->create(['campus_id' => $admin->campus_id]);
+    $otroCampus = User::factory()->create(['campus_id' => Campus::whereKeyNot($admin->campus_id)->firstOrFail()->id]);
+    $materiaLocal = Materia::factory()->create(['nombre' => 'Materia local']);
+    $materiaAjena = Materia::factory()->create(['nombre' => 'Materia ajena']);
+    Tutoria::factory()->create(['estudiante_id' => $local->id, 'materia_id' => $materiaLocal->id]);
+    Tutoria::factory()->create(['estudiante_id' => $otroCampus->id, 'materia_id' => $materiaAjena->id]);
+
+    $this->actingAs($admin)->get('/admin')->assertInertia(fn ($page) => $page
+        ->where('graficas.materias.0.nombre', 'Materia local')->has('graficas.materias', 1));
+});
+
+test('el principal puede filtrar las gráficas por campus', function () {
+    $principal = User::factory()->adminPrincipal()->create();
+    $campus = Campus::where('nombre', 'San Pedro y San Pablo')->firstOrFail();
+    $estudiante = User::factory()->create(['campus_id' => $campus->id]);
+    $materia = Materia::factory()->create(['nombre' => 'Materia filtrada']);
+    Tutoria::factory()->create(['estudiante_id' => $estudiante->id, 'materia_id' => $materia->id]);
+
+    $this->actingAs($principal)->get('/admin?campus_id='.$campus->id)->assertInertia(fn ($page) => $page
+        ->where('campusId', $campus->id)->where('graficas.materias.0.nombre', 'Materia filtrada')->has('graficas.materias', 1));
 });

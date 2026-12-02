@@ -14,6 +14,7 @@ use App\Http\Resources\PerfilTutorResource;
 use App\Http\Resources\SolicitudFotoResource;
 use App\Http\Resources\TutoriaNoRealizadaResource;
 use App\Http\Resources\TutoriaResource;
+use App\Models\Campus;
 use App\Models\PerfilTutor;
 use App\Models\SolicitudFoto;
 use App\Models\TutoriaNoRealizada;
@@ -33,8 +34,9 @@ class AdminController extends Controller
     public function resumen(Request $request, AdminResumenService $service): InertiaResponse
     {
         $data = $service->resumen($request->user());
+        $campusId = $request->user()->esAdminPrincipal() ? ($request->integer('campus_id') ?: null) : null;
 
-        return Inertia::render('admin/ResumenView', ['fecha' => $data['fecha'], 'contadores' => $data['contadores'], 'tutorias' => TutoriaResource::collection($data['tutorias_hoy'])]);
+        return Inertia::render('admin/ResumenView', ['fecha' => $data['fecha'], 'contadores' => $data['contadores'], 'tutorias' => TutoriaResource::collection($data['tutorias_hoy']), 'graficas' => $service->graficas($request->user(), $campusId), 'campusId' => $campusId, 'campus' => $request->user()->esAdminPrincipal() ? Campus::orderBy('nombre')->get(['id', 'nombre']) : []]);
     }
 
     public function postulaciones(Request $request, PostulacionService $service): InertiaResponse
@@ -99,12 +101,17 @@ class AdminController extends Controller
 
     public function noRealizadas(FiltrarNoRealizadasRequest $request, ConsultaAdminService $consultas): InertiaResponse
     {
+        $campusId = $request->user()->esAdminPrincipal() ? (($request->validate(['campus_id' => 'nullable|integer|exists:campus,id'])['campus_id'] ?? null) ? (int) $request->input('campus_id') : null) : null;
+
         return Inertia::render('admin/NoRealizadasView', [
             'noRealizadas' => TutoriaNoRealizadaResource::collection($consultas->noRealizadas(
                 $request->validated(), $request->filled('revisado'), $request->boolean('revisado'), $request->user(),
             )),
             'resumen' => $consultas->resumenNoRealizadas($request->validated(), $request->user()),
             'filtros' => $request->validated(),
+            'graficas' => $consultas->graficasNoRealizadas($request->user(), $campusId),
+            'campusId' => $campusId,
+            'campus' => $request->user()->esAdminPrincipal() ? Campus::orderBy('nombre')->get(['id', 'nombre']) : [],
         ]);
     }
 

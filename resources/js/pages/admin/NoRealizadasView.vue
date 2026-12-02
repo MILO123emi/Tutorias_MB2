@@ -2,6 +2,7 @@
 import { reactive, ref } from "vue";
 import { router } from "@inertiajs/vue3";
 import BandaMarca from "@/components/magnus/BandaMarca.vue";
+import GraficaPanel from "@/components/magnus/GraficaPanel.vue";
 import BotonMarca from "@/components/magnus/BotonMarca.vue";
 import CampoMarca from "@/components/magnus/CampoMarca.vue";
 import SelectMarca from "@/components/magnus/SelectMarca.vue";
@@ -11,7 +12,7 @@ import CargaLista from "@/components/magnus/CargaLista.vue";
 import EmptyState from "../../components/EmptyState.vue";
 import CitarDialog from "../../components/CitarDialog.vue";
 
-const props = defineProps({ noRealizadas: Object, resumen: Object, filtros: Object });
+const props = defineProps({ noRealizadas: Object, resumen: Object, filtros: Object, graficas: Object, campus: Array, campusId: Number });
 
 const GRUPOS = [
   { valor: "", texto: "Todas" },
@@ -33,6 +34,7 @@ const form = reactive({
   revisado: props.filtros?.revisado ?? "",
   desde: props.filtros?.desde ?? "",
   hasta: props.filtros?.hasta ?? "",
+  campus_id: props.campusId ?? "",
 });
 
 const filtrar = () =>
@@ -80,6 +82,11 @@ const abrirCitacion = (item) => {
       back="/admin"
     />
     <section class="contenedor pagina pt-6">
+      <section class="grid gap-4 pb-6 lg:grid-cols-2" aria-label="Gráficas de tutorías no realizadas">
+        <SelectMarca v-if="campus?.length" v-model="form.campus_id" label="Campus de las gráficas" :items="campus" item-title="nombre" item-value="id" clearable />
+        <GraficaPanel titulo="Tutorías no realizadas por tipo" aria-label="Tutorías no realizadas agrupadas por tipo" tipo="dona" :datos="graficas?.tipos ?? []" />
+        <GraficaPanel titulo="Tutorías no realizadas por semana · últimas 8 semanas" aria-label="Tutorías no realizadas por semana en las últimas ocho semanas" tipo="barra" :datos="graficas?.semanales ?? []" />
+      </section>
       <div class="flex flex-wrap mb-4" style="gap: 8px" role="group" aria-label="Filtrar por tipo">
         <button
           v-for="g in GRUPOS"

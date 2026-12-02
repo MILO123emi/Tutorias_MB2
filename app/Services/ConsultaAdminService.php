@@ -12,6 +12,24 @@ use Illuminate\Support\Facades\DB;
 
 class ConsultaAdminService
 {
+    /** @return array{tipos: array<int, array{nombre: string, total: int}>, semanales: array<int, array{semana: string, total: int}>} */
+    public function graficasNoRealizadas(User $actor, ?int $campusId = null): array
+    {
+        $campusId = $actor->esAdminPrincipal() ? $campusId : $actor->campus_id;
+        $base = TutoriaNoRealizada::query()->whereHas('tutoria', fn (Builder $q) => $q
+            ->when($campusId, fn (Builder $t) => $t->whereHas('estudiante', fn (Builder $u) => $u->where('campus_id', $campusId))));
+        $tipos = (clone $base)->select('tipo', DB::raw('count(*) as total'))->groupBy('tipo')->orderBy('tipo')->get()
+            ->map(fn ($fila) => ['nombre' => $fila->tipo, 'total' => (int) $fila->total])->all();
+        $inicio = CarbonImmutable::now(config('app.timezone'))->startOfWeek()->subWeeks(7);
+        $semanales = [];
+        for ($i = 0; $i < 8; $i++) {
+            $desde = $inicio->addWeeks($i);
+            $semanales[] = ['semana' => $desde->format('d/m'), 'total' => (clone $base)->whereHas('tutoria', fn (Builder $q) => $q->whereBetween('fecha', [$desde->toDateString(), $desde->addWeek()->subDay()->toDateString()]))->count()];
+        }
+
+        return compact('tipos', 'semanales');
+    }
+
     private const GRUPOS = [
         'tutor' => ['CANCELADA_TUTOR'],
         'estudiante' => ['CANCELADA_ESTUDIANTE'],

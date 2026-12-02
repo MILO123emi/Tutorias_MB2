@@ -1,8 +1,13 @@
 <script setup>
 import BandaMarca from "@/components/magnus/BandaMarca.vue";
+import GraficaPanel from "@/components/magnus/GraficaPanel.vue";
+import SelectMarca from "@/components/magnus/SelectMarca.vue";
 import { router } from "@inertiajs/vue3";
+import { ref } from "vue";
 
-defineProps({ fecha: String, contadores: Object, tutorias: Object });
+const props = defineProps({ fecha: String, contadores: Object, tutorias: Object, graficas: Object, campus: Array, campusId: Number });
+const campusSeleccionado = ref(props.campusId ?? null);
+const filtrarCampus = (id) => router.get("/admin", id ? { campus_id: id } : {}, { preserveState: true, preserveScroll: true });
 import { GraduationCap, Image, ClipboardList, History, CalendarDays } from "@lucide/vue";
 const iconos = [GraduationCap, Image, ClipboardList, History];
 const listas = [
@@ -23,6 +28,12 @@ import EstadoVacio from "@/components/magnus/EstadoVacio.vue";
       subtitle="Pendientes de revisión y tutorías de hoy."
     />
     <section class="contenedor contenido-flotante pb-12">
+      <section class="grid gap-4 pb-8 lg:grid-cols-2" aria-label="Gráficas del campus">
+        <SelectMarca v-if="campus?.length" :model-value="campusSeleccionado" label="Campus de las gráficas" :items="campus" item-title="nombre" item-value="id" clearable @update:model-value="filtrarCampus" />
+        <GraficaPanel titulo="Tutorías por estado" aria-label="Gráfica de dona de tutorías por estado" tipo="dona" :datos="graficas?.estados ?? []" />
+        <GraficaPanel titulo="Tutorías por semana · últimas 8 semanas" aria-label="Tutorías por semana en las últimas ocho semanas" tipo="barra" :datos="graficas?.semanales ?? []" />
+        <GraficaPanel titulo="5 materias con más tutorías" aria-label="Cinco materias con más tutorías" tipo="horizontal" :datos="graficas?.materias ?? []" />
+      </section>
       <section class="kpi-grid" aria-label="Resumen de actividad">
         <SpotlightCard
           v-for="([key, label, url], index) in listas"

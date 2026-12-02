@@ -10,9 +10,30 @@ use App\Models\TutoriaNoRealizada;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 class AdminResumenService
 {
+    /** @return array{estados: array<int, array{nombre: string, total: int}>, semanales: array<int, array{semana: string, total: int}>, materias: array<int, array{nombre: string, total: int}>} */
+    public function graficas(User $actor, ?int $campusId = null): array
+    {
+        $campusId = $actor->esAdminPrincipal() ? $campusId : $actor->campus_id;
+        $base = Tutoria::query()->when($campusId, fn ($q) => $q->whereHas('estudiante', fn ($u) => $u->where('campus_id', $campusId)));
+        $estados = (clone $base)->select('estado', DB::raw('count(*) as total'))->groupBy('estado')->orderBy('estado')->get()
+            ->map(fn ($fila) => ['nombre' => $fila->estado, 'total' => (int) $fila->total])->all();
+        $inicio = CarbonImmutable::now(config('app.timezone'))->startOfWeek()->subWeeks(7);
+        $semanales = [];
+        for ($i = 0; $i < 8; $i++) {
+            $desde = $inicio->addWeeks($i);
+            $semanales[] = ['semana' => $desde->format('d/m'), 'total' => (clone $base)->whereBetween('fecha', [$desde->toDateString(), $desde->addWeek()->subDay()->toDateString()])->count()];
+        }
+        $materias = (clone $base)->join('materias', 'materias.id', '=', 'tutorias.materia_id')
+            ->select('materias.nombre', DB::raw('count(*) as total'))->groupBy('materias.id', 'materias.nombre')
+            ->orderByDesc('total')->limit(5)->get()->map(fn ($fila) => ['nombre' => $fila->nombre, 'total' => (int) $fila->total])->all();
+
+        return compact('estados', 'semanales', 'materias');
+    }
+
     /** @return array{fecha: string, contadores: array<string, int>, tutorias_hoy: Collection<int, Tutoria>} */
     public function resumen(?User $actor = null): array
     {
