@@ -13,9 +13,9 @@ beforeEach(function () {
     Cache::flush();
 });
 
-test('el tutor confirma la asistencia y la tutoría queda completada', function () {
+test('el estudiante confirma la asistencia y la tutoría queda completada', function () {
     $tutoria = Tutoria::factory()->create(['fecha' => '2026-11-23', 'hora_inicio' => 10]);
-    Sanctum::actingAs($tutoria->tutor);
+    Sanctum::actingAs($tutoria->estudiante);
 
     $this->postJson("/api/v1/tutorias/{$tutoria->id}/asistencia")
         ->assertOk()->assertJsonPath('data.estado', 'COMPLETADA')->assertJsonPath('data.asistencia_confirmada', true);
@@ -24,18 +24,18 @@ test('el tutor confirma la asistencia y la tutoría queda completada', function 
     $this->postJson("/api/v1/tutorias/{$tutoria->id}/asistencia")->assertConflict();
 });
 
-test('solo el tutor de la tutoría confirma asistencia', function (string $quien) {
+test('solo el estudiante de la tutoría confirma asistencia', function (string $quien) {
     $tutoria = Tutoria::factory()->create(['fecha' => '2026-11-23', 'hora_inicio' => 10]);
-    $actor = $quien === 'estudiante' ? $tutoria->estudiante : User::factory()->create(['rol' => $quien]);
+    $actor = $quien === 'estudiante' ? $tutoria->estudiante : ($quien === 'tutor' ? $tutoria->tutor : User::factory()->create(['rol' => $quien]));
     Sanctum::actingAs($actor);
 
     $this->postJson("/api/v1/tutorias/{$tutoria->id}/asistencia")->assertForbidden();
     expect($tutoria->fresh()->estado)->toBe('CONFIRMADA');
-})->with(['estudiante', 'ADMIN', 'ESTUDIANTE']);
+})->with(['tutor', 'ADMIN', 'ESTUDIANTE']);
 
 test('la asistencia respeta la ventana de confirmación', function (string $fecha, int $hora) {
     $tutoria = Tutoria::factory()->create(['fecha' => $fecha, 'hora_inicio' => $hora]);
-    Sanctum::actingAs($tutoria->tutor);
+    Sanctum::actingAs($tutoria->estudiante);
 
     $this->postJson("/api/v1/tutorias/{$tutoria->id}/asistencia")
         ->assertUnprocessable()->assertJsonValidationErrors('tutoria');

@@ -87,6 +87,7 @@ const confirmarCalificacion = ({ puntuacion, comentario }) => {
     },
   );
 };
+const confirmarAsistencia = (tutoria) => router.post(`/tutorias/${tutoria.id}/asistencia`, {}, { preserveScroll: true, onError: (errors) => avisar(errors.general || 'No se pudo confirmar la asistencia.', true) });
 const cambiarTab = (tipo) =>
   router.get("/estudiante/mis-tutorias", { tipo }, { preserveState: true, preserveScroll: true });
 import Aviso from "@/components/magnus/Aviso.vue";
@@ -128,6 +129,7 @@ import CargaLista from "@/components/magnus/CargaLista.vue";
             :ahora="ahora"
             @cancelar="abrir('cancelar', $event)"
             @reportar="abrir('reportar', $event)"
+      @asistencia="confirmarAsistencia"
             @calificar="abrirCalificar"
           />
         </ListaAnimada>

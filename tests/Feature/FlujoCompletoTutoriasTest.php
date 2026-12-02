@@ -68,6 +68,8 @@ test('flujo completo: publicar, reservar, ver agenda, confirmar y pasar al histo
     Sanctum::actingAs($tutor);
     $this->getJson('/api/v1/mi-agenda?tipo=proximas')->assertOk()->assertJsonPath('data.0.id', $id)
         ->assertJsonPath('data.0.estudiante.id', $estudiante->id);
+    $this->postJson("/api/v1/tutorias/{$id}/asistencia")->assertForbidden();
+    Sanctum::actingAs($estudiante);
     $this->postJson("/api/v1/tutorias/{$id}/asistencia")->assertUnprocessable();
 
     $this->travelTo(now()->setDate(2026, 11, 24)->setTime(14, 30));
@@ -166,7 +168,7 @@ test('cancelar dos veces responde conflicto y el motivo no se le muestra a la ot
 
 test('una tutoría cerrada no se puede cancelar, confirmar ni reportar', function (string $estado) {
     $tutoria = Tutoria::factory()->create(['fecha' => '2026-11-23', 'hora_inicio' => 7, 'estado' => $estado]);
-    Sanctum::actingAs($tutoria->tutor);
+    Sanctum::actingAs($tutoria->estudiante);
 
     $this->postJson("/api/v1/tutorias/{$tutoria->id}/cancelar", ['motivo' => 'Prueba'])->assertConflict();
     $this->postJson("/api/v1/tutorias/{$tutoria->id}/asistencia")->assertConflict();

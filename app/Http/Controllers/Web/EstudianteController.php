@@ -48,9 +48,9 @@ class EstudianteController extends Controller
         return Inertia::render('estudiante/ExplorarView', ['tutores' => $tutores, 'materias' => MateriaResource::collection(Materia::orderBy('nombre')->get())]);
     }
 
-    public function tutor(int $id, ConsultaWebService $consultas): InertiaResponse
+    public function tutor(Request $request, int $id, ConsultaWebService $consultas): InertiaResponse
     {
-        $tutor = $consultas->tutor($id);
+        $tutor = $consultas->tutor($id, $request->user());
         $disponibilidad = app(DisponibilidadService::class);
         $dias = collect(range(0, 7))->map(fn ($i) => now(config('app.timezone'))->addDays($i)->toDateString())
             ->reject(fn ($fecha) => CarbonImmutable::parse($fecha)->isSunday());
@@ -61,7 +61,7 @@ class EstudianteController extends Controller
 
     public function solicitar(ConsultarBloquesRequest $request, int $id, ConsultaWebService $consultas, DisponibilidadService $disponibilidad): InertiaResponse
     {
-        $tutor = $consultas->tutor($id);
+        $tutor = $consultas->tutor($id, $request->user());
         $hora = (int) $request->query('hora');
         $bloque = $disponibilidad->bloquesDelDia($tutor, $request->validated('fecha'))->firstWhere('hora_inicio', $hora);
         abort_unless($bloque && $bloque['disponible'], 404);
@@ -151,6 +151,17 @@ class EstudianteController extends Controller
             $servicio->reportarInasistencia($request->user(), $tutoria, $request->validated('motivo'));
 
             return back()->with('ok', 'Reporte enviado.');
+        } catch (HttpExceptionInterface $e) {
+            return back()->withErrors(['general' => $e->getMessage()]);
+        }
+    }
+
+    public function asistencia(Request $request, Tutoria $tutoria, TutoriaService $servicio): RedirectResponse
+    {
+        try {
+            $servicio->confirmarAsistencia($request->user(), $tutoria);
+
+            return back()->with('ok', 'Asistencia confirmada.');
         } catch (HttpExceptionInterface $e) {
             return back()->withErrors(['general' => $e->getMessage()]);
         }

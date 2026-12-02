@@ -19,7 +19,7 @@ class TutoriaPolicy
 
     public function confirmarAsistencia(User $user, Tutoria $tutoria): bool
     {
-        return ! $user->esAdmin() && $user->id === $tutoria->tutor_id;
+        return ! $user->esAdmin() && $user->id === $tutoria->estudiante_id;
     }
 
     public function reportarInasistencia(User $user, Tutoria $tutoria): bool
