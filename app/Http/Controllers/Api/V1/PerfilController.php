@@ -72,4 +72,11 @@ class PerfilController extends Controller
             'solicitud' => $solicitud ? new SolicitudFotoResource($solicitud) : null,
         ]);
     }
+
+    public function quitarFoto(Request $request): JsonResponse
+    {
+        $this->perfil->quitarFoto($request->user());
+
+        return response()->json(['message' => 'Foto quitada.']);
+    }
 }

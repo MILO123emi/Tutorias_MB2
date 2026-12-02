@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Form, Head, usePage } from "@inertiajs/vue3";
+import { Form, Head, useForm, usePage, router } from "@inertiajs/vue3";
 import { Link } from "@inertiajs/vue3";
 import { computed } from "vue";
 import ProfileController from "@/actions/App/Http/Controllers/Settings/ProfileController";
@@ -25,6 +25,11 @@ defineOptions({
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
+const props = defineProps<{ fotoSolicitud: { estado: string; motivo_rechazo: string | null } | null }>();
+const fotoForm = useForm<{ foto: File | null }>({ foto: null });
+const subirFoto = () => fotoForm.post("/settings/profile/foto", { forceFormData: true, preserveScroll: true, onSuccess: () => fotoForm.reset() });
+const quitarFoto = () => router.delete("/settings/profile/foto", { preserveScroll: true });
+const elegirFoto = (event: Event) => { fotoForm.foto = (event.target as HTMLInputElement).files?.[0] ?? null; };
 </script>
 
 <template>
@@ -34,6 +39,18 @@ const user = computed(() => page.props.auth.user);
     <h1 class="sr-only">Configuración del perfil</h1>
 
     <div class="flex flex-col space-y-6">
+      <section v-if="user.rol !== 'VALIDADOR'" class="space-y-4 rounded-xl border p-5">
+        <Heading variant="small" title="Foto" description="Subí una imagen jpg, png o webp de hasta 4 MB." />
+        <img v-if="user.foto_url" :src="String(user.foto_url)" alt="Foto de perfil actual" class="h-24 w-24 rounded-full object-cover" />
+        <p v-if="user.rol !== 'ADMIN' && props.fotoSolicitud?.estado === 'PENDIENTE'" role="status">Tu foto está en revisión.</p>
+        <p v-if="user.rol !== 'ADMIN' && props.fotoSolicitud?.estado === 'RECHAZADA'" role="alert">La foto fue rechazada: {{ props.fotoSolicitud.motivo_rechazo }}</p>
+        <form class="flex flex-wrap items-center gap-3" @submit.prevent="subirFoto">
+          <input type="file" accept="image/jpeg,image/png,image/webp" required @change="elegirFoto" />
+          <Button type="submit" :disabled="fotoForm.processing">{{ user.rol === 'ADMIN' && user.foto_url ? 'Cambiar' : 'Subir' }}</Button>
+          <Button v-if="user.rol === 'ADMIN' && user.foto_url" type="button" variant="destructive" @click="quitarFoto">Quitar</Button>
+        </form>
+        <InputError :message="fotoForm.errors.foto" />
+      </section>
       <Heading
         variant="small"
         title="Perfil"

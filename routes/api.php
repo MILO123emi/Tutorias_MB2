@@ -70,6 +70,7 @@ Route::prefix('v1')->group(function () {
         Route::put('perfil', [PerfilController::class, 'update']);
         Route::put('perfil/password', [PerfilController::class, 'updatePassword']);
         Route::post('perfil/foto', [PerfilController::class, 'subirFoto']);
+        Route::delete('perfil/foto', [PerfilController::class, 'quitarFoto'])->middleware('admin');
         Route::get('perfil/foto/solicitud', [PerfilController::class, 'solicitudFoto']);
 
         Route::middleware('estudiante')->group(function () {

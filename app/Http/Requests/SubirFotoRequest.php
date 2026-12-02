@@ -8,18 +8,18 @@ class SubirFotoRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return ! $this->user()?->esValidador();
     }
 
     /**
-     * jpg/png/webp, máximo 5 MB (5120 KB) (RNF-05).
+     * jpg/png/webp, máximo 4 MB (4096 KB) (RNF-05).
      *
      * @return array<string, mixed>
      */
     public function rules(): array
     {
         return [
-            'foto' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'foto' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ];
     }
 
@@ -32,7 +32,7 @@ class SubirFotoRequest extends FormRequest
             'foto.required' => 'Tenés que elegir una imagen.',
             'foto.image' => 'El archivo debe ser una imagen.',
             'foto.mimes' => 'La imagen debe ser jpg, png o webp.',
-            'foto.max' => 'La imagen no puede pesar más de 5 MB.',
+            'foto.max' => 'La imagen no puede pesar más de 4 MB.',
         ];
     }
 }
