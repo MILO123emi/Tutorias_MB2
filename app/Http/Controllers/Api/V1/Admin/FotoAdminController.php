@@ -15,7 +15,7 @@ class FotoAdminController extends Controller
     // GET /api/v1/admin/fotos
     public function index(Request $request, PerfilService $servicio): JsonResponse
     {
-        $coleccion = SolicitudFotoResource::collection($servicio->fotosPendientes());
+        $coleccion = SolicitudFotoResource::collection($servicio->fotosPendientes($request->user()));
         $coleccion->collection = $coleccion->collection->map(fn (SolicitudFotoResource $foto) => $foto->conUsuario());
 
         return $coleccion->response();

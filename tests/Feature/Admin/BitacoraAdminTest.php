@@ -46,14 +46,12 @@ test('admin consulta la bitacora con filtros', function () {
     Sanctum::actingAs($admin);
 
     $this->getJson('/api/v1/admin/bitacora')
-        ->assertOk()->assertJsonCount(3, 'data')->assertJsonPath('data.0.tipo_evento', 'TUTORIA_RESERVADA');
+        ->assertOk()->assertJsonCount(2, 'data')->assertJsonPath('data.0.tipo_evento', 'TUTORIA_RESERVADA');
     $this->getJson('/api/v1/admin/bitacora?pendientes=1')
         ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.actor.id', $actor->id);
-    $this->getJson('/api/v1/admin/bitacora?requiere_atencion=1')->assertOk()->assertJsonCount(2, 'data');
+    $this->getJson('/api/v1/admin/bitacora?requiere_atencion=1')->assertOk()->assertJsonCount(1, 'data');
     $this->getJson('/api/v1/admin/bitacora?tipo_evento=TUTORIA_SIN_CONFIRMAR')
-        ->assertOk()->assertJsonCount(1, 'data')
-        ->assertJsonPath('data.0.actor', null)
-        ->assertJsonPath('data.0.revisado_por.id', $admin->id);
+        ->assertOk()->assertJsonCount(0, 'data');
     $this->getJson("/api/v1/admin/bitacora?actor_id={$actor->id}")->assertOk()->assertJsonCount(2, 'data');
     $this->getJson('/api/v1/admin/bitacora?entidad=tutorias&entidad_id=9')->assertOk()->assertJsonCount(1, 'data');
     $this->getJson('/api/v1/admin/bitacora?desde='.now()->addDay()->toDateString())->assertOk()->assertJsonCount(0, 'data');

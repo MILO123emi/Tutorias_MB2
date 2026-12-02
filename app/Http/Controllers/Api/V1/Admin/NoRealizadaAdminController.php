@@ -13,7 +13,7 @@ class NoRealizadaAdminController extends Controller
     // GET /api/v1/admin/no-realizadas
     public function index(FiltrarNoRealizadasRequest $request, ConsultaAdminService $consultas): AnonymousResourceCollection
     {
-        $noRealizadas = $consultas->noRealizadas($request->validated(), $request->filled('revisado'), $request->boolean('revisado'));
+        $noRealizadas = $consultas->noRealizadas($request->validated(), $request->filled('revisado'), $request->boolean('revisado'), $request->user());
 
         return TutoriaNoRealizadaResource::collection($noRealizadas);
     }

@@ -13,7 +13,7 @@ class BitacoraAdminController extends Controller
     // GET /api/v1/admin/bitacora
     public function index(FiltrarBitacoraRequest $request, ConsultaAdminService $consultas): AnonymousResourceCollection
     {
-        $eventos = $consultas->bitacora($request->validated(), $request->filled('requiere_atencion'), $request->boolean('requiere_atencion'), $request->boolean('pendientes'));
+        $eventos = $consultas->bitacora($request->validated(), $request->filled('requiere_atencion'), $request->boolean('requiere_atencion'), $request->boolean('pendientes'), $request->user());
 
         return BitacoraResource::collection($eventos);
     }

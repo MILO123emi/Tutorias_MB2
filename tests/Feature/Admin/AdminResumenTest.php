@@ -48,7 +48,7 @@ test('cuenta pendientes de postulacion foto bitacora y no realizadas', function 
     PerfilTutor::factory()->count(2)->create(['estado' => 'PENDIENTE']);
     PerfilTutor::factory()->create(['estado' => 'APROBADO']);
     SolicitudFoto::factory()->create();
-    Bitacora::create(['tipo_evento' => 'A', 'requiere_atencion' => true, 'detalle' => 'A']);
+    Bitacora::create(['actor_id' => User::factory()->create()->id, 'tipo_evento' => 'A', 'requiere_atencion' => true, 'detalle' => 'A']);
     Bitacora::create(['tipo_evento' => 'B', 'requiere_atencion' => true, 'detalle' => 'B'])->forceFill(['revisado_at' => now()])->save();
     Bitacora::create(['tipo_evento' => 'C', 'requiere_atencion' => false, 'detalle' => 'C']);
     $t1 = Tutoria::factory()->create();
@@ -57,7 +57,7 @@ test('cuenta pendientes de postulacion foto bitacora y no realizadas', function 
     TutoriaNoRealizada::create(['tutoria_id' => $t2->id, 'tipo' => 'CANCELADA_TUTOR'])->forceFill(['revisado_at' => now()])->save();
     // Las factorías pueden disparar eventos de dominio; aquí aislamos los tres casos del contador.
     Bitacora::query()->delete();
-    Bitacora::create(['tipo_evento' => 'A', 'requiere_atencion' => true, 'detalle' => 'A']);
+    Bitacora::create(['actor_id' => User::factory()->create()->id, 'tipo_evento' => 'A', 'requiere_atencion' => true, 'detalle' => 'A']);
     Bitacora::create(['tipo_evento' => 'B', 'requiere_atencion' => true, 'detalle' => 'B'])->forceFill(['revisado_at' => now()])->save();
     Bitacora::create(['tipo_evento' => 'C', 'requiere_atencion' => false, 'detalle' => 'C']);
 

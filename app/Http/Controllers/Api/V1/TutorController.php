@@ -31,8 +31,8 @@ class TutorController extends Controller
     }
 
     // GET /api/v1/tutores/{id}
-    public function show(int $id, ConsultaWebService $consultas): TutorResource
+    public function show(Request $request, int $id, ConsultaWebService $consultas): TutorResource
     {
-        return (new TutorResource($consultas->tutor($id)))->conDetalle();
+        return (new TutorResource($consultas->tutor($id, $request->user())))->conDetalle();
     }
 }

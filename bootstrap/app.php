@@ -1,8 +1,12 @@
 <?php
 
 use App\Http\Middleware\EnsureAdmin;
+use App\Http\Middleware\EnsureAdminPrincipal;
 use App\Http\Middleware\EnsureCuentaActiva;
+use App\Http\Middleware\EnsureCuentaAprobada;
+use App\Http\Middleware\EnsurePanel;
 use App\Http\Middleware\EnsureTutor;
+use App\Http\Middleware\EnsureValidador;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Auth\AuthenticationException;
@@ -34,6 +38,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin' => EnsureAdmin::class,
             'cuenta.activa' => EnsureCuentaActiva::class,
+            'cuenta.aprobada' => EnsureCuentaAprobada::class,
+            'panel' => EnsurePanel::class,
+            'validador' => EnsureValidador::class,
+            'admin.principal' => EnsureAdminPrincipal::class,
             'tutor' => EnsureTutor::class,
         ]);
     })

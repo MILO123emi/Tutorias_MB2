@@ -62,7 +62,7 @@ class PerfilService
         $ruta = $foto->store('fotos', 'public');
         $url = Storage::disk('public')->url($ruta);
 
-        if (! $user->foto_url) {
+        if ($user->estado_cuenta !== 'APROBADA' || ! $user->foto_url) {
             $user->update(['foto_url' => $url]);
 
             return ['estado' => 'APLICADA', 'foto_url' => $url];
@@ -94,9 +94,9 @@ class PerfilService
     }
 
     /** @return LengthAwarePaginator<int, SolicitudFoto> */
-    public function fotosPendientes(): LengthAwarePaginator
+    public function fotosPendientes(?User $actor = null): LengthAwarePaginator
     {
-        return SolicitudFoto::pendientes()->with('user.perfilTutor')
+        return SolicitudFoto::pendientes()->when($actor && ! $actor->esAdminPrincipal(), fn ($q) => $q->whereHas('user', fn ($u) => $u->where('campus_id', $actor->campus_id)))->with('user.perfilTutor')
             ->orderBy('created_at')->orderBy('id')->paginate(15);
     }
 
@@ -106,6 +106,9 @@ class PerfilService
             $solicitud = SolicitudFoto::whereKey($solicitud->id)->lockForUpdate()->firstOrFail();
             abort_unless($solicitud->estado === 'PENDIENTE', 409, 'Esta foto ya fue revisada.');
             $usuario = User::whereKey($solicitud->user_id)->lockForUpdate()->firstOrFail();
+            abort_if($usuario->id === $admin->id, 403, 'No puedes revisar tu propia foto.');
+            abort_if($admin->esValidador() && in_array($usuario->rol, ['ADMIN', 'OBSERVADOR'], true), 403, 'No puedes revisar esta foto.');
+            abort_unless($admin->esAdminPrincipal() || $usuario->campus_id === $admin->campus_id, 404);
             $usuario->forceFill(['foto_url' => $solicitud->foto_nueva_url])->save();
             $solicitud->forceFill(['estado' => 'APROBADA', 'revisado_por' => $admin->id])->save();
 
@@ -134,6 +137,9 @@ class PerfilService
             $solicitud = SolicitudFoto::whereKey($solicitud->id)->lockForUpdate()->firstOrFail();
             abort_unless($solicitud->estado === 'PENDIENTE', 409, 'Esta foto ya fue revisada.');
             $usuario = User::whereKey($solicitud->user_id)->lockForUpdate()->firstOrFail();
+            abort_if($usuario->id === $admin->id, 403, 'No puedes revisar tu propia foto.');
+            abort_if($admin->esValidador() && in_array($usuario->rol, ['ADMIN', 'OBSERVADOR'], true), 403, 'No puedes revisar esta foto.');
+            abort_unless($admin->esAdminPrincipal() || $usuario->campus_id === $admin->campus_id, 404);
             $solicitud->forceFill([
                 'estado' => 'RECHAZADA', 'motivo_rechazo' => $motivo, 'revisado_por' => $admin->id,
             ])->save();

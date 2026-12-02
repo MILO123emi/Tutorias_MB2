@@ -13,7 +13,7 @@ class BloqueController extends Controller
 {
     public function index(ConsultarBloquesRequest $request, int $id, DisponibilidadService $servicio): AnonymousResourceCollection
     {
-        $tutor = User::where('activo', true)
+        $tutor = User::where('activo', true)->where('campus_id', $request->user()->campus_id)
             ->whereHas('perfilTutor', fn ($query) => $query->where('estado', 'APROBADO'))
             ->with('perfilTutor')->findOrFail($id);
 

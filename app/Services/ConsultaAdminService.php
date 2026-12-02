@@ -27,10 +27,11 @@ class ConsultaAdminService
      * @param  array<string, mixed>  $filtros
      * @return array<string, int>
      */
-    public function resumenNoRealizadas(array $filtros): array
+    public function resumenNoRealizadas(array $filtros, ?User $actor = null): array
     {
         $porTipo = TutoriaNoRealizada::query()
             ->whereHas('tutoria', fn (Builder $q) => $q
+                ->when($actor && ! $actor->esAdminPrincipal(), fn (Builder $t) => $t->whereHas('estudiante', fn (Builder $u) => $u->where('campus_id', $actor->campus_id)))
                 ->when($filtros['desde'] ?? null, fn (Builder $query, string $desde) => $query->whereDate('fecha', '>=', $desde))
                 ->when($filtros['hasta'] ?? null, fn (Builder $query, string $hasta) => $query->whereDate('fecha', '<=', $hasta)))
             ->selectRaw('tipo, count(*) as total')
@@ -76,7 +77,7 @@ class ConsultaAdminService
 
     /** @param array<string, mixed> $filtros
      * @return LengthAwarePaginator<int, TutoriaNoRealizada> */
-    public function noRealizadas(array $filtros, bool $filtroRevisado, bool $revisado): LengthAwarePaginator
+    public function noRealizadas(array $filtros, bool $filtroRevisado, bool $revisado, ?User $actor = null): LengthAwarePaginator
     {
         return TutoriaNoRealizada::query()
             ->with(['tutoria.materia', 'tutoria.tutor', 'tutoria.estudiante', 'reportador', 'revisor'])
@@ -84,6 +85,7 @@ class ConsultaAdminService
             ->when($filtros['grupo'] ?? null, fn (Builder $q, string $grupo) => $q->whereIn('tipo', self::GRUPOS[$grupo]))
             ->when($filtroRevisado, fn (Builder $q) => $revisado ? $q->whereNotNull('revisado_at') : $q->sinRevisar())
             ->whereHas('tutoria', fn (Builder $q) => $q
+                ->when($actor && ! $actor->esAdminPrincipal(), fn (Builder $t) => $t->whereHas('estudiante', fn (Builder $u) => $u->where('campus_id', $actor->campus_id)))
                 ->when($filtros['desde'] ?? null, fn (Builder $query, string $desde) => $query->whereDate('fecha', '>=', $desde))
                 ->when($filtros['hasta'] ?? null, fn (Builder $query, string $hasta) => $query->whereDate('fecha', '<=', $hasta))
                 ->when($filtros['tutor_id'] ?? null, fn (Builder $query, int $id) => $query->where('tutor_id', $id))
@@ -94,9 +96,10 @@ class ConsultaAdminService
 
     /** @param array<string, mixed> $filtros
      * @return LengthAwarePaginator<int, Bitacora> */
-    public function bitacora(array $filtros, bool $requiereAtencionSet, bool $requiereAtencion, bool $pendientes): LengthAwarePaginator
+    public function bitacora(array $filtros, bool $requiereAtencionSet, bool $requiereAtencion, bool $pendientes, ?User $actor = null): LengthAwarePaginator
     {
         return Bitacora::query()->with(['actor', 'revisor'])
+            ->when($actor && ! $actor->esAdminPrincipal(), fn (Builder $q) => $q->whereHas('actor', fn (Builder $u) => $u->where('campus_id', $actor->campus_id)))
             ->when($filtros['tipo_evento'] ?? null, fn (Builder $q, string $tipo) => $q->where('tipo_evento', $tipo))
             ->when($filtros['actor_id'] ?? null, fn (Builder $q, int $id) => $q->where('actor_id', $id))
             ->when($filtros['usuario'] ?? null, fn (Builder $q, string $nombre) => $q->whereHas('actor', fn (Builder $a) => $a->where('name', 'like', "%{$nombre}%")))

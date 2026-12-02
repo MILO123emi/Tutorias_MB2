@@ -8,7 +8,7 @@ class FiltrarBitacoraRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->esAdmin() ?? false;
+        return $this->user()?->puedeVerPanel() ?? false;
     }
 
     /** @return array<string, mixed> */
