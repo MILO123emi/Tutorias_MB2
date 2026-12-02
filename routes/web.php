@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\RegistroController;
 use App\Http\Controllers\Web\AdminController;
+use App\Http\Controllers\Web\CuentaController;
 use App\Http\Controllers\Web\EstudianteController;
 use App\Http\Controllers\Web\TutorController as WebTutorController;
 use Illuminate\Http\Request;
@@ -19,7 +20,9 @@ Route::middleware('guest')->group(function () {
     Route::post('registro/completar', [RegistroController::class, 'completar'])->name('registro.completar.store');
 });
 
-Route::middleware(['auth', 'cuenta.activa'])->group(function () {
+Route::middleware(['auth', 'cuenta.activa'])->get('/cuenta/revision', [CuentaController::class, 'revision'])->name('cuenta.revision');
+Route::middleware(['auth', 'cuenta.activa'])->post('/cuenta/reenviar-revision', [CuentaController::class, 'reenviar'])->name('cuenta.reenviar');
+Route::middleware(['auth', 'cuenta.activa', 'cuenta.aprobada'])->group(function () {
     Route::get('/estudiante/explorar', [EstudianteController::class, 'explorar'])->name('estudiante.explorar');
     Route::get('/estudiante/tutores/{id}', [EstudianteController::class, 'tutor'])->whereNumber('id')->name('estudiante.tutor');
     Route::get('/estudiante/tutores/{id}/solicitar', [EstudianteController::class, 'solicitar'])->whereNumber('id')->name('estudiante.solicitar');
@@ -30,24 +33,24 @@ Route::middleware(['auth', 'cuenta.activa'])->group(function () {
     Route::post('/estudiante/postulacion', [EstudianteController::class, 'postular'])->name('estudiante.postular');
     Route::post('/tutorias/{tutoria}/cancelar', [EstudianteController::class, 'cancelar'])->name('tutorias.cancelar');
     Route::post('/tutorias/{tutoria}/inasistencia', [EstudianteController::class, 'inasistencia'])->name('tutorias.inasistencia');
+    Route::post('/tutorias/{tutoria}/asistencia', [EstudianteController::class, 'asistencia'])->name('tutorias.asistencia');
     Route::post('/tutorias/{tutoria}/calificar', [EstudianteController::class, 'calificar'])->name('tutorias.calificar');
     Route::middleware('tutor')->group(function () {
         Route::get('/tutor/agenda', [WebTutorController::class, 'agenda'])->name('tutor.agenda');
-        Route::post('/tutorias/{tutoria}/asistencia', [WebTutorController::class, 'asistencia'])->name('tutorias.asistencia');
         Route::get('/tutor/horarios', [WebTutorController::class, 'horarios'])->name('tutor.horarios');
         Route::put('/tutor/horarios', [WebTutorController::class, 'guardarHorarios'])->name('tutor.horarios.update');
     });
-    Route::middleware('admin')->prefix('admin')->group(function () {
+    Route::middleware('panel')->prefix('admin')->group(function () {
         Route::get('/', [AdminController::class, 'resumen'])->name('admin.resumen');
-        Route::get('/postulaciones', [AdminController::class, 'postulaciones'])->name('admin.postulaciones');
-        Route::post('/postulaciones/{perfil}/aprobar', [AdminController::class, 'aprobar'])->whereNumber('perfil')->name('admin.postulaciones.aprobar');
-        Route::post('/postulaciones/{perfil}/rechazar', [AdminController::class, 'rechazar'])->whereNumber('perfil')->name('admin.postulaciones.rechazar');
-        Route::get('/fotos', [AdminController::class, 'fotos'])->name('admin.fotos');
-        Route::post('/fotos/{solicitud}/aprobar', [AdminController::class, 'aprobarFoto'])->whereNumber('solicitud')->name('admin.fotos.aprobar');
-        Route::post('/fotos/{solicitud}/rechazar', [AdminController::class, 'rechazarFoto'])->whereNumber('solicitud')->name('admin.fotos.rechazar');
+        Route::get('/postulaciones', [AdminController::class, 'postulaciones'])->middleware('admin')->name('admin.postulaciones');
+        Route::post('/postulaciones/{perfil}/aprobar', [AdminController::class, 'aprobar'])->middleware('admin')->whereNumber('perfil')->name('admin.postulaciones.aprobar');
+        Route::post('/postulaciones/{perfil}/rechazar', [AdminController::class, 'rechazar'])->middleware('admin')->whereNumber('perfil')->name('admin.postulaciones.rechazar');
+        Route::get('/fotos', [AdminController::class, 'fotos'])->middleware('validador')->name('admin.fotos');
+        Route::post('/fotos/{solicitud}/aprobar', [AdminController::class, 'aprobarFoto'])->middleware('validador')->whereNumber('solicitud')->name('admin.fotos.aprobar');
+        Route::post('/fotos/{solicitud}/rechazar', [AdminController::class, 'rechazarFoto'])->middleware('validador')->whereNumber('solicitud')->name('admin.fotos.rechazar');
         Route::get('/no-realizadas', [AdminController::class, 'noRealizadas'])->name('admin.no-realizadas');
-        Route::post('/no-realizadas/{noRealizada}/revisar', [AdminController::class, 'revisarNoRealizada'])->whereNumber('noRealizada')->name('admin.no-realizadas.revisar');
-        Route::post('/citaciones', [AdminController::class, 'crearCitacion'])->name('admin.citaciones.store');
+        Route::post('/no-realizadas/{noRealizada}/revisar', [AdminController::class, 'revisarNoRealizada'])->middleware('admin')->whereNumber('noRealizada')->name('admin.no-realizadas.revisar');
+        Route::post('/citaciones', [AdminController::class, 'crearCitacion'])->middleware('admin')->name('admin.citaciones.store');
         Route::get('/bitacora', [AdminController::class, 'bitacora'])->name('admin.bitacora');
     });
     Route::get('/dashboard', function (Request $request) {

@@ -43,6 +43,8 @@ class HandleInertiaRequests extends Middleware
             ],
             'rol' => [
                 'es_admin' => $request->user()?->esAdmin() ?? false,
+                'es_observador' => $request->user()?->esObservador() ?? false,
+                'es_validador' => $request->user()?->esValidador() ?? false,
                 'es_tutor' => $request->user()?->esTutorAprobado() ?? false,
             ],
             'flash' => ['ok' => fn () => $request->session()->get('ok')],

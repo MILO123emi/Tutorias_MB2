@@ -18,10 +18,12 @@ interface Carrera {
   id: number;
   nombre: string;
 }
+interface Campus { id:number; nombre:string; ciudad:string }
 
 defineProps<{
   correo: string;
   carreras: Carrera[];
+  campus: Campus[];
 }>();
 
 defineOptions({
@@ -34,6 +36,9 @@ defineOptions({
 const form = useForm({
   name: "",
   carrera_id: "",
+  campus_id: "",
+  numero_cuenta: "",
+  foto: null as File | null,
   telefono: "",
   password: "",
   password_confirmation: "",
@@ -56,6 +61,9 @@ const enviar = () => {
 
     <form @submit.prevent="enviar" class="flex flex-col gap-6">
       <div class="grid gap-5">
+        <div class="grid gap-2"><Label for="campus_id">Campus</Label><select id="campus_id" v-model="form.campus_id" required class="h-10 rounded-md border bg-background px-3"><option value="" disabled>Elegí tu campus</option><option v-for="item in campus" :key="item.id" :value="String(item.id)">{{ item.nombre }} · {{ item.ciudad }}</option></select><InputError :message="form.errors.campus_id" /></div>
+        <div class="grid gap-2"><Label for="numero_cuenta">Número de cuenta</Label><Input id="numero_cuenta" v-model="form.numero_cuenta" maxlength="13" inputmode="numeric" required /><InputError :message="form.errors.numero_cuenta" /></div>
+        <div class="grid gap-2"><Label for="foto">Foto de perfil</Label><Input id="foto" type="file" accept="image/jpeg,image/png,image/webp" required @input="form.foto = ($event.target as HTMLInputElement).files?.[0] ?? null" /><InputError :message="form.errors.foto" /></div>
         <div class="grid gap-2">
           <Label for="name">Nombre completo</Label>
           <Input

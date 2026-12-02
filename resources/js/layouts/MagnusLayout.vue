@@ -29,10 +29,16 @@ const root = ref<HTMLElement>();
 const { enter, stop } = useMotion(root);
 const open = ref(false);
 const rol = computed(
-  () => page.props.rol as { es_admin?: boolean; es_tutor?: boolean } | undefined,
+  () => page.props.rol as { es_admin?: boolean; es_observador?: boolean; es_validador?: boolean; es_tutor?: boolean } | undefined,
 );
 const user = computed(() => page.props.auth.user);
 const items = computed(() => {
+  if (user.value.rol === "OBSERVADOR" || rol.value?.es_observador)
+    return [
+      { label: "Resumen", href: "/admin", icon: LayoutDashboard },
+      { label: "No realizadas", href: "/admin/no-realizadas", icon: ClipboardList },
+      { label: "Bitácora", href: "/admin/bitacora", icon: History },
+    ];
   if (user.value.rol === "ADMIN" || rol.value?.es_admin)
     return [
       { label: "Resumen", href: "/admin", icon: LayoutDashboard },

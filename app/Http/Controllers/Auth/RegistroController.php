@@ -5,12 +5,14 @@ namespace App\Http\Controllers\Auth;
 use App\Exceptions\EsperaCodigoException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\EnviarCodigoRegistroRequest;
+use App\Models\Campus;
 use App\Models\Carrera;
 use App\Services\CodigoVerificacionService;
 use App\Services\CuentaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -107,6 +109,7 @@ class RegistroController extends Controller
         return Inertia::render('auth/registro/Completar', [
             'correo' => $correo,
             'carreras' => Carrera::orderBy('nombre')->get(['id', 'nombre']),
+            'campus' => Campus::where('activo', true)->orderBy('nombre')->get(['id', 'nombre', 'ciudad']),
         ]);
     }
 
@@ -122,6 +125,9 @@ class RegistroController extends Controller
         $datos = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'carrera_id' => ['required', 'integer', 'exists:carreras,id'],
+            'campus_id' => ['required', Rule::exists('campus', 'id')->where('activo', true)],
+            'numero_cuenta' => ['required', 'digits:13', 'unique:users,numero_cuenta'],
+            'foto' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'telefono' => ['required', 'string', 'max:20'],
             'password' => ['required', 'confirmed', Password::defaults()],
         ], [
@@ -132,10 +138,14 @@ class RegistroController extends Controller
             'password.required' => 'La contraseña es obligatoria.',
             'password.confirmed' => 'Las contraseñas no coinciden.',
         ]);
+        $datos['foto'] = $request->file('foto');
 
         try {
             $user = $this->cuentas->crearEstudianteDesdeRegistro($token, $datos);
         } catch (ValidationException $e) {
+            if (! array_key_exists('registro_token', $e->errors())) {
+                throw $e;
+            }
             // El registro_token venció o ya se usó: se reinicia el flujo desde el correo.
             $request->session()->forget(['registro_correo', 'registro_token']);
 

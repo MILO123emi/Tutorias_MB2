@@ -30,16 +30,16 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class AdminController extends Controller
 {
-    public function resumen(AdminResumenService $service): InertiaResponse
+    public function resumen(Request $request, AdminResumenService $service): InertiaResponse
     {
-        $data = $service->resumen();
+        $data = $service->resumen($request->user());
 
         return Inertia::render('admin/ResumenView', ['fecha' => $data['fecha'], 'contadores' => $data['contadores'], 'tutorias' => TutoriaResource::collection($data['tutorias_hoy'])]);
     }
 
-    public function postulaciones(PostulacionService $service): InertiaResponse
+    public function postulaciones(Request $request, PostulacionService $service): InertiaResponse
     {
-        $data = PerfilTutorResource::collection($service->pendientes());
+        $data = PerfilTutorResource::collection($service->pendientes($request->user()));
         $data->collection->each->conPostulante();
 
         return Inertia::render('admin/PostulacionesView', ['postulaciones' => $data]);
@@ -67,9 +67,9 @@ class AdminController extends Controller
         }
     }
 
-    public function fotos(PerfilService $service): InertiaResponse
+    public function fotos(Request $request, PerfilService $service): InertiaResponse
     {
-        $data = SolicitudFotoResource::collection($service->fotosPendientes());
+        $data = SolicitudFotoResource::collection($service->fotosPendientes($request->user()));
         $data->collection->each->conUsuario();
 
         return Inertia::render('admin/FotosView', ['fotos' => $data]);
@@ -101,9 +101,9 @@ class AdminController extends Controller
     {
         return Inertia::render('admin/NoRealizadasView', [
             'noRealizadas' => TutoriaNoRealizadaResource::collection($consultas->noRealizadas(
-                $request->validated(), $request->filled('revisado'), $request->boolean('revisado'),
+                $request->validated(), $request->filled('revisado'), $request->boolean('revisado'), $request->user(),
             )),
-            'resumen' => $consultas->resumenNoRealizadas($request->validated()),
+            'resumen' => $consultas->resumenNoRealizadas($request->validated(), $request->user()),
             'filtros' => $request->validated(),
         ]);
     }
@@ -126,7 +126,7 @@ class AdminController extends Controller
     {
         return Inertia::render('admin/BitacoraView', [
             'eventos' => BitacoraResource::collection($consultas->bitacora(
-                $request->validated(), $request->filled('requiere_atencion'), $request->boolean('requiere_atencion'), $request->boolean('pendientes'),
+                $request->validated(), $request->filled('requiere_atencion'), $request->boolean('requiere_atencion'), $request->boolean('pendientes'), $request->user(),
             )),
             'filtros' => $request->validated(),
         ]);
