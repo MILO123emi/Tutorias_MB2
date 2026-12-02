@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CalificarTutoriaRequest;
 use App\Http\Requests\CancelarTutoriaRequest;
+use App\Http\Requests\ConfirmarAsistenciaRequest;
 use App\Http\Requests\ConsultarBloquesRequest;
 use App\Http\Requests\ReportarInasistenciaRequest;
 use App\Http\Requests\ReservarTutoriaRequest;
@@ -156,10 +157,10 @@ class EstudianteController extends Controller
         }
     }
 
-    public function asistencia(Request $request, Tutoria $tutoria, TutoriaService $servicio): RedirectResponse
+    public function asistencia(ConfirmarAsistenciaRequest $request, Tutoria $tutoria, TutoriaService $servicio): RedirectResponse
     {
         try {
-            $servicio->confirmarAsistencia($request->user(), $tutoria);
+            $servicio->confirmarAsistencia($request->user(), $tutoria, (int) $request->validated('puntuacion'), $request->validated('comentario'));
 
             return back()->with('ok', 'Asistencia confirmada.');
         } catch (HttpExceptionInterface $e) {

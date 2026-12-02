@@ -28,6 +28,6 @@ test('estudiante confirma asistencia desde la web', function () {
     $this->travelTo(now()->setDate(2026, 11, 30)->setTime(10, 15));
     $tutoria = Tutoria::factory()->create(['fecha' => '2026-11-30', 'hora_inicio' => 10]);
     PerfilTutor::factory()->aprobado()->for($tutoria->tutor)->create();
-    $this->actingAs($tutoria->estudiante)->post("/tutorias/{$tutoria->id}/asistencia")->assertRedirect();
+    $this->actingAs($tutoria->estudiante)->post("/tutorias/{$tutoria->id}/asistencia", ['puntuacion' => 5])->assertRedirect();
     $this->assertDatabaseHas('tutorias', ['id' => $tutoria->id, 'estado' => 'COMPLETADA']);
 });

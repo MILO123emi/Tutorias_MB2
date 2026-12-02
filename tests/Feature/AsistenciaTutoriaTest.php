@@ -3,6 +3,8 @@
 use App\Models\Parametro;
 use App\Models\Tutoria;
 use App\Models\User;
+use App\Services\EvaluacionService;
+use App\Services\TutoriaService;
 use Illuminate\Support\Facades\Cache;
 use Laravel\Sanctum\Sanctum;
 
@@ -13,15 +15,43 @@ beforeEach(function () {
     Cache::flush();
 });
 
-test('el estudiante confirma la asistencia y la tutoría queda completada', function () {
+test('confirmar asistencia exige puntuación y deja la tutoría intacta si falta', function () {
     $tutoria = Tutoria::factory()->create(['fecha' => '2026-11-23', 'hora_inicio' => 10]);
     Sanctum::actingAs($tutoria->estudiante);
 
     $this->postJson("/api/v1/tutorias/{$tutoria->id}/asistencia")
-        ->assertOk()->assertJsonPath('data.estado', 'COMPLETADA')->assertJsonPath('data.asistencia_confirmada', true);
+        ->assertUnprocessable()->assertJsonValidationErrors('puntuacion');
 
+    expect($tutoria->fresh()->estado)->toBe('CONFIRMADA');
+    $this->assertDatabaseCount('evaluaciones', 0);
+});
+
+test('confirmar asistencia crea la evaluación y completa la tutoría en una transacción', function () {
+    $tutoria = Tutoria::factory()->create(['fecha' => '2026-11-23', 'hora_inicio' => 10]);
+    Sanctum::actingAs($tutoria->estudiante);
+
+    $this->postJson("/api/v1/tutorias/{$tutoria->id}/asistencia", ['puntuacion' => 5, 'comentario' => 'Explicó muy bien.'])
+        ->assertOk()->assertJsonPath('data.estado', 'COMPLETADA')
+        ->assertJsonPath('data.asistencia_confirmada', true)->assertJsonPath('data.calificada', true);
+
+    $this->assertDatabaseHas('evaluaciones', ['tutoria_id' => $tutoria->id, 'puntuacion' => 5, 'comentario' => 'Explicó muy bien.']);
     $this->assertDatabaseHas('bitacora', ['tipo_evento' => 'ASISTENCIA_CONFIRMADA', 'entidad_id' => $tutoria->id]);
-    $this->postJson("/api/v1/tutorias/{$tutoria->id}/asistencia")->assertConflict();
+    $this->postJson("/api/v1/tutorias/{$tutoria->id}/asistencia", ['puntuacion' => 5])->assertConflict();
+});
+
+test('si falla la evaluación se revierte la confirmación de asistencia', function () {
+    $tutoria = Tutoria::factory()->create(['fecha' => '2026-11-23', 'hora_inicio' => 10]);
+    $evaluaciones = Mockery::mock(EvaluacionService::class);
+    $evaluaciones->shouldReceive('calificar')->once()->andThrow(new RuntimeException('fallo de prueba'));
+    app()->instance(EvaluacionService::class, $evaluaciones);
+
+    expect(fn () => app(TutoriaService::class)->confirmarAsistencia($tutoria->estudiante, $tutoria, 4, null))
+        ->toThrow(RuntimeException::class, 'fallo de prueba');
+
+    expect($tutoria->fresh()->estado)->toBe('CONFIRMADA');
+    expect($tutoria->fresh()->asistencia_confirmada_at)->toBeNull();
+    $this->assertDatabaseCount('evaluaciones', 0);
+    $this->assertDatabaseMissing('bitacora', ['tipo_evento' => 'ASISTENCIA_CONFIRMADA', 'entidad_id' => $tutoria->id]);
 });
 
 test('solo el estudiante de la tutoría confirma asistencia', function (string $quien) {
@@ -37,7 +67,7 @@ test('la asistencia respeta la ventana de confirmación', function (string $fech
     $tutoria = Tutoria::factory()->create(['fecha' => $fecha, 'hora_inicio' => $hora]);
     Sanctum::actingAs($tutoria->estudiante);
 
-    $this->postJson("/api/v1/tutorias/{$tutoria->id}/asistencia")
+    $this->postJson("/api/v1/tutorias/{$tutoria->id}/asistencia", ['puntuacion' => 5])
         ->assertUnprocessable()->assertJsonValidationErrors('tutoria');
     expect($tutoria->fresh()->estado)->toBe('CONFIRMADA');
 })->with([

@@ -73,13 +73,14 @@ const confirmarMotivo = (motivo) => {
 
 // ── Calificar ──
 const calificando = ref({ abierto: false, tutoria: null });
-const abrirCalificar = (tutoria) => (calificando.value = { abierto: true, tutoria });
+const abrirCalificar = (tutoria, modoConfirmacion = false) => (calificando.value = { abierto: true, tutoria, modoConfirmacion });
 
 const confirmarCalificacion = ({ puntuacion, comentario }) => {
   const t = calificando.value.tutoria;
   if (!t) return;
+  const confirmarAsistencia = calificando.value.modoConfirmacion;
   router.post(
-    `/tutorias/${t.id}/calificar`,
+    `/tutorias/${t.id}/${confirmarAsistencia ? "asistencia" : "calificar"}`,
     { puntuacion, comentario },
     {
       preserveScroll: true,
@@ -87,7 +88,6 @@ const confirmarCalificacion = ({ puntuacion, comentario }) => {
     },
   );
 };
-const confirmarAsistencia = (tutoria) => router.post(`/tutorias/${tutoria.id}/asistencia`, {}, { preserveScroll: true, onError: (errors) => avisar(errors.general || 'No se pudo confirmar la asistencia.', true) });
 const cambiarTab = (tipo) =>
   router.get("/estudiante/mis-tutorias", { tipo }, { preserveState: true, preserveScroll: true });
 import Aviso from "@/components/magnus/Aviso.vue";
@@ -129,7 +129,7 @@ import CargaLista from "@/components/magnus/CargaLista.vue";
             :ahora="ahora"
             @cancelar="abrir('cancelar', $event)"
             @reportar="abrir('reportar', $event)"
-      @asistencia="confirmarAsistencia"
+      @asistencia="abrirCalificar($event, true)"
             @calificar="abrirCalificar"
           />
         </ListaAnimada>
@@ -175,6 +175,7 @@ import CargaLista from "@/components/magnus/CargaLista.vue";
     <CalificarDialog
       v-model="calificando.abierto"
       :tutor="calificando.tutoria?.tutor.name"
+      :modo-confirmacion="calificando.modoConfirmacion"
       @confirmar="confirmarCalificacion"
     />
     <Aviso :error="snack.error" v-model="snack.abierto" timeout="2800">{{ snack.texto }}</Aviso>

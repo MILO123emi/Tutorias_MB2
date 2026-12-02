@@ -23,6 +23,7 @@ class TutoriaService
         private DisponibilidadService $disponibilidad,
         private ParametroService $parametros,
         private BitacoraService $bitacora,
+        private EvaluacionService $evaluaciones,
     ) {}
 
     public function cancelar(User $actor, Tutoria $tutoria, string $motivo): Tutoria
@@ -55,9 +56,9 @@ class TutoriaService
     }
 
     // El estudiante confirma desde que empieza la tutoría hasta que vence su plazo.
-    public function confirmarAsistencia(User $estudiante, Tutoria $tutoria): Tutoria
+    public function confirmarAsistencia(User $estudiante, Tutoria $tutoria, int $puntuacion, ?string $comentario): Tutoria
     {
-        return DB::transaction(function () use ($estudiante, $tutoria): Tutoria {
+        return DB::transaction(function () use ($estudiante, $tutoria, $puntuacion, $comentario): Tutoria {
             $tutoria = Tutoria::whereKey($tutoria->id)->lockForUpdate()->firstOrFail();
             Gate::forUser($estudiante)->authorize('confirmarAsistencia', $tutoria);
             abort_unless($tutoria->estado === 'CONFIRMADA', 409, 'La tutoría ya no está confirmada.');
@@ -66,6 +67,7 @@ class TutoriaService
             $tutoria->estado = 'COMPLETADA';
             $tutoria->asistencia_confirmada_at = now();
             $tutoria->save();
+            $this->evaluaciones->calificar($estudiante, $tutoria, $puntuacion, $comentario);
             $this->bitacora->registrar($estudiante, 'ASISTENCIA_CONFIRMADA', 'tutorias', $tutoria->id);
 
             return $tutoria->load(['materia', 'tutor', 'estudiante', 'evaluacion']);

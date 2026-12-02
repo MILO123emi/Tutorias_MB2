@@ -73,9 +73,9 @@ test('flujo completo: publicar, reservar, ver agenda, confirmar y pasar al histo
     $this->postJson("/api/v1/tutorias/{$id}/asistencia")->assertUnprocessable();
 
     $this->travelTo(now()->setDate(2026, 11, 24)->setTime(14, 30));
-    $this->postJson("/api/v1/tutorias/{$id}/asistencia")->assertOk()
+    $this->postJson("/api/v1/tutorias/{$id}/asistencia", ['puntuacion' => 5])->assertOk()
         ->assertJsonPath('data.estado', 'COMPLETADA')->assertJsonPath('data.asistencia_confirmada', true);
-    $this->postJson("/api/v1/tutorias/{$id}/asistencia")->assertConflict();
+    $this->postJson("/api/v1/tutorias/{$id}/asistencia", ['puntuacion' => 5])->assertConflict();
 
     Sanctum::actingAs($estudiante);
     $this->getJson('/api/v1/mis-tutorias?tipo=proximas')->assertOk()->assertJsonCount(0, 'data');
@@ -171,7 +171,7 @@ test('una tutoría cerrada no se puede cancelar, confirmar ni reportar', functio
     Sanctum::actingAs($tutoria->estudiante);
 
     $this->postJson("/api/v1/tutorias/{$tutoria->id}/cancelar", ['motivo' => 'Prueba'])->assertConflict();
-    $this->postJson("/api/v1/tutorias/{$tutoria->id}/asistencia")->assertConflict();
+    $this->postJson("/api/v1/tutorias/{$tutoria->id}/asistencia", ['puntuacion' => 5])->assertConflict();
     $this->postJson("/api/v1/tutorias/{$tutoria->id}/inasistencia", ['motivo' => 'Prueba'])->assertConflict();
     expect($tutoria->fresh()->estado)->toBe($estado);
 })->with(['COMPLETADA', 'SIN_CONFIRMAR', 'NO_ASISTIO_TUTOR', 'NO_ASISTIO_ESTUDIANTE', 'CANCELADA_TUTOR', 'CANCELADA_ESTUDIANTE']);
