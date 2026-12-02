@@ -46,6 +46,8 @@ Route::middleware(['auth', 'cuenta.activa'])->group(function () {
         Route::post('/fotos/{solicitud}/aprobar', [AdminController::class, 'aprobarFoto'])->whereNumber('solicitud')->name('admin.fotos.aprobar');
         Route::post('/fotos/{solicitud}/rechazar', [AdminController::class, 'rechazarFoto'])->whereNumber('solicitud')->name('admin.fotos.rechazar');
         Route::get('/no-realizadas', [AdminController::class, 'noRealizadas'])->name('admin.no-realizadas');
+        Route::post('/no-realizadas/{noRealizada}/revisar', [AdminController::class, 'revisarNoRealizada'])->whereNumber('noRealizada')->name('admin.no-realizadas.revisar');
+        Route::post('/citaciones', [AdminController::class, 'crearCitacion'])->name('admin.citaciones.store');
         Route::get('/bitacora', [AdminController::class, 'bitacora'])->name('admin.bitacora');
     });
     Route::get('/dashboard', function (Request $request) {

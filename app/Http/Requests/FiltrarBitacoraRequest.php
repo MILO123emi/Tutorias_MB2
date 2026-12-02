@@ -17,6 +17,8 @@ class FiltrarBitacoraRequest extends FormRequest
         return [
             'tipo_evento' => ['nullable', 'string', 'max:50'],
             'actor_id' => ['nullable', 'integer'],
+            // Búsqueda por nombre de la persona que hizo la acción
+            'usuario' => ['nullable', 'string', 'max:100'],
             'entidad' => ['nullable', 'string', 'max:50'],
             'entidad_id' => ['nullable', 'integer'],
             'requiere_atencion' => ['nullable', 'in:0,1,true,false'],

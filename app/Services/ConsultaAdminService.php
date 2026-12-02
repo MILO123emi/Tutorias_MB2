@@ -4,11 +4,76 @@ namespace App\Services;
 
 use App\Models\Bitacora;
 use App\Models\TutoriaNoRealizada;
+use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 
 class ConsultaAdminService
 {
+    private const GRUPOS = [
+        'tutor' => ['CANCELADA_TUTOR'],
+        'estudiante' => ['CANCELADA_ESTUDIANTE'],
+        'inasistencia' => ['NO_ASISTIO_ESTUDIANTE', 'NO_ASISTIO_TUTOR'],
+        'sin_confirmar' => ['SIN_CONFIRMAR'],
+    ];
+
+    public function __construct(private BitacoraService $bitacora) {}
+
+    /**
+     * Conteo del período (rango de fechas de la tutoría) para el banner de la pantalla.
+     *
+     * @param  array<string, mixed>  $filtros
+     * @return array<string, int>
+     */
+    public function resumenNoRealizadas(array $filtros): array
+    {
+        $porTipo = TutoriaNoRealizada::query()
+            ->whereHas('tutoria', fn (Builder $q) => $q
+                ->when($filtros['desde'] ?? null, fn (Builder $query, string $desde) => $query->whereDate('fecha', '>=', $desde))
+                ->when($filtros['hasta'] ?? null, fn (Builder $query, string $hasta) => $query->whereDate('fecha', '<=', $hasta)))
+            ->selectRaw('tipo, count(*) as total')
+            ->groupBy('tipo')
+            ->pluck('total', 'tipo');
+
+        return [
+            'total' => (int) $porTipo->sum(),
+            'tutor' => (int) ($porTipo['CANCELADA_TUTOR'] ?? 0),
+            'estudiante' => (int) ($porTipo['CANCELADA_ESTUDIANTE'] ?? 0),
+            'inasistencia' => (int) (($porTipo['NO_ASISTIO_ESTUDIANTE'] ?? 0) + ($porTipo['NO_ASISTIO_TUTOR'] ?? 0)),
+            'sin_confirmar' => (int) ($porTipo['SIN_CONFIRMAR'] ?? 0),
+        ];
+    }
+
+    /** Marca una tutoría no realizada como revisada y deja rastro en la bitácora. */
+    public function marcarRevisada(User $admin, TutoriaNoRealizada $item): void
+    {
+        if ($item->revisado_at !== null) {
+            return;
+        }
+
+        DB::transaction(function () use ($admin, $item): void {
+            $item->forceFill([
+                'revisado_at' => CarbonImmutable::now(config('app.timezone')),
+                'revisado_por' => $admin->id,
+            ])->save();
+
+            // El evento (!) de la bitácora que originó este caso también queda atendido.
+            $evento = match ($item->tipo) {
+                'NO_ASISTIO_ESTUDIANTE', 'NO_ASISTIO_TUTOR' => 'INASISTENCIA_REPORTADA',
+                'SIN_CONFIRMAR' => 'TUTORIA_SIN_CONFIRMAR',
+                default => null,
+            };
+            if ($evento !== null) {
+                $this->bitacora->marcarRevisados($admin, $evento, 'tutorias', $item->tutoria_id);
+            }
+
+            $this->bitacora->registrar($admin, 'NO_REALIZADA_REVISADA', 'tutorias_no_realizadas', $item->id,
+                "Se revisó la tutoría no realizada #{$item->tutoria_id}.");
+        });
+    }
+
     /** @param array<string, mixed> $filtros
      * @return LengthAwarePaginator<int, TutoriaNoRealizada> */
     public function noRealizadas(array $filtros, bool $filtroRevisado, bool $revisado): LengthAwarePaginator
@@ -16,6 +81,7 @@ class ConsultaAdminService
         return TutoriaNoRealizada::query()
             ->with(['tutoria.materia', 'tutoria.tutor', 'tutoria.estudiante', 'reportador', 'revisor'])
             ->when($filtros['tipo'] ?? null, fn (Builder $q, string $tipo) => $q->where('tipo', $tipo))
+            ->when($filtros['grupo'] ?? null, fn (Builder $q, string $grupo) => $q->whereIn('tipo', self::GRUPOS[$grupo]))
             ->when($filtroRevisado, fn (Builder $q) => $revisado ? $q->whereNotNull('revisado_at') : $q->sinRevisar())
             ->whereHas('tutoria', fn (Builder $q) => $q
                 ->when($filtros['desde'] ?? null, fn (Builder $query, string $desde) => $query->whereDate('fecha', '>=', $desde))
@@ -33,6 +99,7 @@ class ConsultaAdminService
         return Bitacora::query()->with(['actor', 'revisor'])
             ->when($filtros['tipo_evento'] ?? null, fn (Builder $q, string $tipo) => $q->where('tipo_evento', $tipo))
             ->when($filtros['actor_id'] ?? null, fn (Builder $q, int $id) => $q->where('actor_id', $id))
+            ->when($filtros['usuario'] ?? null, fn (Builder $q, string $nombre) => $q->whereHas('actor', fn (Builder $a) => $a->where('name', 'like', "%{$nombre}%")))
             ->when($filtros['entidad'] ?? null, fn (Builder $q, string $entidad) => $q->where('entidad', $entidad))
             ->when($filtros['entidad_id'] ?? null, fn (Builder $q, int $id) => $q->where('entidad_id', $id))
             ->when($requiereAtencionSet, fn (Builder $q) => $q->where('requiere_atencion', $requiereAtencion))

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AprobarPostulacionRequest;
+use App\Http\Requests\CrearCitacionRequest;
 use App\Http\Requests\FiltrarBitacoraRequest;
 use App\Http\Requests\FiltrarNoRealizadasRequest;
 use App\Http\Requests\RechazarFotoRequest;
@@ -15,7 +16,9 @@ use App\Http\Resources\TutoriaNoRealizadaResource;
 use App\Http\Resources\TutoriaResource;
 use App\Models\PerfilTutor;
 use App\Models\SolicitudFoto;
+use App\Models\TutoriaNoRealizada;
 use App\Services\AdminResumenService;
+use App\Services\CitacionService;
 use App\Services\ConsultaAdminService;
 use App\Services\PerfilService;
 use App\Services\PostulacionService;
@@ -100,8 +103,23 @@ class AdminController extends Controller
             'noRealizadas' => TutoriaNoRealizadaResource::collection($consultas->noRealizadas(
                 $request->validated(), $request->filled('revisado'), $request->boolean('revisado'),
             )),
+            'resumen' => $consultas->resumenNoRealizadas($request->validated()),
             'filtros' => $request->validated(),
         ]);
+    }
+
+    public function revisarNoRealizada(Request $request, int $noRealizada, ConsultaAdminService $consultas): RedirectResponse
+    {
+        $consultas->marcarRevisada($request->user(), TutoriaNoRealizada::findOrFail($noRealizada));
+
+        return back()->with('ok', 'Marcada como revisada.');
+    }
+
+    public function crearCitacion(CrearCitacionRequest $request, CitacionService $citaciones): RedirectResponse
+    {
+        $citaciones->crear($request->user(), $request->validated());
+
+        return back()->with('ok', 'Citación enviada.');
     }
 
     public function bitacora(FiltrarBitacoraRequest $request, ConsultaAdminService $consultas): InertiaResponse

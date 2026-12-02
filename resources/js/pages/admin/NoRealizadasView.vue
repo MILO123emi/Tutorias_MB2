@@ -1,28 +1,75 @@
 <script setup>
-import { reactive } from "vue";
+import { reactive, ref } from "vue";
 import { router } from "@inertiajs/vue3";
 import BandaMarca from "@/components/magnus/BandaMarca.vue";
-import EmptyState from "../../components/EmptyState.vue";
-
-const props = defineProps({ noRealizadas: Object, filtros: Object });
-const form = reactive({
-  tipo: props.filtros?.tipo ?? "",
-  revisado: props.filtros?.revisado ?? "",
-  desde: props.filtros?.desde ?? "",
-  hasta: props.filtros?.hasta ?? "",
-});
-const filtrar = () =>
-  router.get(
-    "/admin/no-realizadas",
-    Object.fromEntries(Object.entries(form).filter(([, value]) => value !== "")),
-    { preserveState: true, preserveScroll: true },
-  );
 import BotonMarca from "@/components/magnus/BotonMarca.vue";
 import CampoMarca from "@/components/magnus/CampoMarca.vue";
 import SelectMarca from "@/components/magnus/SelectMarca.vue";
 import EstadoPill from "@/components/magnus/EstadoPill.vue";
 import ListaAnimada from "@/components/magnus/ListaAnimada.vue";
 import CargaLista from "@/components/magnus/CargaLista.vue";
+import EmptyState from "../../components/EmptyState.vue";
+import CitarDialog from "../../components/CitarDialog.vue";
+
+const props = defineProps({ noRealizadas: Object, resumen: Object, filtros: Object });
+
+const GRUPOS = [
+  { valor: "", texto: "Todas" },
+  { valor: "tutor", texto: "Tutor" },
+  { valor: "estudiante", texto: "Estudiante" },
+  { valor: "inasistencia", texto: "Inasistencia" },
+];
+
+const TIPOS = {
+  CANCELADA_TUTOR: ["Cancelada por el tutor", "pill-rojo"],
+  CANCELADA_ESTUDIANTE: ["Cancelada por el estudiante", "pill-rojo"],
+  NO_ASISTIO_ESTUDIANTE: ["No asistió el estudiante", "pill-rojo"],
+  NO_ASISTIO_TUTOR: ["No asistió el tutor", "pill-rojo"],
+  SIN_CONFIRMAR: ["Sin confirmar", "pill-amarillo"],
+};
+
+const form = reactive({
+  grupo: props.filtros?.grupo ?? "",
+  revisado: props.filtros?.revisado ?? "",
+  desde: props.filtros?.desde ?? "",
+  hasta: props.filtros?.hasta ?? "",
+});
+
+const filtrar = () =>
+  router.get(
+    "/admin/no-realizadas",
+    Object.fromEntries(Object.entries(form).filter(([, value]) => value !== "")),
+    { preserveState: true, preserveScroll: true },
+  );
+
+const elegirGrupo = (valor) => {
+  form.grupo = valor;
+  filtrar();
+};
+
+// Texto tipo "Vie 30/10 14:00 · Cálculo I"
+const titulo = (item) => {
+  const t = item.tutoria;
+  if (!t?.fecha) return "Tutoría";
+  const fecha = new Date(`${t.fecha}T00:00:00`);
+  const dia = fecha.toLocaleDateString("es-HN", { weekday: "short" }).replace(".", "");
+  const dm = fecha.toLocaleDateString("es-HN", { day: "2-digit", month: "2-digit" });
+  const hora = String(t.hora_inicio ?? 0).padStart(2, "0");
+  return `${dia} ${dm} ${hora}:00 · ${t.materia?.nombre ?? ""}`;
+};
+
+// A quien se cita: la parte responsable según el tipo de caso.
+const responsable = (item) =>
+  item.tipo.endsWith("_ESTUDIANTE") ? item.tutoria?.estudiante : item.tutoria?.tutor;
+
+const revisar = (item) => router.post(`/admin/no-realizadas/${item.id}/revisar`, {}, { preserveScroll: true });
+
+const dialogo = ref(false);
+const seleccionada = ref(null);
+const abrirCitacion = (item) => {
+  seleccionada.value = item;
+  dialogo.value = true;
+};
 </script>
 
 <template>
@@ -33,19 +80,29 @@ import CargaLista from "@/components/magnus/CargaLista.vue";
       back="/admin"
     />
     <section class="contenedor pagina pt-6">
+      <div class="flex flex-wrap mb-4" style="gap: 8px" role="group" aria-label="Filtrar por tipo">
+        <button
+          v-for="g in GRUPOS"
+          :key="g.valor"
+          type="button"
+          class="chip"
+          :class="{ on: form.grupo === g.valor }"
+          :aria-pressed="form.grupo === g.valor"
+          @click="elegirGrupo(g.valor)"
+        >
+          {{ g.texto }}
+        </button>
+      </div>
+
+      <div v-if="resumen" class="tarjeta p-5 mb-6" style="background: var(--azul-oscuro); color: #fff">
+        <p class="font-bold">{{ resumen.total }} en el período</p>
+        <p class="text-sm" style="opacity: 0.85">
+          Tutor {{ resumen.tutor }} · Estudiantes {{ resumen.estudiante }} · Inasistencias
+          {{ resumen.inasistencia }} · Sin confirmar {{ resumen.sin_confirmar }}
+        </p>
+      </div>
+
       <form class="tarjeta filtros p-5 mb-6" @submit.prevent="filtrar">
-        <SelectMarca
-          v-model="form.tipo"
-          label="Tipo"
-          clearable
-          :items="[
-            'CANCELADA_TUTOR',
-            'CANCELADA_ESTUDIANTE',
-            'NO_ASISTIO_ESTUDIANTE',
-            'NO_ASISTIO_TUTOR',
-            'SIN_CONFIRMAR',
-          ]"
-        />
         <SelectMarca
           v-model="form.revisado"
           label="Revisión"
@@ -57,8 +114,9 @@ import CargaLista from "@/components/magnus/CargaLista.vue";
         />
         <CampoMarca v-model="form.desde" type="date" label="Desde" />
         <CampoMarca v-model="form.hasta" type="date" label="Hasta" />
-        <BotonMarca type="submit" class="boton-marca btn-contorno">Filtrar</BotonMarca>
+        <BotonMarca type="submit" variante="contorno">Filtrar</BotonMarca>
       </form>
+
       <CargaLista>
         <ListaAnimada tag="section" class="grilla" aria-label="Tutorías no realizadas">
           <article
@@ -68,16 +126,35 @@ import CargaLista from "@/components/magnus/CargaLista.vue";
             class="tarjeta p-5"
             data-enter
           >
-            <div class="flex items-center justify-between" style="gap: 8px">
-              <h2 class="titulo-seccion">{{ item.tipo.replaceAll("_", " ") }}</h2>
+            <h2 class="titulo-seccion">{{ titulo(item) }}</h2>
+            <div class="flex flex-wrap mt-2" style="gap: 6px">
+              <span class="pill whitespace-nowrap" :class="(TIPOS[item.tipo] ?? [item.tipo, 'pill-gris'])[1]">{{
+                (TIPOS[item.tipo] ?? [item.tipo])[0]
+              }}</span>
               <EstadoPill :estado="item.revisado ? 'REVISADA' : 'PENDIENTE'" />
             </div>
-            <p class="text-sm text-muted-foreground mt-2">
-              {{ item.tutoria?.estudiante?.name }} · {{ item.tutoria?.materia?.nombre }} ·
-              {{ item.tutoria?.fecha }}
+            <p class="text-sm text-muted-foreground mt-3">
+              Tutor: {{ item.tutoria?.tutor?.name }} · Estudiante:
+              {{ item.tutoria?.estudiante?.name }}
             </p>
-            <p>{{ item.tutoria?.tema }}</p>
-            <p v-if="item.motivo_para_admin" class="info-suave">{{ item.motivo_para_admin }}</p>
+            <p v-if="item.categoria_motivo" class="text-sm mt-2">
+              <strong>Categoría:</strong> {{ item.categoria_motivo }}
+            </p>
+            <p v-if="item.motivo_para_admin" class="info-suave mt-3">
+              <strong>Motivo para Bienestar:</strong> {{ item.motivo_para_admin }}
+            </p>
+            <p v-if="item.motivo_para_contraparte" class="info-suave mt-3">
+              <strong>Motivo para la otra parte:</strong> {{ item.motivo_para_contraparte }}
+            </p>
+            <div class="flex flex-wrap mt-4" style="gap: 8px">
+              <BotonMarca v-if="!item.revisado" @click="revisar(item)">Marcar revisado</BotonMarca>
+              <BotonMarca
+                v-if="responsable(item)"
+                variante="contorno"
+                @click="abrirCitacion(item)"
+                >Citar a {{ responsable(item).name }}</BotonMarca
+              >
+            </div>
           </article>
         </ListaAnimada>
         <EmptyState
@@ -97,5 +174,11 @@ import CargaLista from "@/components/magnus/CargaLista.vue";
         </nav>
       </CargaLista>
     </section>
+
+    <CitarDialog
+      v-model="dialogo"
+      :citado="seleccionada ? responsable(seleccionada) : null"
+      :tutoria-id="seleccionada?.tutoria?.id"
+    />
   </div>
 </template>
