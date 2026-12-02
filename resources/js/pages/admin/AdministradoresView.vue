@@ -11,9 +11,8 @@ defineProps({ administradores: Object, campus: Array });
 const page = usePage();
 const roles = [
   { value: "ADMIN", title: "Administrador" },
-  { value: "OBSERVADOR", title: "Observador" },
 ];
-const form = useForm({ name: "", email: "", password: "", password_confirmation: "", rol: "OBSERVADOR", campus_id: null });
+const form = useForm({ name: "", email: "", password: "", password_confirmation: "", rol: "ADMIN", campus_id: null });
 function crear() {
   form.post("/admin/administradores", {
     preserveScroll: true,
@@ -24,7 +23,7 @@ function crear() {
 </script>
 
 <template>
-  <BandaMarca title="Administradores" subtitle="Creá cuentas de administración y observación." />
+  <BandaMarca title="Administradores" subtitle="Creá cuentas de administración." />
   <section class="contenedor pagina space-y-6 pt-6">
     <p v-if="page.props.errors?.general" role="alert" class="campo-error">{{ page.props.errors.general }}</p>
     <form class="tarjeta space-y-4 p-5" @submit.prevent="crear">
@@ -42,7 +41,7 @@ function crear() {
       </div>
       <BotonMarca type="submit" :disabled="form.processing">Crear</BotonMarca>
     </form>
-    <section v-if="administradores.data.length" class="grilla" aria-label="Administradores y observadores">
+    <section v-if="administradores.data.length" class="grilla" aria-label="Administradores">
       <article v-for="persona in administradores.data" :key="persona.id" class="tarjeta min-w-0 break-words p-5">
         <h2 class="titulo-seccion">{{ persona.name }}</h2>
         <p>{{ persona.email }}</p>
@@ -50,7 +49,7 @@ function crear() {
         <p>{{ persona.campus?.nombre || "Todos los campus" }}</p>
       </article>
     </section>
-    <EmptyState v-else mascota="pulgar" texto="Todavía no hay administradores ni observadores." />
+    <EmptyState v-else mascota="pulgar" texto="Todavía no hay administradores." />
     <PaginacionPanel :links="administradores.meta?.links" />
   </section>
 </template>

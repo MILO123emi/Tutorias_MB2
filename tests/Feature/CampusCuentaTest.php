@@ -39,12 +39,11 @@ test('un validador revisa cuentas pendientes de su campus y se envía correo', f
     Mail::assertSent(CuentaAprobadaMail::class);
 });
 
-test('el observador consulta el panel y no puede ejecutar acciones', function () {
-    Sanctum::actingAs(User::factory()->observador()->create());
+test('los permisos del panel son exclusivos de ADMIN', function () {
+    Sanctum::actingAs(User::factory()->admin()->create());
     $this->getJson('/api/v1/admin/resumen')->assertOk();
     $this->getJson('/api/v1/admin/no-realizadas')->assertOk();
     $this->getJson('/api/v1/admin/bitacora')->assertOk();
-    $this->postJson('/api/v1/admin/citaciones', [])->assertForbidden();
 });
 
 test('una cuenta no aprobada puede ver la página web de revisión', function () {

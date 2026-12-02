@@ -27,7 +27,6 @@ use Laravel\Sanctum\HasApiTokens;
  * @property int|null $campus_id
  * @property string|null $numero_cuenta
  * @property string $estado_cuenta
- * @property bool $es_validador
  * @property bool $es_admin_principal
  * @property Carbon|null $revision_solicitada_at
  * @property string|null $two_factor_secret
@@ -56,7 +55,6 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'activo' => 'boolean',
-            'es_validador' => 'boolean',
             'es_admin_principal' => 'boolean',
             'revision_solicitada_at' => 'datetime',
         ];
@@ -74,24 +72,14 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->esAdmin() && $this->es_admin_principal;
     }
 
-    public function esObservador(): bool
-    {
-        return $this->rol === 'OBSERVADOR';
-    }
-
     public function esValidador(): bool
     {
-        return $this->es_validador && $this->rol === 'ESTUDIANTE' && $this->activo && $this->cuentaAprobada();
+        return $this->rol === 'VALIDADOR';
     }
 
     public function cuentaAprobada(): bool
     {
         return $this->estado_cuenta === 'APROBADA';
-    }
-
-    public function puedeVerPanel(): bool
-    {
-        return $this->esAdmin() || $this->esObservador();
     }
 
     public function campus(): BelongsTo

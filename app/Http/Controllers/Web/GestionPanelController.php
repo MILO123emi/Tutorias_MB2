@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CrearAdminRequest;
-use App\Http\Requests\NombrarValidadorRequest;
+use App\Http\Requests\CrearValidadorRequest;
 use App\Http\Requests\RechazarCuentaRequest;
 use App\Http\Resources\CuentaBandejaResource;
 use App\Http\Resources\UserResource;
@@ -52,24 +52,25 @@ class GestionPanelController extends Controller
 
     public function validadores(Request $request, PanelGestionService $service): Response
     {
-        $request->validate(['q' => 'nullable|string|max:255']);
-        $q = trim((string) $request->query('q', ''));
-
         return Inertia::render('admin/ValidadoresView', [
             'validadores' => UserResource::collection($service->validadores($request->user())->withQueryString()),
-            'candidatos' => $service->candidatosValidador($request->user(), $q),
-            'q' => $q,
+            'campus' => $request->user()->esAdminPrincipal() ? $this->campus() : [],
         ]);
     }
 
-    public function nombrar(NombrarValidadorRequest $request, PanelGestionService $service): RedirectResponse
+    public function nombrar(CrearValidadorRequest $request, PanelGestionService $service): RedirectResponse
     {
-        return $this->accion(fn () => $service->nombrarValidador($request->user(), User::findOrFail($request->validated('user_id'))), 'Validador nombrado.');
+        return $this->accion(fn () => $service->crearPersonal($request->user(), $request->validated(), 'VALIDADOR'), 'Validador creado.');
     }
 
     public function quitar(Request $request, int $user, PanelGestionService $service): RedirectResponse
     {
-        return $this->accion(fn () => $service->quitarValidador($request->user(), User::findOrFail($user)), 'Validador removido.');
+        return $this->accion(fn () => $service->desactivarValidador($request->user(), User::findOrFail($user)), 'Validador desactivado.');
+    }
+
+    public function activar(Request $request, int $user, PanelGestionService $service): RedirectResponse
+    {
+        return $this->accion(fn () => $service->activarValidador($request->user(), User::findOrFail($user)), 'Validador activado.');
     }
 
     public function administradores(Request $request, PanelGestionService $service): Response
@@ -82,7 +83,7 @@ class GestionPanelController extends Controller
 
     public function crear(CrearAdminRequest $request, PanelGestionService $service): RedirectResponse
     {
-        return $this->accion(fn () => $service->crearAdmin($request->user(), $request->validated()), 'Cuenta creada.');
+        return $this->accion(fn () => $service->crearPersonal($request->user(), $request->validated(), 'ADMIN'), 'Cuenta creada.');
     }
 
     private function campus(): iterable

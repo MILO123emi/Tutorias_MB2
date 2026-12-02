@@ -30,15 +30,15 @@ const root = ref<HTMLElement>();
 const { enter, stop } = useMotion(root);
 const open = ref(false);
 const rol = computed(
-  () => page.props.rol as { es_admin?: boolean; es_observador?: boolean; es_validador?: boolean; es_tutor?: boolean } | undefined,
+  () => page.props.rol as { es_admin?: boolean; es_validador?: boolean; es_tutor?: boolean } | undefined,
 );
 const user = computed(() => page.props.auth.user);
 const items = computed(() => {
-  if (user.value.rol === "OBSERVADOR" || rol.value?.es_observador)
+  if (user.value.rol === "VALIDADOR")
     return [
-      { label: "Resumen", href: "/admin", icon: LayoutDashboard },
-      { label: "No realizadas", href: "/admin/no-realizadas", icon: ClipboardList },
-      { label: "Bitácora", href: "/admin/bitacora", icon: History },
+      { label: "Cuentas", href: "/admin/cuentas", icon: ClipboardList },
+      { label: "Fotos", href: "/admin/fotos", icon: Image },
+      { label: "Perfil", href: "/settings/profile", icon: Settings },
     ];
   if (user.value.rol === "ADMIN" || rol.value?.es_admin)
     return [
@@ -68,10 +68,6 @@ const active = (href: string) =>
   href === "/estudiante/explorar"
     ? current.value.startsWith("/estudiante/tutores") || current.value === href
     : current.value === href;
-const validacion = [
-  { label: "Cuentas", href: "/admin/cuentas", icon: ClipboardList },
-  { label: "Fotos", href: "/admin/fotos", icon: Image },
-];
 const tieneMas = computed(() => !!(rol.value?.es_admin || rol.value?.es_validador));
 const itemsMovil = computed(() => {
   if (rol.value?.es_admin) return items.value.slice(0, 3);
@@ -115,12 +111,6 @@ watch(
           class="sidebar-link"
           ><component :is="item.icon" :size="20" />{{ item.label }}</Link
         >
-        <div v-if="rol?.es_validador && !rol.es_admin" role="group" aria-label="Validación">
-          <p class="px-4 py-2 text-xs font-semibold text-blue-200">Validación</p>
-          <Link v-for="item in validacion" :key="item.href" :href="item.href"
-            class="sidebar-link" :aria-current="active(item.href) ? 'page' : undefined"
-            ><component :is="item.icon" :size="20" />{{ item.label }}</Link>
-        </div>
       </nav>
       <div class="sidebar-user">
         <Avatar :size="40" :src="String(user.foto_url || user.avatar || '')" :nombre="user.name" />

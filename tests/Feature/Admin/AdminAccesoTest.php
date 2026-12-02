@@ -24,13 +24,13 @@ test('las rutas admin requieren autenticacion', function (string $metodo, string
 test('solo administradores activos acceden a las rutas admin', function (string $metodo, string $ruta) {
     Sanctum::actingAs(User::factory()->create());
     $this->json($metodo, $ruta)->assertForbidden()
-        ->assertJsonPath('message', str_contains($ruta, '/fotos') ? 'Necesitas permisos de validador.' : (in_array($ruta, ['/api/v1/admin/resumen', '/api/v1/admin/no-realizadas', '/api/v1/admin/bitacora'], true) ? 'Necesitas permisos del panel.' : 'Necesitas permisos de administrador.'));
+        ->assertJsonPath('message', str_contains($ruta, '/fotos') ? 'Necesitas permisos de validador.' : 'Necesitas permisos de administrador.');
 
     $tutor = User::factory()->create();
     PerfilTutor::factory()->aprobado()->create(['user_id' => $tutor->id]);
     Sanctum::actingAs($tutor);
     $this->json($metodo, $ruta)->assertForbidden()
-        ->assertJsonPath('message', str_contains($ruta, '/fotos') ? 'Necesitas permisos de validador.' : (in_array($ruta, ['/api/v1/admin/resumen', '/api/v1/admin/no-realizadas', '/api/v1/admin/bitacora'], true) ? 'Necesitas permisos del panel.' : 'Necesitas permisos de administrador.'));
+        ->assertJsonPath('message', str_contains($ruta, '/fotos') ? 'Necesitas permisos de validador.' : 'Necesitas permisos de administrador.');
 
     Sanctum::actingAs(User::factory()->admin()->suspendido()->create());
     $this->json($metodo, $ruta)->assertForbidden()

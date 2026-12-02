@@ -16,7 +16,7 @@ test('el validador solo ve estudiantes pendientes de su campus en la bandeja', f
     $pendiente = User::factory()->pendiente()->create();
     User::factory()->create();
     User::factory()->admin()->create(['estado_cuenta' => 'PENDIENTE']);
-    User::factory()->observador()->create(['estado_cuenta' => 'PENDIENTE']);
+    User::factory()->validador()->create(['estado_cuenta' => 'PENDIENTE']);
     User::factory()->pendiente()->create(['campus_id' => Campus::whereKeyNot($validador->campus_id)->value('id')]);
 
     $this->actingAs($validador)->get('/admin/cuentas?estado=APROBADA')->assertOk()

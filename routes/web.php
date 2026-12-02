@@ -24,24 +24,26 @@ Route::middleware('guest')->group(function () {
 Route::middleware(['auth', 'cuenta.activa'])->get('/cuenta/revision', [CuentaController::class, 'revision'])->name('cuenta.revision');
 Route::middleware(['auth', 'cuenta.activa'])->post('/cuenta/reenviar-revision', [CuentaController::class, 'reenviar'])->name('cuenta.reenviar');
 Route::middleware(['auth', 'cuenta.activa', 'cuenta.aprobada'])->group(function () {
-    Route::get('/estudiante/explorar', [EstudianteController::class, 'explorar'])->name('estudiante.explorar');
-    Route::get('/estudiante/tutores/{id}', [EstudianteController::class, 'tutor'])->whereNumber('id')->name('estudiante.tutor');
-    Route::get('/estudiante/tutores/{id}/solicitar', [EstudianteController::class, 'solicitar'])->whereNumber('id')->name('estudiante.solicitar');
-    Route::post('/estudiante/tutorias', [EstudianteController::class, 'reservar'])->name('estudiante.reservar');
-    Route::get('/estudiante/tutorias/{tutoria}/confirmacion', [EstudianteController::class, 'confirmacion'])->name('estudiante.confirmacion');
-    Route::get('/estudiante/mis-tutorias', [EstudianteController::class, 'misTutorias'])->name('estudiante.mis-tutorias');
-    Route::get('/estudiante/postulacion', [EstudianteController::class, 'postulacion'])->name('estudiante.postulacion');
-    Route::post('/estudiante/postulacion', [EstudianteController::class, 'postular'])->name('estudiante.postular');
-    Route::post('/tutorias/{tutoria}/cancelar', [EstudianteController::class, 'cancelar'])->name('tutorias.cancelar');
-    Route::post('/tutorias/{tutoria}/inasistencia', [EstudianteController::class, 'inasistencia'])->name('tutorias.inasistencia');
-    Route::post('/tutorias/{tutoria}/asistencia', [EstudianteController::class, 'asistencia'])->name('tutorias.asistencia');
-    Route::post('/tutorias/{tutoria}/calificar', [EstudianteController::class, 'calificar'])->name('tutorias.calificar');
+    Route::middleware('estudiante')->group(function () {
+        Route::get('/estudiante/explorar', [EstudianteController::class, 'explorar'])->name('estudiante.explorar');
+        Route::get('/estudiante/tutores/{id}', [EstudianteController::class, 'tutor'])->whereNumber('id')->name('estudiante.tutor');
+        Route::get('/estudiante/tutores/{id}/solicitar', [EstudianteController::class, 'solicitar'])->whereNumber('id')->name('estudiante.solicitar');
+        Route::post('/estudiante/tutorias', [EstudianteController::class, 'reservar'])->name('estudiante.reservar');
+        Route::get('/estudiante/tutorias/{tutoria}/confirmacion', [EstudianteController::class, 'confirmacion'])->name('estudiante.confirmacion');
+        Route::get('/estudiante/mis-tutorias', [EstudianteController::class, 'misTutorias'])->name('estudiante.mis-tutorias');
+        Route::get('/estudiante/postulacion', [EstudianteController::class, 'postulacion'])->name('estudiante.postulacion');
+        Route::post('/estudiante/postulacion', [EstudianteController::class, 'postular'])->name('estudiante.postular');
+        Route::post('/tutorias/{tutoria}/cancelar', [EstudianteController::class, 'cancelar'])->name('tutorias.cancelar');
+        Route::post('/tutorias/{tutoria}/inasistencia', [EstudianteController::class, 'inasistencia'])->name('tutorias.inasistencia');
+        Route::post('/tutorias/{tutoria}/asistencia', [EstudianteController::class, 'asistencia'])->name('tutorias.asistencia');
+        Route::post('/tutorias/{tutoria}/calificar', [EstudianteController::class, 'calificar'])->name('tutorias.calificar');
+    });
     Route::middleware('tutor')->group(function () {
         Route::get('/tutor/agenda', [WebTutorController::class, 'agenda'])->name('tutor.agenda');
         Route::get('/tutor/horarios', [WebTutorController::class, 'horarios'])->name('tutor.horarios');
         Route::put('/tutor/horarios', [WebTutorController::class, 'guardarHorarios'])->name('tutor.horarios.update');
     });
-    Route::middleware('panel')->prefix('admin')->group(function () {
+    Route::middleware('admin')->prefix('admin')->group(function () {
         Route::get('/', [AdminController::class, 'resumen'])->name('admin.resumen');
         Route::get('/postulaciones', [AdminController::class, 'postulaciones'])->middleware('admin')->name('admin.postulaciones');
         Route::post('/postulaciones/{perfil}/aprobar', [AdminController::class, 'aprobar'])->middleware('admin')->whereNumber('perfil')->name('admin.postulaciones.aprobar');
@@ -65,13 +67,14 @@ Route::middleware(['auth', 'cuenta.activa', 'cuenta.aprobada'])->group(function 
         Route::get('/validadores', [GestionPanelController::class, 'validadores'])->name('admin.validadores');
         Route::post('/validadores', [GestionPanelController::class, 'nombrar'])->name('admin.validadores.nombrar');
         Route::delete('/validadores/{user}', [GestionPanelController::class, 'quitar'])->whereNumber('user')->name('admin.validadores.quitar');
+        Route::post('/validadores/{user}/activar', [GestionPanelController::class, 'activar'])->whereNumber('user')->name('admin.validadores.activar');
         Route::get('/administradores', [GestionPanelController::class, 'administradores'])->name('admin.administradores');
         Route::post('/administradores', [GestionPanelController::class, 'crear'])->name('admin.administradores.crear');
     });
     Route::get('/dashboard', function (Request $request) {
         $user = $request->user();
 
-        return redirect()->route($user->esAdmin() ? 'admin.resumen' : ($user->esTutorAprobado() ? 'tutor.agenda' : 'estudiante.explorar'));
+        return redirect()->route($user->esAdmin() ? 'admin.resumen' : ($user->esValidador() ? 'admin.cuentas' : ($user->esTutorAprobado() ? 'tutor.agenda' : 'estudiante.explorar')));
     })->name('dashboard');
 });
 

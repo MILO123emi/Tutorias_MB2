@@ -100,7 +100,7 @@ test('un administrador no se puede postular', function () {
     Sanctum::actingAs($admin);
 
     $this->postJson('/api/v1/postulaciones', ['materias' => [1]])
-        ->assertForbidden()->assertJsonPath('message', 'Solo los estudiantes pueden postularse como tutor.');
+        ->assertForbidden()->assertJsonPath('message', 'Solo las cuentas de estudiante pueden realizar esta acción.');
 });
 
 test('valida la lista de materias', function (string $caso) {

@@ -9,7 +9,7 @@ class FiltrarNoRealizadasRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->puedeVerPanel() ?? false;
+        return $this->user()?->esAdmin() ?? false;
     }
 
     /** @return array<string, mixed> */

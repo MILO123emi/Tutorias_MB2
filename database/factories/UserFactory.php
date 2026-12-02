@@ -35,7 +35,6 @@ class UserFactory extends Factory
             'campus_id' => Campus::where('nombre', 'San Isidro')->value('id'),
             'numero_cuenta' => fake()->unique()->numerify('#############'),
             'estado_cuenta' => 'APROBADA',
-            'es_validador' => false,
             'es_admin_principal' => false,
             'remember_token' => Str::random(10),
         ];
@@ -85,12 +84,7 @@ class UserFactory extends Factory
 
     public function validador(): static
     {
-        return $this->state(['rol' => 'ESTUDIANTE', 'es_validador' => true]);
-    }
-
-    public function observador(): static
-    {
-        return $this->state(['rol' => 'OBSERVADOR']);
+        return $this->state(['rol' => 'VALIDADOR']);
     }
 
     public function adminPrincipal(): static

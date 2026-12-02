@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CrearAdminRequest;
-use App\Http\Requests\NombrarValidadorRequest;
+use App\Http\Requests\CrearValidadorRequest;
 use App\Http\Resources\CampusResource;
 use App\Http\Resources\UserResource;
 use App\Models\Campus;
@@ -21,18 +21,23 @@ class PanelGestionController extends Controller
         return UserResource::collection($s->validadores($r->user()));
     }
 
-    public function nombrar(NombrarValidadorRequest $r, PanelGestionService $s): UserResource
+    public function nombrar(CrearValidadorRequest $r, PanelGestionService $s): JsonResponse
     {
-        $d = $r->validated();
-
-        return new UserResource($s->nombrarValidador($r->user(), User::query()->findOrFail((int) $d['user_id'])));
+        return response()->json(['usuario' => new UserResource($s->crearPersonal($r->user(), $r->validated(), 'VALIDADOR'))], 201);
     }
 
     public function quitar(Request $r, User $user, PanelGestionService $s): JsonResponse
     {
-        $s->quitarValidador($r->user(), $user);
+        $s->desactivarValidador($r->user(), $user);
 
         return response()->json(['message' => 'Validador removido.']);
+    }
+
+    public function activar(Request $r, User $user, PanelGestionService $s): JsonResponse
+    {
+        $s->activarValidador($r->user(), $user);
+
+        return response()->json(['message' => 'Validador activado.']);
     }
 
     public function admins(Request $r, PanelGestionService $s): AnonymousResourceCollection
@@ -44,7 +49,7 @@ class PanelGestionController extends Controller
     {
         $d = $r->validated();
 
-        return response()->json(['usuario' => new UserResource($s->crearAdmin($r->user(), $d))], 201);
+        return response()->json(['usuario' => new UserResource($s->crearPersonal($r->user(), $d, 'ADMIN'))], 201);
     }
 
     public function campus(): JsonResponse

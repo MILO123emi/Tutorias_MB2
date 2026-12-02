@@ -31,7 +31,7 @@ class UserResource extends JsonResource
             'categoria_motivo' => $this->validaciones()->where('resultado', 'RECHAZADA')->latest('created_at')->value('categoria_motivo'),
             'campus' => $this->campus ? ['id' => $this->campus->id, 'nombre' => $this->campus->nombre] : null,
             'numero_cuenta' => $request->user()?->id === $this->id || $request->user()?->esAdmin() || $request->user()?->esValidador() ? $this->numero_cuenta : null,
-            'es_validador' => (bool) $this->es_validador,
+            'es_validador' => $this->esValidador(),
             'es_admin_principal' => (bool) $this->es_admin_principal,
         ];
     }
