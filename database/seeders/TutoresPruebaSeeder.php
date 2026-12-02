@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Campus;
 use App\Models\Carrera;
 use App\Models\Disponibilidad;
 use App\Models\Materia;
@@ -63,6 +64,8 @@ class TutoresPruebaSeeder extends Seeder
             $tutor->name = $nombre;
             $tutor->rol = 'ESTUDIANTE';
             $tutor->activo = true;
+            $tutor->campus_id = $tutor->campus_id ?? Campus::where('nombre', 'San Isidro')->value('id');
+            $tutor->estado_cuenta = 'APROBADA';
             $tutor->carrera_id = $carreraId;
             $tutor->telefono = $tutor->telefono ?? sprintf('9%07d', 1000 + $i);
             $tutor->email_verified_at = $tutor->email_verified_at ?? now();

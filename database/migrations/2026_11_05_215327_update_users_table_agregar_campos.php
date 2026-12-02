@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::table('users', function (Blueprint $table) {
             $table->enum('rol', ['ESTUDIANTE', 'ADMIN'])->default('ESTUDIANTE')->after('password');
             $table->foreignId('carrera_id')->nullable()->after('rol')
-                  ->constrained('carreras')->nullOnDelete();
+                ->constrained('carreras')->nullOnDelete();
             $table->string('telefono', 20)->nullable()->after('carrera_id');
             $table->string('foto_url')->nullable()->after('telefono');
             $table->boolean('activo')->default(true)->after('foto_url');
