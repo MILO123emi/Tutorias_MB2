@@ -45,7 +45,7 @@ const elegirFoto = (event: Event) => { fotoForm.foto = (event.target as HTMLInpu
         <p v-if="user.rol !== 'ADMIN' && props.fotoSolicitud?.estado === 'PENDIENTE'" role="status">Tu foto está en revisión.</p>
         <p v-if="user.rol !== 'ADMIN' && props.fotoSolicitud?.estado === 'RECHAZADA'" role="alert">La foto fue rechazada: {{ props.fotoSolicitud.motivo_rechazo }}</p>
         <form class="flex flex-wrap items-center gap-3" @submit.prevent="subirFoto">
-          <input type="file" accept="image/jpeg,image/png,image/webp" required @change="elegirFoto" />
+          <input type="file" accept="image/jpeg,image/png,image/webp" required aria-label="Elegir foto de perfil" class="w-full min-w-0 max-w-full text-sm sm:w-auto sm:flex-1" @change="elegirFoto" />
           <Button type="submit" :disabled="fotoForm.processing">{{ user.rol === 'ADMIN' && user.foto_url ? 'Cambiar' : 'Subir' }}</Button>
           <Button v-if="user.rol === 'ADMIN' && user.foto_url" type="button" variant="destructive" @click="quitarFoto">Quitar</Button>
         </form>
