@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\CrearAdminRequest;
 use App\Http\Requests\CrearValidadorRequest;
 use App\Http\Requests\RechazarCuentaRequest;
+use App\Http\Requests\RestablecerClaveRequest;
 use App\Http\Resources\CuentaBandejaResource;
 use App\Http\Resources\UserResource;
 use App\Models\Campus;
@@ -42,53 +43,39 @@ class GestionPanelController extends Controller
 
     public function aprobar(Request $request, int $user, ValidacionCuentaService $service): RedirectResponse
     {
-        return $this->accion(fn () => $service->revisar($request->user(), User::findOrFail($user), 'APROBADA'), 'Cuenta aprobada.');
+        return $this->accion(fn () => $service->revisar($request->user(), User::findOrFail($user), 'APROBADA'), 'La cuenta se aprobó.');
     }
 
     public function rechazar(RechazarCuentaRequest $request, int $user, ValidacionCuentaService $service): RedirectResponse
     {
-        return $this->accion(fn () => $service->revisar($request->user(), User::findOrFail($user), 'RECHAZADA', $request->validated('categoria_motivo'), $request->validated('motivo')), 'Cuenta rechazada.');
+        return $this->accion(fn () => $service->revisar($request->user(), User::findOrFail($user), 'RECHAZADA', $request->validated('categoria_motivo'), $request->validated('motivo')), 'La cuenta se rechazó.');
     }
 
     public function validadores(Request $request, PanelGestionService $service): Response
     {
-        $claveValidador = $request->session()->pull('claveValidador');
-
         return Inertia::render('admin/ValidadoresView', [
             'validadores' => UserResource::collection($service->validadores($request->user())->withQueryString()),
-            'campus' => $request->user()->esAdminPrincipal() ? $this->campus() : [],
-            'claveValidador' => $claveValidador,
         ]);
     }
 
     public function nombrar(CrearValidadorRequest $request, PanelGestionService $service): RedirectResponse
     {
-        return $this->accion(fn () => $service->crearPersonal($request->user(), $request->validated(), 'VALIDADOR'), 'Validador creado.');
+        return $this->accion(fn () => $service->crearPersonal($request->user(), $request->validated(), 'VALIDADOR'), 'El validador se creó correctamente.');
     }
 
     public function quitar(Request $request, int $user, PanelGestionService $service): RedirectResponse
     {
-        return $this->accion(fn () => $service->desactivarValidador($request->user(), User::findOrFail($user)), 'Validador desactivado.');
+        return $this->accion(fn () => $service->desactivarValidador($request->user(), User::findOrFail($user)), 'El validador se desactivó.');
     }
 
     public function activar(Request $request, int $user, PanelGestionService $service): RedirectResponse
     {
-        return $this->accion(fn () => $service->activarValidador($request->user(), User::findOrFail($user)), 'Validador activado.');
+        return $this->accion(fn () => $service->activarValidador($request->user(), User::findOrFail($user)), 'El validador se activó.');
     }
 
-    public function restablecerClave(Request $request, int $user, PanelGestionService $service): RedirectResponse
+    public function restablecerClave(RestablecerClaveRequest $request, int $user, PanelGestionService $service): RedirectResponse
     {
-        try {
-            $validador = User::findOrFail($user);
-            $password = $service->restablecerClaveValidador($request->user(), $validador);
-
-            return back()->with('ok', 'Clave restablecida.')
-                ->with('claveValidador', ['nombre' => $validador->name, 'password' => $password]);
-        } catch (ModelNotFoundException) {
-            return back()->withErrors(['general' => 'No encontramos la cuenta.']);
-        } catch (HttpExceptionInterface $e) {
-            return back()->withErrors(['general' => $e->getMessage() ?: 'No encontramos la cuenta.']);
-        }
+        return $this->accion(fn () => $service->restablecerClaveValidador($request->user(), User::findOrFail($user), $request->validated('password')), 'La contraseña se cambió correctamente.');
     }
 
     public function administradores(Request $request, PanelGestionService $service): Response
@@ -101,17 +88,17 @@ class GestionPanelController extends Controller
 
     public function crear(CrearAdminRequest $request, PanelGestionService $service): RedirectResponse
     {
-        return $this->accion(fn () => $service->crearPersonal($request->user(), $request->validated(), 'ADMIN'), 'Cuenta creada.');
+        return $this->accion(fn () => $service->crearPersonal($request->user(), $request->validated(), 'ADMIN'), 'El administrador se creó correctamente.');
     }
 
     public function desactivarAdmin(Request $request, int $user, PanelGestionService $service): RedirectResponse
     {
-        return $this->accion(fn () => $service->desactivarAdmin($request->user(), User::findOrFail($user)), 'Administrador desactivado.');
+        return $this->accion(fn () => $service->desactivarAdmin($request->user(), User::findOrFail($user)), 'El administrador se desactivó.');
     }
 
     public function activarAdmin(Request $request, int $user, PanelGestionService $service): RedirectResponse
     {
-        return $this->accion(fn () => $service->activarAdmin($request->user(), User::findOrFail($user)), 'Administrador activado.');
+        return $this->accion(fn () => $service->activarAdmin($request->user(), User::findOrFail($user)), 'El administrador se activó.');
     }
 
     private function campus(): iterable

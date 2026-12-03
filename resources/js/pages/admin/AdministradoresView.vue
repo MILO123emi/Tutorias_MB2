@@ -4,6 +4,7 @@ import { router, useForm, usePage } from "@inertiajs/vue3";
 import BandaMarca from "@/components/magnus/BandaMarca.vue";
 import BotonMarca from "@/components/magnus/BotonMarca.vue";
 import CampoMarca from "@/components/magnus/CampoMarca.vue";
+import CampoClave from "@/components/magnus/CampoClave.vue";
 import SelectMarca from "@/components/magnus/SelectMarca.vue";
 import DialogoMarca from "@/components/magnus/DialogoMarca.vue";
 import EstadoVacio from "@/components/magnus/EstadoVacio.vue";
@@ -13,17 +14,23 @@ import PaginacionPanel from "@/components/PaginacionPanel.vue";
 
 defineProps({ administradores: Object, campus: Array });
 const page = usePage();
-const roles = [{ value: "ADMIN", title: "Administrador" }];
+// Solo el admin principal ve esta pantalla, así que puede nombrar a otro principal.
+const tipos = [
+    { value: "CAMPUS", title: "Administrador de campus" },
+    { value: "PRINCIPAL", title: "Administrador principal" },
+];
 const form = useForm({
     name: "",
     email: "",
     password: "",
     password_confirmation: "",
     rol: "ADMIN",
+    tipo: "CAMPUS",
     campus_id: null,
 });
 function crear() {
-    form.post("/admin/administradores", {
+    form.transform(({ tipo, ...datos }) => ({ ...datos, es_admin_principal: tipo === "PRINCIPAL" }))
+        .post("/admin/administradores", {
         preserveScroll: true,
         onSuccess: () => form.reset(),
         onError: () => form.reset("password", "password_confirmation"),
@@ -47,13 +54,13 @@ function cambiarEstado(persona, activar) {
 
 <template>
     <div>
-        <BandaMarca title="Administradores" subtitle="Creá cuentas de administración." />
+        <BandaMarca title="Administradores" subtitle="Cree cuentas de administración." />
         <section class="contenedor pagina space-y-6 pt-6">
             <p v-if="page.props.errors?.general" role="alert" class="campo-error">
                 {{ page.props.errors.general }}
             </p>
             <form class="tarjeta space-y-4 p-5" @submit.prevent="crear">
-                <h2 class="titulo-seccion">Crear cuenta</h2>
+                <h2 class="titulo-seccion">Crear administrador</h2>
                 <div class="grid gap-4 sm:grid-cols-2">
                     <CampoMarca
                         v-model="form.name"
@@ -70,28 +77,27 @@ function cambiarEstado(persona, activar) {
                         maxlength="255"
                         :error-messages="form.errors.email"
                     />
-                    <CampoMarca
+                    <CampoClave
                         v-model="form.password"
                         label="Contraseña"
-                        type="password"
                         autocomplete="new-password"
                         required
                         minlength="8"
+                        hint="Mínimo 8 caracteres."
                         :error-messages="form.errors.password"
                     />
-                    <CampoMarca
+                    <CampoClave
                         v-model="form.password_confirmation"
-                        label="Confirmá la contraseña"
-                        type="password"
+                        label="Confirme la contraseña"
                         autocomplete="new-password"
                         required
                         minlength="8"
                     />
                     <SelectMarca
-                        v-model="form.rol"
-                        label="Rol"
-                        :items="roles"
-                        :error-messages="form.errors.rol"
+                        v-model="form.tipo"
+                        label="Tipo de administrador"
+                        :items="tipos"
+                        :error-messages="form.errors.es_admin_principal || form.errors.rol"
                     />
                     <SelectMarca
                         v-if="page.props.rol?.es_admin_principal"
@@ -103,7 +109,13 @@ function cambiarEstado(persona, activar) {
                         :error-messages="form.errors.campus_id"
                     />
                 </div>
-                <BotonMarca type="submit" :disabled="form.processing">Crear</BotonMarca>
+                <p v-if="form.tipo === 'PRINCIPAL'" class="info-suave text-sm">
+                    Un administrador principal ve todo el programa y puede crear y desactivar
+                    administradores.
+                </p>
+                <BotonMarca type="submit" :disabled="form.processing">
+                    {{ form.processing ? "Creando…" : "Crear administrador" }}
+                </BotonMarca>
             </form>
             <CargaLista>
                 <ListaAnimada
@@ -121,7 +133,10 @@ function cambiarEstado(persona, activar) {
                         <h2 class="titulo-seccion">{{ persona.name }}</h2>
                         <p>{{ persona.email }}</p>
                         <p>{{ persona.campus?.nombre || "Todos los campus" }}</p>
-                        <span class="chip mt-2">{{ persona.activo ? "Activo" : "Inactivo" }}</span>
+                        <div class="mt-2 flex flex-wrap gap-2">
+                            <span v-if="persona.es_admin_principal" class="chip on">Principal</span>
+                            <span class="chip">{{ persona.activo ? "Activo" : "Inactivo" }}</span>
+                        </div>
                         <div
                             v-if="page.props.rol?.es_admin_principal && !persona.es_admin_principal"
                             class="mt-4 flex gap-2"
@@ -146,7 +161,7 @@ function cambiarEstado(persona, activar) {
         <DialogoMarca
             v-model="confirmacionAbierta"
             titulo="Desactivar administrador"
-            :descripcion="`${aDesactivar?.name} ya no va a poder entrar. Podés activarlo de nuevo cuando quieras.`"
+            :descripcion="`${aDesactivar?.name} no podrá iniciar sesión. Puede activarlo de nuevo cuando lo necesite.`"
         >
             <div class="acciones-dialogo">
                 <BotonMarca variante="contorno" @click="confirmacionAbierta = false">Cancelar</BotonMarca>

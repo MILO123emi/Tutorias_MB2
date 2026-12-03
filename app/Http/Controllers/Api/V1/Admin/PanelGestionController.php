@@ -8,13 +8,14 @@ use App\Http\Requests\CrearValidadorRequest;
 use App\Http\Requests\FiltrarEdicionesPerfilRequest;
 use App\Http\Requests\FiltrarEvaluacionesRequest;
 use App\Http\Requests\RechazarEdicionPerfilRequest;
+use App\Http\Requests\RestablecerClaveRequest;
 use App\Http\Resources\CampusResource;
 use App\Http\Resources\EvaluacionAdminResource;
 use App\Http\Resources\SolicitudEdicionPerfilResource;
 use App\Http\Resources\UserResource;
 use App\Models\Campus;
-use App\Models\User;
 use App\Models\SolicitudEdicionPerfil;
+use App\Models\User;
 use App\Services\ConsultaAdminService;
 use App\Services\EdicionPerfilService;
 use App\Services\PanelGestionService;
@@ -48,12 +49,11 @@ class PanelGestionController extends Controller
         return response()->json(['message' => 'Validador activado.']);
     }
 
-    public function restablecerClave(Request $r, User $user, PanelGestionService $s): JsonResponse
+    public function restablecerClave(RestablecerClaveRequest $r, User $user, PanelGestionService $s): JsonResponse
     {
-        $password = $s->restablecerClaveValidador($r->user(), $user);
+        $s->restablecerClaveValidador($r->user(), $user, $r->validated('password'));
 
-        return response()->json(['password' => $password, 'message' => 'Clave restablecida.'])
-            ->header('Cache-Control', 'no-store');
+        return response()->json(['message' => 'La contraseña se cambió correctamente.']);
     }
 
     public function evaluaciones(FiltrarEvaluacionesRequest $r, ConsultaAdminService $s)
@@ -98,12 +98,14 @@ class PanelGestionController extends Controller
     public function desactivarAdmin(Request $r, User $user, PanelGestionService $s): JsonResponse
     {
         $s->desactivarAdmin($r->user(), $user);
+
         return response()->json(['message' => 'Administrador desactivado.']);
     }
 
     public function activarAdmin(Request $r, User $user, PanelGestionService $s): JsonResponse
     {
         $s->activarAdmin($r->user(), $user);
+
         return response()->json(['message' => 'Administrador activado.']);
     }
 
@@ -126,4 +128,3 @@ class PanelGestionController extends Controller
         return new CampusResource($s->guardarCampus($d, $campus));
     }
 }
-

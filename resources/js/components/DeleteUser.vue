@@ -27,7 +27,7 @@ const passwordInput = useTemplateRef("passwordInput");
       <Heading
         variant="small"
         title="Eliminar cuenta"
-        description="Eliminá tu cuenta y sus datos."
+        description="Su cuenta quedará inactiva. Sus datos se conservan."
       />
       <div
         class="space-y-4 rounded-lg border border-red-100 bg-red-50 p-4 dark:border-red-200/10 dark:bg-red-700/10"
@@ -52,10 +52,10 @@ const passwordInput = useTemplateRef("passwordInput");
               v-slot="{ errors, processing, reset, clearErrors }"
             >
               <DialogHeader class="space-y-3">
-                <DialogTitle>¿Querés eliminar tu cuenta?</DialogTitle>
+                <DialogTitle>¿Desea eliminar su cuenta?</DialogTitle>
                 <DialogDescription>
-                  Al eliminar tu cuenta, también se borran todos sus datos de forma permanente.
-                  Ingresá tu contraseña para confirmar.
+                  Su cuenta quedará inactiva y no podrá iniciar sesión. Sus datos no se borran:
+                  el administrador principal puede activarla de nuevo. Ingrese su contraseña para confirmar.
                 </DialogDescription>
               </DialogHeader>
 
