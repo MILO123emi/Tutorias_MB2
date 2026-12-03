@@ -13,8 +13,13 @@ use Inertia\Response;
 
 class CuentaController extends Controller
 {
-    public function revision(Request $r): Response
+    public function revision(Request $r): Response|RedirectResponse
     {
+        // Una cuenta ya aprobada no tiene nada que revisar.
+        if ($r->user()->cuentaAprobada()) {
+            return redirect('/dashboard');
+        }
+
         $u = $r->user()->load('campus');
         $v = $u->validaciones()->where('resultado', 'RECHAZADA')->latest('created_at')->first();
 

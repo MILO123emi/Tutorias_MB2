@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Http\Requests\SolicitarEdicionPerfilRequest;
 use App\Http\Requests\SubirFotoRequest;
 use App\Models\Campus;
 use App\Models\Carrera;
@@ -66,12 +67,21 @@ class ProfileController extends Controller
         return to_route('profile.edit');
     }
 
+    // Nombre, número de cuenta, carrera y campus solo cambian con aprobación del admin.
+    public function solicitarEdicion(SolicitarEdicionPerfilRequest $request, EdicionPerfilService $ediciones): RedirectResponse
+    {
+        $ediciones->solicitar($request->user(), $request->validated());
+
+        return to_route('profile.edit')->with('ok', 'Solicitud enviada. Te avisamos cuando la revisen.');
+    }
+
     /**
      * Delete the user's profile.
      */
     public function destroy(ProfileDeleteRequest $request): RedirectResponse
     {
         $user = $request->user();
+        abort_if($user->esAdminPrincipal(), 403, 'No podés eliminar la cuenta del administrador principal.');
 
         Auth::logout();
 
