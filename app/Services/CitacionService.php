@@ -49,4 +49,19 @@ class CitacionService
             return $citacion;
         });
     }
+
+    public function marcarEnterada(User $usuario, int $id): Citacion
+    {
+        $citacion = Citacion::where('user_id', $usuario->id)->findOrFail($id);
+
+        if ($citacion->enterado_at === null) {
+            // 'enterado_at' no es fillable a propósito: se asigna directo.
+            $citacion->enterado_at = now();
+            $citacion->save();
+            $this->bitacora->registrar($usuario, 'CITACION_ENTERADA', 'citaciones', $citacion->id,
+                "El usuario marcó la citación #{$citacion->id} como enterada.");
+        }
+
+        return $citacion;
+    }
 }

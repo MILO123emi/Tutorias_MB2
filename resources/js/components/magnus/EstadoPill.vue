@@ -12,7 +12,7 @@ const MAPA_TUTOR = {
   CONFIRMADA: ["Confirmada", "pill-azul"],
   COMPLETADA: ["Completada", "pill-verde"],
   SIN_CONFIRMAR: ["Sin confirmar", "pill-amarillo"],
-  NO_ASISTIO_TUTOR: ["No asististe", "pill-rojo"],
+  NO_ASISTIO_TUTOR: ["Usted no asistió", "pill-rojo"],
   NO_ASISTIO_ESTUDIANTE: ["No asistió el estudiante", "pill-rojo"],
   CANCELADA_TUTOR: ["Cancelada por usted", "pill-rojo"],
   CANCELADA_ESTUDIANTE: ["Cancelada por el estudiante", "pill-rojo"],
@@ -23,7 +23,7 @@ const MAPA_ESTUDIANTE = {
   COMPLETADA: ["Completada", "pill-verde"],
   SIN_CONFIRMAR: ["Sin confirmar", "pill-amarillo"],
   NO_ASISTIO_TUTOR: ["El tutor no asistió", "pill-rojo"],
-  NO_ASISTIO_ESTUDIANTE: ["No asististe", "pill-rojo"],
+  NO_ASISTIO_ESTUDIANTE: ["Usted no asistió", "pill-rojo"],
   CANCELADA_TUTOR: ["Cancelada por el tutor", "pill-rojo"],
   CANCELADA_ESTUDIANTE: ["Cancelada por usted", "pill-rojo"],
 };

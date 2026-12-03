@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Bitacora;
 use App\Models\PerfilTutor;
 use App\Models\SolicitudFoto;
+use App\Models\Sugerencia;
 use App\Models\Tutoria;
 use App\Models\TutoriaNoRealizada;
 use App\Models\User;
@@ -56,6 +57,7 @@ class AdminResumenService
                 'postulaciones_pendientes' => $postulaciones,
                 'fotos_pendientes' => $fotos,
                 'cuentas_pendientes' => $cuentas,
+                'sugerencias_sin_responder' => Sugerencia::where('estado', '!=', 'CERRADA')->when($campus, fn ($q) => $q->where('campus_id', $campus))->count(),
                 // La pestaña Aprobaciones de la app junta cuentas, fotos y postulaciones.
                 'aprobaciones_pendientes' => $cuentas + $postulaciones + $fotos,
             ],

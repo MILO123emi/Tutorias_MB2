@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Citacion;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -49,6 +50,10 @@ class HandleInertiaRequests extends Middleware
                 'es_validador' => $request->user()?->esValidador() ?? false,
                 'es_tutor' => $request->user()?->esTutorAprobado() ?? false,
             ],
+            // Lo que el estudiante o tutor no ha visto: avisos sin leer y citaciones sin "Enterado".
+            'avisosPendientes' => fn () => ($usuario = $request->user()) && $usuario->rol === 'ESTUDIANTE'
+                ? $usuario->unreadNotifications()->count() + Citacion::where('user_id', $usuario->id)->whereNull('enterado_at')->count()
+                : 0,
             'flash' => ['ok' => fn () => $request->session()->get('ok')],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

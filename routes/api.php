@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\Admin\NoRealizadaAdminController;
 use App\Http\Controllers\Api\V1\Admin\PanelGestionController;
 use App\Http\Controllers\Api\V1\Admin\PostulacionAdminController;
 use App\Http\Controllers\Api\V1\Admin\ResumenController;
+use App\Http\Controllers\Api\V1\Admin\SugerenciaAdminController;
 use App\Http\Controllers\Api\V1\AgendaController;
 use App\Http\Controllers\Api\V1\BloqueController;
 use App\Http\Controllers\Api\V1\CampusController;
@@ -24,6 +25,7 @@ use App\Http\Controllers\Api\V1\PostulacionController;
 use App\Http\Controllers\Api\V1\RecuperacionController;
 use App\Http\Controllers\Api\V1\RegistroController;
 use App\Http\Controllers\Api\V1\SesionController;
+use App\Http\Controllers\Api\V1\SugerenciaController;
 use App\Http\Controllers\Api\V1\TutorController;
 use App\Http\Controllers\Api\V1\TutoriaController;
 use Illuminate\Support\Facades\Route;
@@ -95,6 +97,11 @@ Route::prefix('v1')->group(function () {
             Route::get('citaciones', [CitacionController::class, 'index']);
             Route::post('citaciones/{id}/enterado', [CitacionController::class, 'enterado']);
 
+            // Buzón de sugerencias y quejas
+            Route::get('sugerencias', [SugerenciaController::class, 'index']);
+            Route::post('sugerencias', [SugerenciaController::class, 'store'])->middleware('throttle:10,1');
+            Route::get('sugerencias/{id}', [SugerenciaController::class, 'show'])->whereNumber('id');
+
             // Dispositivos para push (FCM)
             Route::post('dispositivos', [DispositivoController::class, 'store']);
             Route::delete('dispositivos', [DispositivoController::class, 'destroy']);
@@ -153,6 +160,9 @@ Route::prefix('v1')->group(function () {
 
             // Seguimiento
             Route::post('citaciones', [CitacionAdminController::class, 'store']);
+            Route::get('sugerencias', [SugerenciaAdminController::class, 'index']);
+            Route::post('sugerencias/{sugerencia}/tomar', [SugerenciaAdminController::class, 'tomar'])->whereNumber('sugerencia');
+            Route::post('sugerencias/{sugerencia}/responder', [SugerenciaAdminController::class, 'responder'])->whereNumber('sugerencia');
             Route::get('validadores', [PanelGestionController::class, 'validadores']);
             Route::post('validadores', [PanelGestionController::class, 'nombrar']);
             Route::delete('validadores/{user}', [PanelGestionController::class, 'quitar'])->whereNumber('user');
