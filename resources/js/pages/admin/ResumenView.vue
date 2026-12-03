@@ -1,7 +1,7 @@
 <script setup>
 import BandaMarca from "@/components/magnus/BandaMarca.vue";
 import GraficaPanel from "@/components/magnus/GraficaPanel.vue";
-import { usePage } from "@inertiajs/vue3";
+import { Link, usePage } from "@inertiajs/vue3";
 import { computed } from "vue";
 
 const props = defineProps({ fecha: String, contadores: Object, tutorias: Object, graficas: Object, campus: Array, campusId: Number });
@@ -38,13 +38,13 @@ import EstadoVacio from "@/components/magnus/EstadoVacio.vue";
           :key="key"
           data-enter
           :class="{ 'kpi-pendiente': Number(contadores?.[key] ?? 0) > 0 }"
-          ><a :href="url" class="flex h-full flex-col p-5" @click.prevent="router.visit(url)"
+          ><Link :href="url" class="flex h-full flex-col p-5"
             ><component :is="iconos[index]" class="kpi-icono mb-4" :size="24" aria-hidden="true" />
             <p class="min-h-10 text-xs font-bold text-muted-foreground">{{ label }}</p>
             <ContadorAnimado :valor="Number(contadores?.[key] ?? 0)" /><span
               class="mt-4 text-xs font-bold text-primary"
               >Revisar pendientes →</span
-            ></a
+            ></Link
           ></SpotlightCard
         ><SpotlightCard
           data-enter

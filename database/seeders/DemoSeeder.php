@@ -112,7 +112,7 @@ class DemoSeeder extends Seeder
                 $rechazada = $cuenta('rechazada', 'Sofía Alejandra Zúñiga', 13, ['estado_cuenta' => 'RECHAZADA']);
                 ValidacionCuenta::updateOrCreate(
                     ['user_id' => $rechazada->id, 'resultado' => 'RECHAZADA'],
-                    ['categoria_motivo' => 'FOTO', 'motivo' => 'Subí una foto donde se vea tu rostro.', 'revisado_por' => $validador->id],
+                    ['categoria_motivo' => 'FOTO', 'motivo' => 'Suba una foto donde se vea su rostro.', 'revisado_por' => $validador->id],
                 );
                 $this->evento($validador, 'CUENTA_RECHAZADA', 'users', $rechazada->id);
 
@@ -209,7 +209,7 @@ class DemoSeeder extends Seeder
                 $this->evento($estudiante, $inasistencia ? 'INASISTENCIA_REPORTADA' : 'TUTORIA_CANCELADA', 'tutorias', $tutoria->id, $inasistencia);
                 if ($inasistencia) {
                     $citacion = Citacion::updateOrCreate(['tutoria_id' => $tutoria->id, 'admin_id' => $admin->id], [
-                        'user_id' => $tutor->id, 'mensaje' => 'Pasá por Bienestar Estudiantil para conversar sobre la tutoría.',
+                        'user_id' => $tutor->id, 'mensaje' => 'Pase por Bienestar Estudiantil para conversar sobre la tutoría.',
                         'fecha_cita' => now()->addDays(3)->setTime(10, 0),
                     ]);
                     $this->evento($admin, 'CITACION_CREADA', 'citaciones', $citacion->id);

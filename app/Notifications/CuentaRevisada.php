@@ -21,7 +21,7 @@ class CuentaRevisada extends Notification
             'tipo' => $aprobada ? 'cuenta_aprobada' : 'cuenta_rechazada',
             'estado' => $this->estado,
             'titulo' => $aprobada ? 'Cuenta aprobada' : 'Cuenta rechazada',
-            'mensaje' => $aprobada ? 'Tu cuenta fue aprobada. Ya podés ingresar.' : 'Tu cuenta fue rechazada. Revisá el motivo y corregí tus datos.',
+            'mensaje' => $aprobada ? 'Su cuenta fue aprobada. Ya puede ingresar.' : 'Su cuenta fue rechazada. Revise el motivo y corrija sus datos.',
             'categoria_motivo' => $this->categoria,
             'motivo' => $this->motivo,
         ];

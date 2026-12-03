@@ -22,7 +22,7 @@ test('cada ruta pública conserva su límite sin bloquear las demás', function 
 
     $this->json($metodo, $url, $datos)
         ->assertTooManyRequests()
-        ->assertExactJson(['message' => 'Demasiados intentos. Espera un momento.'])
+        ->assertExactJson(['message' => 'Demasiados intentos. Espere un momento.'])
         ->assertHeader('Retry-After');
 
     foreach ([

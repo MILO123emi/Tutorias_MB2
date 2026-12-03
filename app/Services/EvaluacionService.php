@@ -19,7 +19,7 @@ class EvaluacionService
         return DB::transaction(function () use ($estudiante, $tutoria, $puntuacion, $comentario): Evaluacion {
             $tutoria = Tutoria::whereKey($tutoria->id)->lockForUpdate()->firstOrFail();
             Gate::forUser($estudiante)->authorize('calificar', $tutoria);
-            abort_unless($tutoria->estado === 'COMPLETADA', 409, 'Solo puedes calificar una tutoría que se realizó.');
+            abort_unless($tutoria->estado === 'COMPLETADA', 409, 'Solo puede calificar una tutoría que se realizó.');
             abort_if(Evaluacion::where('tutoria_id', $tutoria->id)->exists(), 409, 'Ya calificaste esta tutoría.');
 
             $evaluacion = new Evaluacion([

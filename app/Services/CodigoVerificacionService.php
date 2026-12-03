@@ -95,7 +95,7 @@ class CodigoVerificacionService
                     return ['error' => 'Superaste el máximo de intentos. Pide un código nuevo.'];
                 }
 
-                return ['error' => "Código incorrecto. Te quedan {$restantes} "
+                return ['error' => "Código incorrecto. Le quedan {$restantes} "
                     .($restantes === 1 ? 'intento.' : 'intentos.')];
             }
 

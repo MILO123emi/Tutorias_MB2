@@ -24,6 +24,6 @@ class CuentaRechazadaMail extends Mailable
             default => $this->categoria,
         };
 
-        return $this->subject('Revisá los datos de tu cuenta')->html('<p>Tu cuenta necesita correcciones.</p><p>'.e($etiqueta).': '.e($this->motivo).'</p>');
+        return $this->subject('Revise los datos de su cuenta')->html('<p>Su cuenta necesita correcciones.</p><p>'.e($etiqueta).': '.e($this->motivo).'</p>');
     }
 }

@@ -16,7 +16,7 @@ class CuentaService
 
     public function reenviarRevision(User $user, array $datos): User
     {
-        abort_unless($user->estado_cuenta === 'RECHAZADA', 409, 'Tu cuenta no está rechazada.');
+        abort_unless($user->estado_cuenta === 'RECHAZADA', 409, 'Su cuenta no está rechazada.');
 
         return DB::transaction(function () use ($user, $datos) {
             if (isset($datos['foto']) && $datos['foto'] instanceof UploadedFile) {
@@ -111,7 +111,7 @@ class CuentaService
         }
 
         if (! $user->activo) {
-            abort(403, 'Tu cuenta está suspendida. Comunícate con Bienestar.');
+            abort(403, 'Su cuenta está suspendida. Comuníquese con Bienestar.');
         }
 
         return [

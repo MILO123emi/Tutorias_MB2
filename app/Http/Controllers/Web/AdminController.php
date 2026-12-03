@@ -6,23 +6,24 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\AprobarPostulacionRequest;
 use App\Http\Requests\CrearCitacionRequest;
 use App\Http\Requests\FiltrarBitacoraRequest;
-use App\Http\Requests\FiltrarEvaluacionesRequest;
 use App\Http\Requests\FiltrarEdicionesPerfilRequest;
+use App\Http\Requests\FiltrarEvaluacionesRequest;
 use App\Http\Requests\FiltrarNoRealizadasRequest;
 use App\Http\Requests\RechazarEdicionPerfilRequest;
 use App\Http\Requests\RechazarFotoRequest;
 use App\Http\Requests\RechazarPostulacionRequest;
 use App\Http\Resources\BitacoraResource;
 use App\Http\Resources\EvaluacionAdminResource;
-use App\Http\Resources\SolicitudEdicionPerfilResource;
 use App\Http\Resources\PerfilTutorResource;
+use App\Http\Resources\SolicitudEdicionPerfilResource;
 use App\Http\Resources\SolicitudFotoResource;
 use App\Http\Resources\TutoriaNoRealizadaResource;
 use App\Http\Resources\TutoriaResource;
 use App\Models\Campus;
+use App\Models\Carrera;
 use App\Models\PerfilTutor;
-use App\Models\SolicitudFoto;
 use App\Models\SolicitudEdicionPerfil;
+use App\Models\SolicitudFoto;
 use App\Models\TutoriaNoRealizada;
 use App\Services\AdminResumenService;
 use App\Services\CitacionService;
@@ -140,7 +141,7 @@ class AdminController extends Controller
     {
         $citaciones->crear($request->user(), $request->validated());
 
-        return back()->with('ok', 'Citación enviada.');
+        return back()->with('ok', 'La citación se envió correctamente.');
     }
 
     public function bitacora(FiltrarBitacoraRequest $request, ConsultaAdminService $consultas): InertiaResponse
@@ -162,7 +163,6 @@ class AdminController extends Controller
             'resumenTutores' => $datos['resumenTutores'],
             'tutores' => $datos['tutores'],
             'filtros' => $request->validated(),
-            'campus' => $request->user()->esAdminPrincipal() ? Campus::orderBy('nombre')->get(['id', 'nombre']) : [],
         ]);
     }
 
@@ -173,7 +173,7 @@ class AdminController extends Controller
             'estado' => $request->validated('estado') ?? 'PENDIENTE',
             'campusId' => $request->validated('campus_id'),
             'campus' => $request->user()->esAdminPrincipal() ? Campus::orderBy('nombre')->get(['id', 'nombre']) : [],
-            'carreras' => \App\Models\Carrera::orderBy('nombre')->get(['id', 'nombre']),
+            'carreras' => Carrera::orderBy('nombre')->get(['id', 'nombre']),
         ]);
     }
 

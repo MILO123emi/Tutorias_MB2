@@ -15,6 +15,6 @@ class CuentaAprobadaMail extends Mailable
 
     public function build(): self
     {
-        return $this->subject('Tu cuenta fue aprobada')->html('<p>Hola '.e($this->usuario->name).', tu cuenta de Magnus Academy fue aprobada.</p>');
+        return $this->subject('Su cuenta fue aprobada')->html('<p>Hola '.e($this->usuario->name).', su cuenta de Magnus Academy fue aprobada.</p>');
     }
 }

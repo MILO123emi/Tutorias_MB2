@@ -44,7 +44,8 @@ class ConsultaAdminService
      * @return array{evaluaciones: LengthAwarePaginator, resumenTutores: array<int, array<string, mixed>>, tutores: array<int, array{id: int, nombre: string}>} */
     public function evaluaciones(User $actor, array $filtros): array
     {
-        $campusId = $actor->esAdminPrincipal() ? ($filtros['campus_id'] ?? null) : $actor->campus_id;
+        // Cada admin, también el principal, ve las evaluaciones de su campus.
+        $campusId = $actor->campus_id;
         $base = Evaluacion::query()
             ->whereHas('tutoria', fn (Builder $q) => $q
                 ->when($campusId, fn (Builder $t) => $t->whereHas('estudiante', fn (Builder $u) => $u->where('campus_id', $campusId))))

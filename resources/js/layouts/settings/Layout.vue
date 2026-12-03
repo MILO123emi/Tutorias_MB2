@@ -30,7 +30,7 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
   <div>
     <BandaMarca
       title="Configuración"
-      subtitle="Tu perfil, tu seguridad y tu forma de ver Magnus."
+      subtitle="Su perfil, su seguridad y su forma de ver Magnus."
     />
     <div class="contenedor contenido-flotante pb-12">
       <div class="tarjeta p-5 md:p-8">

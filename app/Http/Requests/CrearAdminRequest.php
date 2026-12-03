@@ -15,6 +15,15 @@ class CrearAdminRequest extends FormRequest
             'password' => ['required', 'confirmed', Password::min(8)],
             'rol' => 'required|in:ADMIN',
             'campus_id' => [$this->user()->esAdminPrincipal() ? 'required' : 'nullable', 'exists:campus,id'],
+            // Solo un admin principal puede nombrar a otro principal.
+            'es_admin_principal' => [$this->user()->esAdminPrincipal() ? 'sometimes' : 'prohibited', 'boolean'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'email.unique' => 'Ese correo ya tiene una cuenta. Use un correo nuevo.',
         ];
     }
 }

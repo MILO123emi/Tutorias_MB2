@@ -135,11 +135,11 @@ test('los errores del API responden en español y sin detalles internos', functi
 
     $this->getJson('/api/v1/tutorias/999999')->assertNotFound()->assertExactJson(['message' => 'No encontramos lo que buscabas.']);
     $tutoria = Tutoria::factory()->create();
-    $this->getJson("/api/v1/tutorias/{$tutoria->id}")->assertForbidden()->assertExactJson(['message' => 'No tienes permiso para realizar esta acción.']);
+    $this->getJson("/api/v1/tutorias/{$tutoria->id}")->assertForbidden()->assertExactJson(['message' => 'No tiene permiso para realizar esta acción.']);
 });
 
 test('el API exige sesión con un mensaje en español', function () {
-    $this->getJson('/api/v1/mis-tutorias')->assertUnauthorized()->assertExactJson(['message' => 'Tu sesión venció. Inicia sesión de nuevo.']);
+    $this->getJson('/api/v1/mis-tutorias')->assertUnauthorized()->assertExactJson(['message' => 'Su sesión venció. Inicie sesión de nuevo.']);
 });
 
 test('los errores de validación llegan en español', function () {
@@ -161,5 +161,5 @@ test('el API responde 429 en español cuando se pasa el límite de intentos', fu
     }
 
     $respuesta->assertStatus(429)
-        ->assertExactJson(['message' => 'Demasiados intentos. Espera un momento.']);
+        ->assertExactJson(['message' => 'Demasiados intentos. Espere un momento.']);
 });

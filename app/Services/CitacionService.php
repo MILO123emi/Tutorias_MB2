@@ -4,14 +4,16 @@ namespace App\Services;
 
 use App\Models\Bitacora;
 use App\Models\Citacion;
+use App\Models\TutoriaNoRealizada;
 use App\Models\User;
 use App\Notifications\CitacionRecibida;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class CitacionService
 {
-    public function __construct(private BitacoraService $bitacora) {}
+    public function __construct(private BitacoraService $bitacora, private ConsultaAdminService $consultas) {}
 
     /** @param array<string, mixed> $datos */
     public function crear(User $admin, array $datos): Citacion
@@ -19,6 +21,10 @@ class CitacionService
         return DB::transaction(function () use ($admin, $datos): Citacion {
             $citado = User::findOrFail($datos['user_id']);
             abort_unless($admin->esAdminPrincipal() || $citado->campus_id === $admin->campus_id, 404);
+            // Las citaciones llaman a Bienestar a estudiantes y tutores, no al personal.
+            if ($citado->rol !== 'ESTUDIANTE') {
+                throw ValidationException::withMessages(['user_id' => 'Solo se puede citar a estudiantes y tutores.']);
+            }
             $citacion = Citacion::create([...$datos, 'admin_id' => $admin->id]);
 
             // Si la citación sale de un evento (!) de la bitácora, ese evento ya quedó atendido.
@@ -27,6 +33,12 @@ class CitacionService
                     'revisado_at' => CarbonImmutable::now(config('app.timezone')),
                     'revisado_por' => $admin->id,
                 ]);
+            }
+
+            // Citar por una tutoría no realizada deja ese caso revisado.
+            if ($citacion->tutoria_id !== null) {
+                TutoriaNoRealizada::where('tutoria_id', $citacion->tutoria_id)->sinRevisar()->get()
+                    ->each(fn (TutoriaNoRealizada $caso) => $this->consultas->marcarRevisada($admin, $caso));
             }
 
             $citacion->load('citado');

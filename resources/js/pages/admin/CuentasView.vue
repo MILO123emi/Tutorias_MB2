@@ -82,7 +82,7 @@ function rechazar() {
 
 <template>
     <div>
-        <BandaMarca title="Cuentas" subtitle="Revisá las solicitudes de registro." />
+        <BandaMarca title="Cuentas" subtitle="Revise las solicitudes de registro." />
         <section class="contenedor pagina pt-6">
             <nav
                 v-if="page.props.rol?.es_admin"
@@ -176,7 +176,7 @@ function rechazar() {
                     mascota="pulgar"
                     :texto="
                         estado === 'PENDIENTE'
-                            ? 'No hay cuentas pendientes de tu campus.'
+                            ? 'No hay cuentas pendientes de su campus.'
                             : 'No hay cuentas en este estado.'
                     "
                 />
@@ -205,7 +205,7 @@ function rechazar() {
                     maxlength="500"
                     required
                     :error-messages="form.errors.motivo"
-                    hint="Escribí entre 10 y 500 caracteres."
+                    hint="Escriba entre 10 y 500 caracteres."
                 />
                 <div class="acciones-dialogo">
                     <BotonMarca type="button" variante="contorno" @click="cerrar"

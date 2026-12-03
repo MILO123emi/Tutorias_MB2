@@ -16,10 +16,10 @@ function alternar(id) { emit("update:seleccionadas", props.seleccionadas.include
 </script>
 <template>
   <div>
-    <label class="mb-3 block text-sm font-semibold">Buscar materia<input v-model="busqueda" type="search" placeholder="Escribí el nombre de la materia" class="mt-1 min-h-11 w-full rounded-xl border border-input bg-background px-4 text-base font-normal text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring" /></label>
+    <label class="mb-3 block text-sm font-semibold">Buscar materia<input v-model="busqueda" type="search" placeholder="Escriba el nombre de la materia" class="mt-1 min-h-11 w-full rounded-xl border border-input bg-background px-4 text-base font-normal text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring" /></label>
     <div class="mb-3 flex flex-wrap gap-2"><button v-for="m in elegidas" :key="m.id" type="button" class="chip chip-materia" :aria-label="`Quitar ${m.nombre}`" @click="alternar(m.id)">{{ m.nombre }} ×</button></div>
     <p aria-live="polite" class="mb-3 text-sm text-muted-foreground">{{ seleccionadas.length }} de {{ máximo }}</p>
-    <p v-if="!busqueda" class="mb-3 text-sm text-muted-foreground">Mostrando {{ visibles.length }} de {{ lista.length }}. Usá el buscador para ver las demás.</p>
+    <p v-if="!busqueda" class="mb-3 text-sm text-muted-foreground">Mostrando {{ visibles.length }} de {{ lista.length }}. Use el buscador para ver las demás.</p>
     <p v-if="busqueda && !visibles.length">No hay materias con ese nombre.</p>
     <div role="group" aria-label="Materias disponibles" class="grid gap-3 sm:grid-cols-2">
       <label v-for="m in visibles" :key="m.id" class="tarjeta flex cursor-pointer items-center gap-3 p-4">

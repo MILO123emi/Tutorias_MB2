@@ -123,8 +123,8 @@ class PerfilService
             $solicitud = SolicitudFoto::whereKey($solicitud->id)->lockForUpdate()->firstOrFail();
             abort_unless($solicitud->estado === 'PENDIENTE', 409, 'Esta foto ya fue revisada.');
             $usuario = User::whereKey($solicitud->user_id)->lockForUpdate()->firstOrFail();
-            abort_if($usuario->id === $admin->id, 403, 'No podés revisar tu propia foto.');
-            abort_if($admin->esValidador() && in_array($usuario->rol, ['ADMIN', 'VALIDADOR'], true), 403, 'No podés revisar esta foto.');
+            abort_if($usuario->id === $admin->id, 403, 'No puede revisar su propia foto.');
+            abort_if($admin->esValidador() && in_array($usuario->rol, ['ADMIN', 'VALIDADOR'], true), 403, 'No puede revisar esta foto.');
             abort_unless($admin->esAdminPrincipal() || $usuario->campus_id === $admin->campus_id, 404);
             $usuario->forceFill(['foto_url' => $solicitud->foto_nueva_url])->save();
             $solicitud->forceFill(['estado' => 'APROBADA', 'revisado_por' => $admin->id])->save();
@@ -154,8 +154,8 @@ class PerfilService
             $solicitud = SolicitudFoto::whereKey($solicitud->id)->lockForUpdate()->firstOrFail();
             abort_unless($solicitud->estado === 'PENDIENTE', 409, 'Esta foto ya fue revisada.');
             $usuario = User::whereKey($solicitud->user_id)->lockForUpdate()->firstOrFail();
-            abort_if($usuario->id === $admin->id, 403, 'No podés revisar tu propia foto.');
-            abort_if($admin->esValidador() && in_array($usuario->rol, ['ADMIN', 'VALIDADOR'], true), 403, 'No podés revisar esta foto.');
+            abort_if($usuario->id === $admin->id, 403, 'No puede revisar su propia foto.');
+            abort_if($admin->esValidador() && in_array($usuario->rol, ['ADMIN', 'VALIDADOR'], true), 403, 'No puede revisar esta foto.');
             abort_unless($admin->esAdminPrincipal() || $usuario->campus_id === $admin->campus_id, 404);
             $solicitud->forceFill([
                 'estado' => 'RECHAZADA', 'motivo_rechazo' => $motivo, 'revisado_por' => $admin->id,

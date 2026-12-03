@@ -38,6 +38,6 @@ class NotificacionController extends Controller
     {
         $request->user()->unreadNotifications->markAsRead();
 
-        return response()->json(['message' => 'Todas tus notificaciones quedaron leídas.']);
+        return response()->json(['message' => 'Todas sus notificaciones quedaron leídas.']);
     }
 }

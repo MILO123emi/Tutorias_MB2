@@ -8,8 +8,8 @@ import { send } from "@/routes/verification";
 
 defineOptions({
   layout: {
-    title: "Verificá tu correo",
-    description: "Abrí el enlace que enviamos a tu correo para verificar tu cuenta.",
+    title: "Verifique su correo",
+    description: "Abra el enlace que enviamos a su correo para verificar su cuenta.",
   },
 });
 
@@ -20,13 +20,13 @@ defineProps<{
 
 <template>
   <div class="auth-fields">
-    <Head title="Verificá tu correo" />
+    <Head title="Verifique su correo" />
 
     <div
       v-if="status === 'verification-link-sent'"
       class="mb-4 text-center text-sm font-medium text-green-600"
     >
-      Te enviamos un nuevo enlace de verificación al correo de tu registro.
+      Le enviamos un nuevo enlace de verificación al correo de su registro.
     </div>
 
     <Form v-bind="send.form()" class="space-y-6 text-center" v-slot="{ processing }">

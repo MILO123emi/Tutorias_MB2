@@ -29,7 +29,7 @@ class SubirFotoRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'foto.required' => 'Tenés que elegir una imagen.',
+            'foto.required' => 'Debe elegir una imagen.',
             'foto.image' => 'El archivo debe ser una imagen.',
             'foto.mimes' => 'La imagen debe ser jpg, png o webp.',
             'foto.max' => 'La imagen no puede pesar más de 4 MB.',

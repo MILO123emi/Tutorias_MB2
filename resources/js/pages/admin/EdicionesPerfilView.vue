@@ -63,7 +63,7 @@ function rechazar() {
 </script>
 
 <template>
-  <BandaMarca title="Ediciones de perfil" subtitle="Revisá los cambios que solicitan estudiantes y tutores." />
+  <BandaMarca title="Ediciones de perfil" subtitle="Revise los cambios que solicitan estudiantes y tutores." />
   <section class="contenedor pagina pt-6">
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
       <p class="m-0 font-semibold" aria-live="polite">Pendientes: {{ estado === "PENDIENTE" ? solicitudes.meta?.total || 0 : "—" }}</p>
@@ -106,7 +106,7 @@ function rechazar() {
   </section>
   <DialogoMarca :model-value="!!seleccionada" titulo="Rechazar edición de perfil" :descripcion="seleccionada?.usuario.name" @update:model-value="!$event && cerrar()">
     <form class="space-y-4" @submit.prevent="rechazar">
-      <CampoMarca v-model="form.motivo" textarea label="Motivo" rows="4" minlength="10" maxlength="500" required :error-messages="form.errors.motivo" hint="Escribí entre 10 y 500 caracteres." />
+      <CampoMarca v-model="form.motivo" textarea label="Motivo" rows="4" minlength="10" maxlength="500" required :error-messages="form.errors.motivo" hint="Escriba entre 10 y 500 caracteres." />
       <div class="acciones-dialogo">
         <BotonMarca type="button" variante="contorno" @click="cerrar">Volver</BotonMarca>
         <BotonMarca type="submit" variante="peligro" :disabled="form.processing">Rechazar</BotonMarca>

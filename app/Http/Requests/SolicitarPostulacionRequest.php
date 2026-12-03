@@ -57,7 +57,7 @@ class SolicitarPostulacionRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'materias.*.exists' => 'Solo puedes postularte en materias de tu carrera.',
+            'materias.*.exists' => 'Solo puede postularse en materias de su carrera.',
         ];
     }
 }

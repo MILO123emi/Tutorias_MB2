@@ -2,6 +2,7 @@
 import { ref } from "vue";
 import { router, usePage } from "@inertiajs/vue3";
 import BandaMarca from "@/components/magnus/BandaMarca.vue";
+import PaginacionPanel from "@/components/PaginacionPanel.vue";
 import EmptyState from "../../components/EmptyState.vue";
 import MotivoDialog from "../../components/MotivoDialog.vue";
 import UserAvatar from "../../components/UserAvatar.vue";
@@ -27,7 +28,7 @@ import BotonMarca from "@/components/magnus/BotonMarca.vue";
   <div>
     <BandaMarca
       title="Fotos pendientes"
-      subtitle="Compará la foto actual con la solicitud."
+      subtitle="Compare la foto actual con la solicitud."
       :back="page.props.rol?.es_admin ? '/admin' : '/admin/cuentas'"
     />
     <section class="contenedor pagina pt-6">
@@ -63,22 +64,12 @@ import BotonMarca from "@/components/magnus/BotonMarca.vue";
         </article>
       </section>
       <EmptyState v-else mascota="pulgar" texto="No hay fotos pendientes de revisión." />
-      <nav v-if="fotos?.meta?.links?.length" class="pagination mt-6" aria-label="Páginas">
-        <a
-          v-for="link in fotos?.meta?.links ?? []"
-          :key="link.label"
-          :href="link.url || undefined"
-          class="chip"
-          :aria-current="link.active ? 'page' : undefined"
-          @click.prevent="link.url && router.visit(link.url, { preserveScroll: true })"
-          v-html="link.label"
-        />
-      </nav>
+      <PaginacionPanel :links="fotos?.meta?.links" />
     </section>
     <MotivoDialog
       v-model="dialogo"
       titulo="Rechazar foto"
-      mensaje="Indicá por qué no se puede aprobar esta foto."
+      mensaje="Indique por qué no se puede aprobar esta foto."
       confirmar="Rechazar"
       @confirmar="rechazar"
     />

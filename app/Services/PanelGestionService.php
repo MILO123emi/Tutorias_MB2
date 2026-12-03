@@ -42,15 +42,10 @@ class PanelGestionService
         $this->bitacora->registrar($admin, 'VALIDADOR_ACTIVADO', 'users', $usuario->id);
     }
 
-    public function restablecerClaveValidador(User $admin, User $validador): string
+    /** El admin escribe la clave nueva; se cierran las sesiones abiertas del validador. */
+    public function restablecerClaveValidador(User $admin, User $validador, string $clave): void
     {
         abort_unless($validador->rol === 'VALIDADOR' && $this->enAlcance($admin, $validador), 404);
-
-        $alfabeto = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
-        $clave = '';
-        for ($i = 0; $i < 12; $i++) {
-            $clave .= $alfabeto[random_int(0, strlen($alfabeto) - 1)];
-        }
 
         DB::transaction(function () use ($admin, $validador, $clave): void {
             $validador->forceFill(['password' => Hash::make($clave)])->save();
@@ -58,15 +53,15 @@ class PanelGestionService
 
             $this->bitacora->registrar($admin, 'VALIDADOR_CLAVE_RESTABLECIDA', 'users', $validador->id);
         });
-
-        return $clave;
     }
 
     public function desactivarAdmin(User $principal, User $admin): void
     {
         abort_unless($principal->esAdminPrincipal(), 403);
         abort_unless($admin->rol === 'ADMIN', 404);
-        if ($admin->is($principal) || $admin->esAdminPrincipal()) throw new HttpException(422, 'No podés desactivar al administrador principal.');
+        if ($admin->is($principal) || $admin->esAdminPrincipal()) {
+            throw new HttpException(422, 'No se puede desactivar a un administrador principal.');
+        }
         DB::transaction(function () use ($principal, $admin): void {
             $admin->forceFill(['activo' => false])->save();
             $this->cerrarSesiones($admin);
@@ -78,10 +73,24 @@ class PanelGestionService
     {
         abort_unless($principal->esAdminPrincipal(), 403);
         abort_unless($admin->rol === 'ADMIN', 404);
-        if ($admin->esAdminPrincipal()) throw new HttpException(422, 'No podés modificar al administrador principal.');
+        if ($admin->esAdminPrincipal()) {
+            throw new HttpException(422, 'No se puede modificar a un administrador principal.');
+        }
         DB::transaction(function () use ($principal, $admin): void {
             $admin->forceFill(['activo' => true])->save();
             $this->bitacora->registrar($principal, 'ADMIN_ACTIVADO', 'users', $admin->id);
+        });
+    }
+
+    /** "Eliminar cuenta" del perfil: la cuenta queda inactiva y no se borra ningún dato. */
+    public function desactivarCuentaPropia(User $usuario): void
+    {
+        abort_if($usuario->esAdminPrincipal(), 403, 'No se puede eliminar la cuenta de un administrador principal.');
+        DB::transaction(function () use ($usuario): void {
+            $usuario->forceFill(['activo' => false])->save();
+            $this->cerrarSesiones($usuario);
+            $this->bitacora->registrar($usuario, 'CUENTA_DESACTIVADA', 'users', $usuario->id,
+                "{$usuario->name} desactivó su cuenta desde su perfil.");
         });
     }
 
@@ -103,11 +112,18 @@ class PanelGestionService
         abort_unless($actor->esAdmin() && ($actor->esAdminPrincipal() || $rol === 'VALIDADOR'), 403);
         abort_unless(in_array($rol, ['ADMIN', 'VALIDADOR'], true), 403);
 
-        $campus = $actor->esAdminPrincipal() ? (int) $d['campus_id'] : $actor->campus_id;
+        // Los validadores quedan en el campus de quien los crea; los admins, en el campus elegido.
+        $campus = $rol === 'ADMIN' && $actor->esAdminPrincipal() ? (int) $d['campus_id'] : $actor->campus_id;
+        if ($campus === null) {
+            throw new HttpException(422, 'Su cuenta no tiene un campus asignado.');
+        }
         abort_unless(Campus::whereKey($campus)->exists(), 404);
+        // Solo un admin principal nombra a otro admin principal.
+        $principal = $rol === 'ADMIN' && $actor->esAdminPrincipal() && ! empty($d['es_admin_principal']);
         $u = new User;
-        $u->forceFill(['name' => $d['name'], 'email' => $d['email'], 'password' => $d['password'], 'rol' => $rol, 'campus_id' => $campus, 'activo' => true, 'email_verified_at' => now(), 'estado_cuenta' => 'APROBADA', 'es_admin_principal' => false])->save();
-        $this->bitacora->registrar($actor, $rol === 'ADMIN' ? 'ADMIN_CREADO' : 'VALIDADOR_CREADO', 'users', $u->id);
+        $u->forceFill(['name' => $d['name'], 'email' => $d['email'], 'password' => $d['password'], 'rol' => $rol, 'campus_id' => $campus, 'activo' => true, 'email_verified_at' => now(), 'estado_cuenta' => 'APROBADA', 'es_admin_principal' => $principal])->save();
+        $this->bitacora->registrar($actor, $rol === 'ADMIN' ? 'ADMIN_CREADO' : 'VALIDADOR_CREADO', 'users', $u->id,
+            $principal ? "Se creó a {$u->name} como administrador principal." : null);
 
         return $u;
     }

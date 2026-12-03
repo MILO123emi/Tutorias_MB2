@@ -135,7 +135,7 @@ import { ChevronLeft, Star } from "@lucide/vue";
               <EmptyState texto="Este tutor todavía no tiene horarios para reservar." />
             </div>
             <template v-else>
-              <h2 class="titulo-seccion mt-1">Elegí una fecha</h2>
+              <h2 class="titulo-seccion mt-1">Elija una fecha</h2>
               <div class="fechas mt-2">
                 <button
                   v-for="f in fechas"
@@ -188,7 +188,7 @@ import { ChevronLeft, Star } from "@lucide/vue";
       <div class="contenedor pagina" style="padding-top: 0">
         <div class="tarjeta p-4 perfil-cta">
           <BotonMarca class="boton-marca btn-primario" :disabled="!elegido" @click="solicitar">
-            {{ elegido ? "Solicitar tutoría" : "Elegí un bloque para solicitar" }}
+            {{ elegido ? "Solicitar tutoría" : "Elija un bloque para solicitar" }}
           </BotonMarca>
         </div>
       </div>

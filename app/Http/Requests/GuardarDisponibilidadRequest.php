@@ -38,7 +38,7 @@ class GuardarDisponibilidadRequest extends FormRequest
             foreach ($this->input('bloques') as $indice => $bloque) {
                 $clave = (int) $bloque['dia_semana'].':'.(int) $bloque['hora_inicio'];
                 if (isset($vistos[$clave])) {
-                    $validator->errors()->add("bloques.$indice.hora_inicio", 'No puedes repetir un bloque del mismo día y hora.');
+                    $validator->errors()->add("bloques.$indice.hora_inicio", 'No puede repetir un bloque del mismo día y hora.');
                 }
                 $vistos[$clave] = true;
             }

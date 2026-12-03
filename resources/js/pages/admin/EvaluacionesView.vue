@@ -13,14 +13,12 @@ const props = defineProps({
     evaluaciones: Object,
     resumenTutores: Array,
     filtros: Object,
-    campus: Array,
     tutores: Array,
 });
 const form = reactive({
     tutor_id: props.filtros?.tutor_id ?? "",
     puntuacion: props.filtros?.puntuacion ?? "",
     solo_con_comentario: props.filtros?.solo_con_comentario ?? "",
-    campus_id: props.filtros?.campus_id ?? "",
 });
 const filtrar = () =>
     router.get(
@@ -40,7 +38,7 @@ const fecha = (valor) =>
     <div>
         <BandaMarca
             title="Evaluaciones"
-            subtitle="Leé las calificaciones y comentarios de las tutorías."
+            subtitle="Calificaciones y comentarios de las tutorías de su campus."
         />
         <section class="contenedor pagina space-y-6 pt-6">
             <ListaAnimada
@@ -94,15 +92,6 @@ const fecha = (valor) =>
                     label="Comentarios"
                     clearable
                     :items="[{ title: 'Solo con comentario', value: '1' }]"
-                />
-                <SelectMarca
-                    v-if="campus?.length"
-                    v-model="form.campus_id"
-                    label="Campus"
-                    clearable
-                    :items="campus"
-                    item-title="nombre"
-                    item-value="id"
                 />
                 <BotonMarca type="submit" variante="contorno">Filtrar</BotonMarca>
             </form>
