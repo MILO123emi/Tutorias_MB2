@@ -34,11 +34,13 @@ watch(
   },
 );
 
+const hoy = new Date().toLocaleDateString("en-CA");
+
 const enviar = () =>
   form
     .transform((datos) => ({
       ...datos,
-      // El campo opcional vacío no se envía
+      // Solo la fecha (Y-m-d); vacío se manda como null.
       fecha_cita: datos.fecha_cita || null,
     }))
     .post("/admin/citaciones", {
@@ -66,7 +68,8 @@ const enviar = () =>
       />
       <CampoMarca
         v-model="form.fecha_cita"
-        type="datetime-local"
+        type="date"
+        :min="hoy"
         label="Fecha de la cita (opcional)"
         :error-messages="form.errors.fecha_cita"
       />

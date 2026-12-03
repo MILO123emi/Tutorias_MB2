@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Bitacora;
 use App\Models\Citacion;
+use App\Models\TutoriaNoRealizada;
 use App\Models\User;
 use App\Notifications\CitacionRecibida;
 use Carbon\CarbonImmutable;
@@ -11,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 class CitacionService
 {
-    public function __construct(private BitacoraService $bitacora) {}
+    public function __construct(private BitacoraService $bitacora, private ConsultaAdminService $consultas) {}
 
     /** @param array<string, mixed> $datos */
     public function crear(User $admin, array $datos): Citacion
@@ -27,6 +28,12 @@ class CitacionService
                     'revisado_at' => CarbonImmutable::now(config('app.timezone')),
                     'revisado_por' => $admin->id,
                 ]);
+            }
+
+            // Citar por una tutoría no realizada deja ese caso revisado.
+            if ($citacion->tutoria_id !== null) {
+                TutoriaNoRealizada::where('tutoria_id', $citacion->tutoria_id)->sinRevisar()->get()
+                    ->each(fn (TutoriaNoRealizada $caso) => $this->consultas->marcarRevisada($admin, $caso));
             }
 
             $citacion->load('citado');

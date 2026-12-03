@@ -3,6 +3,7 @@
 use App\Models\Bitacora;
 use App\Models\Citacion;
 use App\Models\Tutoria;
+use App\Models\TutoriaNoRealizada;
 use App\Models\User;
 use Laravel\Sanctum\Sanctum;
 
@@ -43,7 +44,7 @@ test('valida los datos de la citacion', function () {
     Sanctum::actingAs($admin);
 
     $this->postJson('/api/v1/admin/citaciones', ['user_id' => $admin->id, 'mensaje' => 'Mensaje suficientemente largo.'])
-        ->assertUnprocessable()->assertJsonValidationErrors(['user_id' => 'No puedes citarte a ti mismo.']);
+        ->assertUnprocessable()->assertJsonValidationErrors(['user_id' => 'No puede citarse a sí mismo.']);
     $this->postJson('/api/v1/admin/citaciones', ['user_id' => $usuario->id, 'mensaje' => 'corto'])
         ->assertUnprocessable()->assertJsonValidationErrors('mensaje');
     $this->postJson('/api/v1/admin/citaciones', [
@@ -57,4 +58,26 @@ test('valida los datos de la citacion', function () {
     ])->assertUnprocessable()->assertJsonValidationErrors('admin_id');
 
     expect(Citacion::count())->toBe(0);
+});
+
+test('la web cita con solo la fecha y el caso no realizado queda revisado', function () {
+    $admin = User::factory()->admin()->create();
+    $tutoria = Tutoria::factory()->estado('NO_ASISTIO_ESTUDIANTE')->create();
+    $caso = TutoriaNoRealizada::create(['tutoria_id' => $tutoria->id, 'tipo' => 'NO_ASISTIO_ESTUDIANTE']);
+
+    $this->actingAs($admin)->from('/admin/no-realizadas')->post('/admin/citaciones', [
+        'user_id' => $tutoria->estudiante_id,
+        'mensaje' => 'Preséntese en Bienestar Estudiantil, por favor.',
+        'fecha_cita' => now()->toDateString(),
+        'tutoria_id' => $tutoria->id,
+    ])->assertRedirect('/admin/no-realizadas')->assertSessionHasNoErrors()
+        ->assertSessionHas('ok', 'La citación se envió correctamente.');
+
+    expect($caso->fresh()->revisado_por)->toBe($admin->id)
+        ->and(Citacion::sole()->fecha_cita->toDateString())->toBe(now()->toDateString());
+
+    $this->from('/admin/no-realizadas')->post('/admin/citaciones', [
+        'user_id' => $tutoria->estudiante_id, 'mensaje' => 'Preséntese en Bienestar Estudiantil.',
+        'fecha_cita' => now()->subDay()->toDateString(),
+    ])->assertSessionHasErrors(['fecha_cita' => 'La fecha de la cita no puede ser anterior a hoy.']);
 });

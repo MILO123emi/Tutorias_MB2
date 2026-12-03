@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import { router } from "@inertiajs/vue3";
 import BandaMarca from "@/components/magnus/BandaMarca.vue";
 import GraficaPanel from "@/components/magnus/GraficaPanel.vue";
@@ -11,6 +11,7 @@ import ListaAnimada from "@/components/magnus/ListaAnimada.vue";
 import CargaLista from "@/components/magnus/CargaLista.vue";
 import EmptyState from "../../components/EmptyState.vue";
 import CitarDialog from "../../components/CitarDialog.vue";
+import PaginacionPanel from "@/components/PaginacionPanel.vue";
 
 const props = defineProps({ noRealizadas: Object, resumen: Object, filtros: Object, graficas: Object, campus: Array, campusId: Number });
 
@@ -34,7 +35,8 @@ const form = reactive({
   revisado: props.filtros?.revisado ?? "",
   desde: props.filtros?.desde ?? "",
   hasta: props.filtros?.hasta ?? "",
-  campus_id: props.campusId ?? "",
+  // Las opciones del selector usan id como texto; "todos" es la vista de todos los campus.
+  campus_id: props.campus?.length ? (props.campusId == null ? "todos" : String(props.campusId)) : "",
 });
 const campusOpciones = [
   { nombre: "Todos los campus", id: "todos" },
@@ -52,6 +54,11 @@ const filtrar = () =>
     Object.fromEntries(Object.entries(form).filter(([, value]) => value !== "")),
     { preserveState: true, preserveScroll: true },
   );
+
+// Cambiar de campus recarga las gráficas y los casos.
+watch(() => form.campus_id, (nuevo, anterior) => {
+  if (nuevo && nuevo !== anterior) filtrar();
+});
 
 const elegirGrupo = (valor) => {
   form.grupo = valor;
@@ -87,7 +94,7 @@ const abrirCitacion = (item) => {
   <div>
     <BandaMarca
       :title="tituloSeccion"
-      subtitle="Consultá cancelaciones, ausencias y vencimientos."
+      subtitle="Consulte cancelaciones, ausencias y vencimientos."
       back="/admin"
     />
     <section class="contenedor pagina pt-6">
@@ -177,17 +184,7 @@ const abrirCitacion = (item) => {
           v-if="!noRealizadas?.data?.length"
           texto="No hay tutorías no realizadas con esos filtros."
         />
-        <nav class="pagination mt-6" aria-label="Páginas">
-          <a
-            v-for="link in noRealizadas?.meta?.links ?? []"
-            :key="link.label"
-            :href="link.url || undefined"
-            class="chip"
-            :aria-current="link.active ? 'page' : undefined"
-            @click.prevent="link.url && router.visit(link.url, { preserveScroll: true })"
-            v-html="link.label"
-          />
-        </nav>
+        <PaginacionPanel :links="noRealizadas?.meta?.links" />
       </CargaLista>
     </section>
 

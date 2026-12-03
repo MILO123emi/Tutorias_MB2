@@ -27,7 +27,8 @@ class CrearCitacionRequest extends FormRequest
         return [
             'user_id' => ['required', 'integer', Rule::exists('users', 'id'), Rule::notIn([$this->user()?->id])],
             'mensaje' => ['required', 'string', 'min:10', 'max:1000'],
-            'fecha_cita' => ['nullable', 'date', 'after:now'],
+            // La web manda solo la fecha (Y-m-d); el API también acepta fecha y hora.
+            'fecha_cita' => ['nullable', 'date', 'after_or_equal:today'],
             'tutoria_id' => ['nullable', 'integer', Rule::exists('tutorias', 'id')],
             'bitacora_id' => ['nullable', 'integer', Rule::exists('bitacora', 'id')],
             'admin_id' => ['prohibited'], 'enterado_at' => ['prohibited'],
@@ -57,8 +58,8 @@ class CrearCitacionRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'user_id.not_in' => 'No puedes citarte a ti mismo.',
-            'fecha_cita.after' => 'La fecha de la cita debe ser posterior a este momento.',
+            'user_id.not_in' => 'No puede citarse a sí mismo.',
+            'fecha_cita.after_or_equal' => 'La fecha de la cita no puede ser anterior a hoy.',
         ];
     }
 }

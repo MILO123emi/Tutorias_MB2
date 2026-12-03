@@ -2,6 +2,7 @@
 import { reactive, ref } from "vue";
 import { router } from "@inertiajs/vue3";
 import BandaMarca from "@/components/magnus/BandaMarca.vue";
+import PaginacionPanel from "@/components/PaginacionPanel.vue";
 import BotonMarca from "@/components/magnus/BotonMarca.vue";
 import CampoMarca from "@/components/magnus/CampoMarca.vue";
 import EstadoPill from "@/components/magnus/EstadoPill.vue";
@@ -146,17 +147,7 @@ const abrirCitacion = (evento) => {
           </article>
         </ListaAnimada>
         <EmptyState v-if="!eventos?.data?.length" texto="No hay eventos con esos filtros." />
-        <nav class="pagination mt-6" aria-label="Páginas">
-          <a
-            v-for="link in eventos?.meta?.links ?? []"
-            :key="link.label"
-            :href="link.url || undefined"
-            class="chip"
-            :aria-current="link.active ? 'page' : undefined"
-            @click.prevent="link.url && router.visit(link.url, { preserveScroll: true })"
-            v-html="link.label"
-          />
-        </nav>
+        <PaginacionPanel :links="eventos?.meta?.links" />
       </CargaLista>
     </section>
 

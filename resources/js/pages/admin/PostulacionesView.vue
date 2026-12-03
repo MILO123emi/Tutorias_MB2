@@ -26,13 +26,14 @@ const rechazar = (motivo) =>
 import BotonMarca from "@/components/magnus/BotonMarca.vue";
 import ListaAnimada from "@/components/magnus/ListaAnimada.vue";
 import CargaLista from "@/components/magnus/CargaLista.vue";
+import PaginacionPanel from "@/components/PaginacionPanel.vue";
 </script>
 
 <template>
   <div>
     <BandaMarca
       title="Postulaciones"
-      subtitle="Revisá las solicitudes para dar tutorías."
+      subtitle="Revise las solicitudes para dar tutorías."
       back="/admin"
     />
     <section class="contenedor pagina pt-6">
@@ -42,20 +43,32 @@ import CargaLista from "@/components/magnus/CargaLista.vue";
             v-for="(p, index) in postulaciones?.data ?? []"
             :data-index="index"
             :key="p.id"
-            class="tarjeta p-5"
+            class="tarjeta flex min-w-0 flex-col gap-4 p-5"
             data-enter
           >
-            <h2 class="titulo-seccion">{{ p.postulante?.name }}</h2>
-            <p class="text-sm text-muted-foreground">
-              {{ p.postulante?.email }} · {{ p.postulante?.carrera?.nombre }}
-            </p>
-            <p>{{ p.bio || "Sin presentación." }}</p>
-            <div class="flex flex-wrap" style="gap: 6px">
-              <span v-for="m in p.materias" :key="m.id" class="chip chip-materia">{{
-                m.nombre
-              }}</span>
-            </div>
-            <div class="flex mt-4" style="gap: 8px">
+            <header class="min-w-0">
+              <h2 class="titulo-seccion">{{ p.postulante?.name }}</h2>
+              <p class="mt-1 break-words text-sm text-muted-foreground">
+                {{ p.postulante?.email }}<template v-if="p.postulante?.carrera?.nombre"> · {{ p.postulante.carrera.nombre }}</template>
+              </p>
+            </header>
+            <section>
+              <h3 class="text-xs font-bold uppercase tracking-wide text-muted-foreground">Presentación</h3>
+              <p class="mt-1 break-words text-sm" :class="{ 'text-muted-foreground': !p.bio }">
+                {{ p.bio || "Sin presentación." }}
+              </p>
+            </section>
+            <section>
+              <h3 class="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                Materias ({{ p.materias?.length ?? 0 }})
+              </h3>
+              <div class="mt-2 flex flex-wrap" style="gap: 6px">
+                <span v-for="m in p.materias" :key="m.id" class="chip chip-materia">{{
+                  m.nombre
+                }}</span>
+              </div>
+            </section>
+            <div class="mt-auto flex flex-wrap pt-1" style="gap: 8px">
               <BotonMarca class="boton-marca btn-primario flex-1" @click="aprobar(p.id)"
                 >Aprobar</BotonMarca
               >
@@ -65,17 +78,7 @@ import CargaLista from "@/components/magnus/CargaLista.vue";
             </div>
           </article>
         </ListaAnimada>
-        <nav v-if="postulaciones?.data?.length" class="pagination mt-6" aria-label="Páginas">
-          <a
-            v-for="link in postulaciones?.meta?.links ?? []"
-            :key="link.label"
-            :href="link.url || undefined"
-            class="chip"
-            :aria-current="link.active ? 'page' : undefined"
-            @click.prevent="link.url && router.visit(link.url, { preserveScroll: true })"
-            v-html="link.label"
-          />
-        </nav>
+        <PaginacionPanel :links="postulaciones?.meta?.links" />
 
         <EmptyState
           v-if="!postulaciones?.data?.length"
@@ -87,7 +90,7 @@ import CargaLista from "@/components/magnus/CargaLista.vue";
     <MotivoDialog
       v-model="dialogo"
       titulo="Rechazar postulación"
-      mensaje="Indicá el motivo para que la persona pueda corregir su solicitud."
+      mensaje="Indique el motivo para que la persona pueda corregir su solicitud."
       confirmar="Rechazar"
       @confirmar="rechazar"
     />
