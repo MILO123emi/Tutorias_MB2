@@ -72,6 +72,9 @@ class PanelGestionService
 
     public function crearPersonal(User $actor, array $d, string $rol): User
     {
+        abort_unless($actor->esAdmin() && ($actor->esAdminPrincipal() || $rol === 'VALIDADOR'), 403);
+        abort_unless(in_array($rol, ['ADMIN', 'VALIDADOR'], true), 403);
+
         $campus = $actor->esAdminPrincipal() ? (int) $d['campus_id'] : $actor->campus_id;
         abort_unless(Campus::whereKey($campus)->exists(), 404);
         $u = new User;

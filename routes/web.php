@@ -48,13 +48,13 @@ Route::middleware(['auth', 'cuenta.activa', 'cuenta.aprobada'])->group(function 
     Route::middleware('admin')->prefix('admin')->group(function () {
         Route::get('/', [AdminController::class, 'resumen'])->name('admin.resumen');
         Route::get('/programa', [AdminController::class, 'programa'])->middleware('admin.principal')->name('admin.programa');
-        Route::get('/postulaciones', [AdminController::class, 'postulaciones'])->middleware('admin')->name('admin.postulaciones');
-        Route::post('/postulaciones/{perfil}/aprobar', [AdminController::class, 'aprobar'])->middleware('admin')->whereNumber('perfil')->name('admin.postulaciones.aprobar');
-        Route::post('/postulaciones/{perfil}/rechazar', [AdminController::class, 'rechazar'])->middleware('admin')->whereNumber('perfil')->name('admin.postulaciones.rechazar');
+        Route::get('/postulaciones', [AdminController::class, 'postulaciones'])->name('admin.postulaciones');
+        Route::post('/postulaciones/{perfil}/aprobar', [AdminController::class, 'aprobar'])->whereNumber('perfil')->name('admin.postulaciones.aprobar');
+        Route::post('/postulaciones/{perfil}/rechazar', [AdminController::class, 'rechazar'])->whereNumber('perfil')->name('admin.postulaciones.rechazar');
         Route::get('/no-realizadas', [AdminController::class, 'noRealizadas'])->name('admin.no-realizadas');
         Route::get('/evaluaciones', [AdminController::class, 'evaluaciones'])->name('admin.evaluaciones');
-        Route::post('/no-realizadas/{noRealizada}/revisar', [AdminController::class, 'revisarNoRealizada'])->middleware('admin')->whereNumber('noRealizada')->name('admin.no-realizadas.revisar');
-        Route::post('/citaciones', [AdminController::class, 'crearCitacion'])->middleware('admin')->name('admin.citaciones.store');
+        Route::post('/no-realizadas/{noRealizada}/revisar', [AdminController::class, 'revisarNoRealizada'])->whereNumber('noRealizada')->name('admin.no-realizadas.revisar');
+        Route::post('/citaciones', [AdminController::class, 'crearCitacion'])->name('admin.citaciones.store');
         Route::get('/bitacora', [AdminController::class, 'bitacora'])->name('admin.bitacora');
     });
 
@@ -73,8 +73,8 @@ Route::middleware(['auth', 'cuenta.activa', 'cuenta.aprobada'])->group(function 
         Route::delete('/validadores/{user}', [GestionPanelController::class, 'quitar'])->whereNumber('user')->name('admin.validadores.quitar');
         Route::post('/validadores/{user}/activar', [GestionPanelController::class, 'activar'])->whereNumber('user')->name('admin.validadores.activar');
         Route::post('/validadores/{user}/restablecer-clave', [GestionPanelController::class, 'restablecerClave'])->whereNumber('user')->name('admin.validadores.restablecer-clave');
-        Route::get('/administradores', [GestionPanelController::class, 'administradores'])->name('admin.administradores');
-        Route::post('/administradores', [GestionPanelController::class, 'crear'])->name('admin.administradores.crear');
+        Route::get('/administradores', [GestionPanelController::class, 'administradores'])->middleware('admin.principal')->name('admin.administradores');
+        Route::post('/administradores', [GestionPanelController::class, 'crear'])->middleware('admin.principal')->name('admin.administradores.crear');
     });
     Route::get('/dashboard', function (Request $request) {
         $user = $request->user();

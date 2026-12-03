@@ -52,7 +52,7 @@ const items = computed(() => {
       { label: "Evaluaciones", href: "/admin/evaluaciones", icon: Star },
       { label: "Bitácora", href: "/admin/bitacora", icon: History },
       { label: "Validadores", href: "/admin/validadores", icon: ClipboardList },
-      { label: "Administradores", href: "/admin/administradores", icon: Settings },
+      ...(user.value.es_admin_principal ? [{ label: "Administradores", href: "/admin/administradores", icon: Settings }] : []),
     ];
   return [
     ...(rol.value?.es_tutor

@@ -30,7 +30,7 @@ test('admin crea y desactiva validadores de su campus', function () {
     expect($validadora->refresh()->activo)->toBeFalse();
 });
 
-test('admin crea personal en su campus y el principal puede escoger otra sede', function () {
+test('solo el principal puede consultar y crear administradores', function () {
     $admin = User::factory()->admin()->create();
     $principal = User::factory()->adminPrincipal()->create();
     $otroCampus = Campus::whereKeyNot($admin->campus_id)->firstOrFail();
@@ -43,11 +43,9 @@ test('admin crea personal en su campus y el principal puede escoger otra sede', 
         'campus_id' => $otroCampus->id,
     ];
 
-    $this->actingAs($admin)->get('/admin/administradores')->assertInertia(
-        fn (Assert $page) => $page->component('admin/AdministradoresView')->where('rol.es_admin_principal', false)->has('campus', 0),
-    );
-    $this->post('/admin/administradores', $datos)->assertRedirect()->assertSessionHasNoErrors();
-    $this->assertDatabaseHas('users', ['email' => $datos['email'], 'rol' => 'ADMIN', 'campus_id' => $admin->campus_id]);
+    $this->actingAs($admin)->get('/admin/administradores')->assertForbidden();
+    $this->post('/admin/administradores', $datos)->assertForbidden();
+    $this->assertDatabaseMissing('users', ['email' => $datos['email']]);
 
     $this->actingAs($principal)->get('/admin/administradores')->assertInertia(
         fn (Assert $page) => $page->where('rol.es_admin_principal', true)->has('campus', Campus::count()),

@@ -2,7 +2,9 @@
 
 use App\Models\Campus;
 use App\Models\User;
+use App\Services\PanelGestionService;
 use Laravel\Sanctum\Sanctum;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 function datosAdminCampus(string $rol, int $campusId): array
 {
@@ -16,22 +18,37 @@ function datosAdminCampus(string $rol, int $campusId): array
     ];
 }
 
-test('admin de campus crea ADMIN forzado a su campus', function (string $rol) {
+test('admin de campus recibe 403 al consultar o crear administradores', function () {
     $admin = User::factory()->admin()->create();
-    $otroCampus = Campus::where('nombre', 'San Pedro y San Pablo')->firstOrFail();
+    $datos = datosAdminCampus('ADMIN', $admin->campus_id);
     Sanctum::actingAs($admin);
 
-    $this->postJson('/api/v1/admin/admins', datosAdminCampus($rol, $otroCampus->id))
-        ->assertCreated()->assertJsonPath('usuario.rol', $rol)->assertJsonPath('usuario.campus.id', $admin->campus_id);
+    $this->getJson('/api/v1/admin/admins')->assertForbidden();
+    $this->postJson('/api/v1/admin/admins', $datos)->assertForbidden();
 
-    $this->assertDatabaseHas('users', ['email' => User::where('rol', $rol)->latest('id')->value('email'), 'campus_id' => $admin->campus_id, 'estado_cuenta' => 'APROBADA', 'activo' => true]);
-})->with(['ADMIN']);
+    $this->assertDatabaseMissing('users', ['email' => $datos['email']]);
+});
+
+test('el servicio impide que un admin de campus cree administradores', function () {
+    $admin = User::factory()->admin()->create();
+    $datos = datosAdminCampus('ADMIN', $admin->campus_id);
+
+    try {
+        app(PanelGestionService::class)->crearPersonal($admin, $datos, 'ADMIN');
+        $this->fail('La creación debía devolver 403.');
+    } catch (HttpException $e) {
+        expect($e->getStatusCode())->toBe(403);
+    }
+
+    $this->assertDatabaseMissing('users', ['email' => $datos['email']]);
+});
 
 test('el principal puede crear un admin en cualquier campus', function () {
     $principal = User::factory()->adminPrincipal()->create();
     $otroCampus = Campus::where('nombre', 'San Pedro y San Pablo')->firstOrFail();
     Sanctum::actingAs($principal);
 
+    $this->getJson('/api/v1/admin/admins')->assertOk();
     $this->postJson('/api/v1/admin/admins', datosAdminCampus('ADMIN', $otroCampus->id))
         ->assertCreated()->assertJsonPath('usuario.campus.id', $otroCampus->id);
 
@@ -54,7 +71,7 @@ test('validador no administra cuentas de personal y solo el principal consulta e
 });
 
 test('no se puede crear una cuenta con rol OBSERVADOR', function () {
-    Sanctum::actingAs(User::factory()->admin()->create());
+    Sanctum::actingAs(User::factory()->adminPrincipal()->create());
 
     $this->postJson('/api/v1/admin/admins', datosAdminCampus('OBSERVADOR', User::factory()->admin()->create()->campus_id))
         ->assertUnprocessable()
@@ -80,4 +97,15 @@ test('crear validador ya no acepta user_id', function () {
     Sanctum::actingAs(User::factory()->admin()->create());
     $datos = ['name' => 'Validador nuevo', 'email' => 'sin-user-id@example.test', 'password' => 'password-segura', 'password_confirmation' => 'password-segura', 'user_id' => 12];
     $this->postJson('/api/v1/admin/validadores', $datos)->assertUnprocessable()->assertJsonValidationErrors('user_id');
+});
+
+test('el servicio fuerza el campus propio al crear un validador', function () {
+    $admin = User::factory()->admin()->create();
+    $otroCampus = Campus::whereKeyNot($admin->campus_id)->firstOrFail();
+    $datos = datosAdminCampus('VALIDADOR', $otroCampus->id);
+
+    $validador = app(PanelGestionService::class)->crearPersonal($admin, $datos, 'VALIDADOR');
+
+    expect($validador->rol)->toBe('VALIDADOR')->and($validador->campus_id)->toBe($admin->campus_id);
+    $this->assertDatabaseHas('users', ['id' => $validador->id, 'campus_id' => $admin->campus_id, 'estado_cuenta' => 'APROBADA']);
 });

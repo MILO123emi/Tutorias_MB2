@@ -153,8 +153,8 @@ Route::prefix('v1')->group(function () {
             Route::delete('validadores/{user}', [PanelGestionController::class, 'quitar'])->whereNumber('user');
             Route::post('validadores/{user}/activar', [PanelGestionController::class, 'activar'])->whereNumber('user');
             Route::post('validadores/{user}/restablecer-clave', [PanelGestionController::class, 'restablecerClave'])->whereNumber('user');
-            Route::get('admins', [PanelGestionController::class, 'admins']);
-            Route::post('admins', [PanelGestionController::class, 'crearAdmin']);
+            Route::get('admins', [PanelGestionController::class, 'admins'])->middleware('admin.principal');
+            Route::post('admins', [PanelGestionController::class, 'crearAdmin'])->middleware('admin.principal');
         });
     Route::middleware(['auth:sanctum', 'cuenta.activa', 'cuenta.aprobada', 'admin.principal'])->prefix('admin')->group(function () {
         Route::get('campus', [PanelGestionController::class, 'campus']);
