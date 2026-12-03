@@ -119,6 +119,7 @@ import { Hourglass, BadgeCheck, UserRoundX, CircleX } from "@lucide/vue";
 import Mascota from "@/components/magnus/Mascota.vue";
 import { Checkbox } from "@/components/ui/checkbox";
 import EstadoPill from "@/components/magnus/EstadoPill.vue";
+import SelectorMaterias from "@/components/magnus/SelectorMaterias.vue";
 </script>
 
 <template>
@@ -168,25 +169,8 @@ import EstadoPill from "@/components/magnus/EstadoPill.vue";
         </div>
 
         <h2 class="titulo-seccion mb-2">¿En qué materias podés ayudar?</h2>
-        <div class="grid gap-3 sm:grid-cols-2">
-          <label
-            v-for="m in materiasCarrera"
-            :key="m.id"
-            class="tarjeta flex cursor-pointer items-center gap-3 p-4"
-            :class="{ 'ring-2 ring-primary': seleccionadas.includes(m.id) }"
-            ><Checkbox
-              :model-value="seleccionadas.includes(m.id)"
-              :aria-label="m.nombre"
-              @update:model-value="alternar(m)"
-            /><span class="text-sm font-bold">{{ m.nombre }}</span></label
-          >
-        </div>
-        <p
-          class="text-sm text-muted-foreground mt-2 mb-0"
-          :style="errores.materias ? 'color: var(--rojo)' : ''"
-        >
-          {{ errores.materias || `${seleccionadas.length} de ${LIMITES.materias} materias` }}
-        </p>
+        <SelectorMaterias v-model:seleccionadas="seleccionadas" :lista="materiasCarrera" :máximo="LIMITES.materias" />
+        <p v-if="errores.materias" role="alert" class="campo-error mt-2">{{ errores.materias }}</p>
 
         <h2 class="titulo-seccion mt-6 mb-2">Sobre vos</h2>
         <CampoMarca
