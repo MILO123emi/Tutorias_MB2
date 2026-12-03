@@ -53,7 +53,7 @@ const enviar = () =>
   <DialogoMarca
     :model-value="modelValue"
     :titulo="`Citar a ${citado?.name ?? ''}`"
-    descripcion="La persona recibirá la citación en la app con el mensaje y la fecha indicados."
+    descripcion="La persona recibirá la citación en la app, en la web (Avisos) y por correo."
     @update:model-value="emit('update:modelValue', $event)"
   >
     <form class="grid gap-4" @submit.prevent="enviar">

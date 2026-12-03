@@ -7,13 +7,14 @@ import { computed } from "vue";
 const props = defineProps({ fecha: String, contadores: Object, tutorias: Object, graficas: Object, campus: Array, campusId: Number });
 const page = usePage();
 const tituloCampus = computed(() => page.props.auth?.user?.campus?.nombre ? `Campus ${page.props.auth.user.campus.nombre}, de un vistazo` : "Resumen del programa");
-import { GraduationCap, Image, ClipboardList, History, CalendarDays } from "@lucide/vue";
-const iconos = [GraduationCap, Image, ClipboardList, History];
+import { GraduationCap, Image, ClipboardList, History, CalendarDays, MessageSquareText } from "@lucide/vue";
+const iconos = [GraduationCap, Image, ClipboardList, History, MessageSquareText];
 const listas = [
   ["postulaciones_pendientes", "Postulaciones pendientes", "/admin/postulaciones"],
   ["fotos_pendientes", "Fotos pendientes", "/admin/fotos"],
   ["no_realizadas_sin_revisar", "No realizadas por revisar", "/admin/no-realizadas"],
   ["eventos_sin_revisar", "Eventos por revisar", "/admin/bitacora"],
+  ["sugerencias_sin_responder", "Buzón sin responder", "/admin/buzon"],
 ];
 
 import SpotlightCard from "@/components/bits/SpotlightCard.vue";

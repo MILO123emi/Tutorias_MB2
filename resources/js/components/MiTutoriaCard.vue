@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from "vue";
+import { Link } from "@inertiajs/vue3";
 import { fechaCorta } from "@/lib/fechas";
 import UserAvatar from "./UserAvatar.vue";
 import EstadoPill from "@/components/magnus/EstadoPill.vue";
@@ -101,5 +102,8 @@ import { Star } from "@lucide/vue";
         <Star size="16" />Ya calificaste esta tutoría
       </span>
     </div>
+    <Link :href="`/buzon?tutoria=${tutoria.id}`" class="mt-3 inline-block text-xs font-semibold text-muted-foreground underline-offset-4 hover:underline"
+      >¿Algo salió mal? Envíe una queja sobre esta tutoría</Link
+    >
   </article>
 </template>

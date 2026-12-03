@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Auth\RegistroController;
 use App\Http\Controllers\Web\AdminController;
+use App\Http\Controllers\Web\AvisoController;
+use App\Http\Controllers\Web\BuzonController;
 use App\Http\Controllers\Web\CuentaController;
 use App\Http\Controllers\Web\EstudianteController;
 use App\Http\Controllers\Web\GestionPanelController;
@@ -37,6 +39,10 @@ Route::middleware(['auth', 'cuenta.activa', 'cuenta.aprobada'])->group(function 
         Route::post('/tutorias/{tutoria}/inasistencia', [EstudianteController::class, 'inasistencia'])->name('tutorias.inasistencia');
         Route::post('/tutorias/{tutoria}/asistencia', [EstudianteController::class, 'asistencia'])->name('tutorias.asistencia');
         Route::post('/tutorias/{tutoria}/calificar', [EstudianteController::class, 'calificar'])->name('tutorias.calificar');
+        Route::get('/buzon', [BuzonController::class, 'index'])->name('buzon');
+        Route::post('/buzon', [BuzonController::class, 'store'])->middleware('throttle:10,1')->name('buzon.store');
+        Route::get('/avisos', [AvisoController::class, 'index'])->name('avisos');
+        Route::post('/avisos/citaciones/{id}/enterado', [AvisoController::class, 'enterado'])->whereNumber('id')->name('avisos.citaciones.enterado');
     });
     Route::middleware('tutor')->group(function () {
         Route::get('/tutor/agenda', [WebTutorController::class, 'agenda'])->name('tutor.agenda');
@@ -55,6 +61,9 @@ Route::middleware(['auth', 'cuenta.activa', 'cuenta.aprobada'])->group(function 
         Route::get('/evaluaciones', [AdminController::class, 'evaluaciones'])->name('admin.evaluaciones');
         Route::post('/no-realizadas/{noRealizada}/revisar', [AdminController::class, 'revisarNoRealizada'])->whereNumber('noRealizada')->name('admin.no-realizadas.revisar');
         Route::post('/citaciones', [AdminController::class, 'crearCitacion'])->name('admin.citaciones.store');
+        Route::get('/buzon', [BuzonController::class, 'bandeja'])->name('admin.buzon');
+        Route::post('/buzon/{sugerencia}/tomar', [BuzonController::class, 'tomar'])->whereNumber('sugerencia')->name('admin.buzon.tomar');
+        Route::post('/buzon/{sugerencia}/responder', [BuzonController::class, 'responder'])->whereNumber('sugerencia')->name('admin.buzon.responder');
         Route::get('/bitacora', [AdminController::class, 'bitacora'])->name('admin.bitacora');
     });
 

@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { Link, usePage } from "@inertiajs/vue3";
 import {
+  Bell,
   BookOpen,
   CalendarDays,
   Clock3,
@@ -15,6 +16,7 @@ import {
   LogOut,
   Search,
   Menu,
+  MessageSquareText,
   Ellipsis,
   Sun,
   Moon,
@@ -34,6 +36,7 @@ const rol = computed(
   () => page.props.rol as { es_admin?: boolean; es_validador?: boolean; es_tutor?: boolean } | undefined,
 );
 const user = computed(() => page.props.auth.user as unknown as { name: string; email: string; foto_url?: string; avatar?: string; rol: string; es_admin_principal?: boolean; campus?: { id: number; nombre: string } | null });
+const avisosPendientes = computed(() => Number(page.props.avisosPendientes ?? 0));
 const items = computed(() => {
   if (user.value.rol === "VALIDADOR")
     return [
@@ -51,6 +54,7 @@ const items = computed(() => {
       { label: "No realizadas", href: "/admin/no-realizadas", icon: ClipboardList },
       { label: "Evaluaciones", href: "/admin/evaluaciones", icon: Star },
       { label: "Ediciones de perfil", href: "/admin/ediciones-perfil", icon: Settings },
+      { label: "Buzón", href: "/admin/buzon", icon: MessageSquareText },
       { label: "Bitácora", href: "/admin/bitacora", icon: History },
       { label: "Validadores", href: "/admin/validadores", icon: ClipboardList },
       ...(user.value.es_admin_principal ? [{ label: "Administradores", href: "/admin/administradores", icon: Settings }] : []),
@@ -65,7 +69,9 @@ const items = computed(() => {
       : []),
     { label: "Explorar", href: "/estudiante/explorar", icon: Search },
     { label: "Mis tutorías", href: "/estudiante/mis-tutorias", icon: BookOpen },
+    { label: "Avisos", href: "/avisos", icon: Bell, contador: avisosPendientes.value },
     { label: "Postulación", href: "/estudiante/postulacion", icon: GraduationCap },
+    { label: "Buzón", href: "/buzon", icon: MessageSquareText },
   ];
 });
 const current = computed(() => page.url.split("?")[0]);
@@ -73,10 +79,15 @@ const active = (href: string) =>
   href === "/estudiante/explorar"
     ? current.value.startsWith("/estudiante/tutores") || current.value === href
     : current.value === href;
-const tieneMas = computed(() => !!(rol.value?.es_admin || rol.value?.es_validador));
+// En el celular caben 5 accesos; si hay más, el resto queda en "Más".
+const tieneMas = computed(() => !!(rol.value?.es_admin || rol.value?.es_validador) || items.value.length > 5);
 const itemsMovil = computed(() => {
   if (rol.value?.es_admin) return items.value.slice(0, 3);
-  return tieneMas.value ? items.value.slice(0, 4) : items.value;
+  if (!tieneMas.value) return items.value;
+  // Si hay avisos sin ver, ese acceso no se esconde en "Más".
+  const primeros = items.value.slice(0, 4);
+  const avisos = items.value.find((item) => item.contador);
+  return avisos && !primeros.includes(avisos) ? [...primeros.slice(0, 3), avisos] : primeros;
 });
 const activeIndex = computed(() => itemsMovil.value.findIndex((item) => active(item.href)));
 watch(
@@ -126,7 +137,8 @@ onBeforeUnmount(() => {
           :href="item.href"
           :aria-current="active(item.href) ? 'page' : undefined"
           class="sidebar-link"
-          ><component :is="item.icon" :size="20" />{{ item.label }}</Link
+          ><component :is="item.icon" :size="20" />{{ item.label
+          }}<span v-if="item.contador" class="contador-menu" :aria-label="`${item.contador} sin ver`">{{ item.contador }}</span></Link
         >
       </nav>
       <div class="sidebar-pie">
@@ -183,7 +195,7 @@ onBeforeUnmount(() => {
         :key="item.href"
         :href="item.href"
         :aria-current="active(item.href) ? 'page' : undefined"
-        ><component :is="item.icon" :size="20" /><span>{{ item.label }}</span></Link
+        ><span class="relative"><component :is="item.icon" :size="20" /><span v-if="item.contador" class="contador-menu contador-icono" :aria-label="`${item.contador} sin ver`">{{ item.contador }}</span></span><span>{{ item.label }}</span></Link
       >
       <button v-if="tieneMas" type="button" :aria-expanded="open" aria-controls="menu-magnus"
         @click="open = !open"><Ellipsis :size="20" /><span>Más</span></button>

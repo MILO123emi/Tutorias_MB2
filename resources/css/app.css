@@ -398,6 +398,39 @@
   font-size: 13px;
   line-height: 1.7;
 }
+.contador-menu {
+  margin-left: auto;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--amarillo);
+  color: #1b1b1b;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 22px;
+  text-align: center;
+}
+.contador-icono {
+  position: absolute;
+  top: -8px;
+  right: -12px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  font-size: 10px;
+  line-height: 18px;
+}
+.borde-pendiente {
+  border-left: 4px solid var(--amarillo);
+}
+.respuesta-buzon {
+  background: var(--accent);
+  border-left: 4px solid var(--amarillo);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 14px;
+}
 .grilla {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));

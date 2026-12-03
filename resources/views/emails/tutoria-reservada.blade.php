@@ -3,7 +3,7 @@
 <body style="font-family: Arial, sans-serif; color: #222;">
     <h2>Su tutoría está confirmada</h2>
     <p>Hola, {{ $tutoria->estudiante->name }}.</p>
-    <p>Reservaste una tutoría con {{ $tutoria->tutor->name }}.</p>
+    <p>Reservó una tutoría con {{ $tutoria->tutor->name }}.</p>
     <ul>
         <li>Materia: {{ $tutoria->materia->nombre }}</li>
         <li>Tema: {{ $tutoria->tema }}</li>
