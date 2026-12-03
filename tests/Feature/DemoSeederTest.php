@@ -11,7 +11,19 @@ use Laravel\Sanctum\Sanctum;
 
 beforeEach(function () {
     Storage::fake('public');
-    $this->seed(DatabaseSeeder::class);
+    // El admin principal sale del .env; aquí se fija para no depender de la máquina.
+    $entorno = $_ENV;
+    $servidor = $_SERVER;
+    foreach (['ADMIN_PRINCIPAL_EMAIL' => 'principal@unicah.edu', 'ADMIN_PRINCIPAL_PASSWORD' => 'clave-principal-de-prueba', 'ADMIN_PRINCIPAL_CAMPUS' => 'San Isidro'] as $clave => $valor) {
+        $_ENV[$clave] = $_SERVER[$clave] = $valor;
+    }
+
+    try {
+        $this->seed(DatabaseSeeder::class);
+    } finally {
+        $_ENV = $entorno;
+        $_SERVER = $servidor;
+    }
 });
 
 function sembrarDemo($test, string $clave = 'clave-local-de-prueba'): void
