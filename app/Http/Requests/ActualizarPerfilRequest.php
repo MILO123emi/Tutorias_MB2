@@ -8,7 +8,7 @@ class ActualizarPerfilRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return in_array($this->user()?->rol, ['ESTUDIANTE', 'ADMIN'], true);
     }
 
     /**
@@ -30,11 +30,37 @@ class ActualizarPerfilRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
+        $rules = [
             'name' => ['required', 'string', 'max:255'],
             'telefono' => ['required', 'string', 'regex:/^\d{8}$/'],
-            'carrera_id' => ['required', 'integer', 'exists:carreras,id'],
+            'email' => ['prohibited'],
         ];
+
+        if ($this->user()?->rol === 'ESTUDIANTE') {
+            $rules['carrera_id'] = ['required', 'integer', 'exists:carreras,id'];
+        } else {
+            $rules['carrera_id'] = ['prohibited'];
+        }
+
+        return $rules;
+    }
+
+    protected function withValidator($validator): void
+    {
+        $validator->after(function ($validator): void {
+            $usuario = $this->user();
+            if ($usuario?->rol !== 'ESTUDIANTE') {
+                return;
+            }
+
+            if ($this->input('name') !== $usuario->name) {
+                $validator->errors()->add('name', 'Este dato se cambia con una solicitud en Ediciones de perfil.');
+            }
+
+            if ((int) $this->input('carrera_id') !== (int) $usuario->carrera_id) {
+                $validator->errors()->add('carrera_id', 'Este dato se cambia con una solicitud en Ediciones de perfil.');
+            }
+        });
     }
 
     /**
@@ -48,6 +74,7 @@ class ActualizarPerfilRequest extends FormRequest
             'telefono.regex' => 'El teléfono debe tener 8 dígitos (ej: 1234-5678).',
             'carrera_id.required' => 'La carrera es obligatoria.',
             'carrera_id.exists' => 'La carrera seleccionada no existe.',
+            'email.prohibited' => 'El correo electrónico no se puede cambiar.',
         ];
     }
 }

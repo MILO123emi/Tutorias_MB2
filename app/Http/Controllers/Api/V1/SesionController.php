@@ -7,6 +7,7 @@ use App\Http\Requests\LoginRequest;
 use App\Http\Resources\UserResource;
 use App\Models\Dispositivo;
 use App\Services\CuentaService;
+use App\Services\EdicionPerfilService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -46,8 +47,11 @@ class SesionController extends Controller
     }
 
     // GET /api/v1/auth/yo
-    public function yo(Request $request): JsonResponse
+    public function yo(Request $request, EdicionPerfilService $ediciones): JsonResponse
     {
-        return response()->json(['usuario' => new UserResource($request->user()->load('carrera'))]);
+        return response()->json([
+            'usuario' => new UserResource($request->user()->load('carrera')),
+            'edicion_pendiente' => $ediciones->tienePendiente($request->user()),
+        ]);
     }
 }

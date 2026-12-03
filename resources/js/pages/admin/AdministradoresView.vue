@@ -1,9 +1,11 @@
 <script setup>
-import { useForm, usePage } from "@inertiajs/vue3";
+import { computed, ref } from "vue";
+import { router, useForm, usePage } from "@inertiajs/vue3";
 import BandaMarca from "@/components/magnus/BandaMarca.vue";
 import BotonMarca from "@/components/magnus/BotonMarca.vue";
 import CampoMarca from "@/components/magnus/CampoMarca.vue";
 import SelectMarca from "@/components/magnus/SelectMarca.vue";
+import DialogoMarca from "@/components/magnus/DialogoMarca.vue";
 import EstadoVacio from "@/components/magnus/EstadoVacio.vue";
 import ListaAnimada from "@/components/magnus/ListaAnimada.vue";
 import CargaLista from "@/components/magnus/CargaLista.vue";
@@ -26,6 +28,20 @@ function crear() {
         onSuccess: () => form.reset(),
         onError: () => form.reset("password", "password_confirmation"),
     });
+}
+
+// Desactivar pide confirmación; activar va directo.
+const aDesactivar = ref(null);
+const confirmacionAbierta = computed({
+    get: () => !!aDesactivar.value,
+    set: (abierta) => {
+        if (!abierta) aDesactivar.value = null;
+    },
+});
+function cambiarEstado(persona, activar) {
+    const url = `/admin/administradores/${persona.id}${activar ? "/activar" : ""}`;
+    const opciones = { preserveScroll: true, onFinish: () => (aDesactivar.value = null) };
+    activar ? router.post(url, {}, opciones) : router.delete(url, opciones);
 }
 </script>
 
@@ -104,13 +120,38 @@ function crear() {
                     >
                         <h2 class="titulo-seccion">{{ persona.name }}</h2>
                         <p>{{ persona.email }}</p>
-                        <p>{{ persona.rol === "ADMIN" ? "Administrador" : "Observador" }}</p>
                         <p>{{ persona.campus?.nombre || "Todos los campus" }}</p>
+                        <span class="chip mt-2">{{ persona.activo ? "Activo" : "Inactivo" }}</span>
+                        <div
+                            v-if="page.props.rol?.es_admin_principal && !persona.es_admin_principal"
+                            class="mt-4 flex gap-2"
+                        >
+                            <BotonMarca
+                                v-if="persona.activo"
+                                variante="peligro"
+                                @click="aDesactivar = persona"
+                                >Desactivar</BotonMarca
+                            >
+                            <BotonMarca v-else variante="contorno" @click="cambiarEstado(persona, true)"
+                                >Activar</BotonMarca
+                            >
+                        </div>
                     </article>
                 </ListaAnimada>
                 <EstadoVacio v-else mascota="pulgar" texto="Todavía no hay administradores." />
             </CargaLista>
             <PaginacionPanel :links="administradores.meta?.links" />
         </section>
+
+        <DialogoMarca
+            v-model="confirmacionAbierta"
+            titulo="Desactivar administrador"
+            :descripcion="`${aDesactivar?.name} ya no va a poder entrar. Podés activarlo de nuevo cuando quieras.`"
+        >
+            <div class="acciones-dialogo">
+                <BotonMarca variante="contorno" @click="confirmacionAbierta = false">Cancelar</BotonMarca>
+                <BotonMarca variante="peligro" @click="cambiarEstado(aDesactivar, false)">Desactivar</BotonMarca>
+            </div>
+        </DialogoMarca>
     </div>
 </template>

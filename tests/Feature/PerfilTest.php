@@ -13,20 +13,20 @@ test('muestra el perfil propio', function () {
         ->assertJsonPath('usuario.email', 'yo@unicah.edu');
 });
 
-test('actualiza los datos propios sin tocar el correo', function () {
-    $usuario = User::factory()->create(['email' => 'yo@unicah.edu']);
+test('el estudiante actualiza el teléfono y conserva nombre, carrera y correo', function () {
+    $usuario = User::factory()->create(['email' => 'yo@unicah.edu', 'carrera_id' => Carrera::factory()->create()->id]);
     $carrera = Carrera::factory()->create();
     Sanctum::actingAs($usuario);
 
     $this->putJson('/api/v1/perfil', [
-        'name' => 'Nombre Nuevo',
+        'name' => $usuario->name,
         'telefono' => '99991234',
-        'carrera_id' => $carrera->id,
-        'email' => 'otro@unicah.edu',
+        'carrera_id' => $usuario->carrera_id,
     ])->assertOk();
 
     $usuario->refresh();
-    expect($usuario->name)->toBe('Nombre Nuevo');
+    expect($usuario->name)->not->toBe('Nombre Nuevo');
+    expect($usuario->telefono)->toBe('99991234');
     expect($usuario->email)->toBe('yo@unicah.edu');
 });
 

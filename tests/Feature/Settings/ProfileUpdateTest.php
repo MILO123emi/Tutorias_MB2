@@ -12,36 +12,28 @@ test('profile page is displayed', function () {
     $response->assertOk();
 });
 
-test('profile information can be updated', function () {
+test('el correo del perfil web no se puede cambiar', function () {
     $user = User::factory()->create();
 
     $response = $this
         ->actingAs($user)
-        ->patch(route('profile.update'), [
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        ->patch(route('profile.update'), ['email' => 'test@example.com', 'telefono' => '12345678']);
 
     $response
-        ->assertSessionHasNoErrors()
-        ->assertRedirect(route('profile.edit'));
+        ->assertSessionHasErrors('email');
 
     $user->refresh();
 
-    expect($user->name)->toBe('Test User');
-    expect($user->email)->toBe('test@example.com');
-    expect($user->email_verified_at)->toBeNull();
+    expect($user->email)->not->toBe('test@example.com');
+    expect($user->email_verified_at)->not->toBeNull();
 });
 
-test('email verification status is unchanged when the email address is unchanged', function () {
+test('email verification status remains unchanged with a phone update', function () {
     $user = User::factory()->create();
 
     $response = $this
         ->actingAs($user)
-        ->patch(route('profile.update'), [
-            'name' => 'Test User',
-            'email' => $user->email,
-        ]);
+        ->patch(route('profile.update'), ['telefono' => '12345678']);
 
     $response
         ->assertSessionHasNoErrors()
