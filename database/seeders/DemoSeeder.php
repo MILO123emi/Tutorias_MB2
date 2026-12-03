@@ -9,6 +9,7 @@ use App\Models\Disponibilidad;
 use App\Models\Evaluacion;
 use App\Models\Materia;
 use App\Models\PerfilTutor;
+use App\Models\SolicitudEdicionPerfil;
 use App\Models\SolicitudFoto;
 use App\Models\Tutoria;
 use App\Models\TutoriaNoRealizada;
@@ -122,6 +123,15 @@ class DemoSeeder extends Seeder
                 $this->evento($estudiantes[1], 'FOTO_SOLICITADA', 'solicitudes_foto', $foto->id, true);
 
                 $cuenta('validador.inactivo', 'Tomás Enrique Valladares', 14, ['rol' => 'VALIDADOR', 'activo' => false]);
+                $cuenta('admin.inactivo', 'Rolando José Matamoros', 15, ['rol' => 'ADMIN', 'activo' => false]);
+
+                $edicion = SolicitudEdicionPerfil::updateOrCreate(
+                    ['user_id' => $estudiantes[1]->id, 'estado' => 'PENDIENTE'],
+                    ['campus_id' => $campus->id, 'motivo' => 'Mi número de cuenta quedó con un dígito equivocado.', 'cambios' => [
+                        'numero_cuenta' => ['antes' => $estudiantes[1]->numero_cuenta, 'despues' => '9900000000099'],
+                    ]],
+                );
+                $this->evento($estudiantes[1], 'EDICION_PERFIL_SOLICITADA', 'solicitudes_edicion_perfil', $edicion->id, true);
 
                 $this->tutorias($estudiantes[1], $admin);
                 $this->tutoriasPruebaAsistencia($admin);

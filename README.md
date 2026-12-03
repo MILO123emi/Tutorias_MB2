@@ -51,15 +51,16 @@ Los correos terminan en `@demo.unicah.edu`. La sesión del navegador es una sola
 
 | Correo | Rol | Campus | Qué probar |
 |---|---|---|---|
-| `ADMIN_PRINCIPAL_EMAIL` del `.env` | Admin principal | `ADMIN_PRINCIPAL_CAMPUS` (por defecto San Isidro) | Resumen y No realizadas de su campus; Programa con datos globales, comparación y gráficas por sede; Evaluaciones; crear admins o validadores en cualquier sede. Entra con `ADMIN_PRINCIPAL_PASSWORD` |
-| `admin.isidro` | Admin | San Isidro | Gráficas de Resumen y No realizadas, Evaluaciones, citar y marcar revisado, postulación pendiente, crear y desactivar validadores, restablecer su contraseña, cambiar y quitar su foto sin aprobación |
+| `ADMIN_PRINCIPAL_EMAIL` del `.env` | Admin principal | `ADMIN_PRINCIPAL_CAMPUS` (por defecto San Isidro) | Resumen y No realizadas de su campus; Programa con datos globales, comparación y gráficas por sede; Evaluaciones; crear admins o validadores en cualquier sede; desactivar y activar admins (`admin.inactivo.isidro`); revisar ediciones de perfil de todas las sedes. Entra con `ADMIN_PRINCIPAL_PASSWORD` |
+| `admin.isidro` | Admin | San Isidro | Gráficas de Resumen y No realizadas, Evaluaciones, citar y marcar revisado, postulación pendiente, crear y desactivar validadores, restablecer su contraseña, cambiar y quitar su foto sin aprobación. Ediciones de perfil: 1 pendiente de `estudiante2.isidro`. No ve botones para desactivar admins |
 | `rectora.isidro` | Admin | San Isidro | Segunda admin del campus: ve lo mismo que `admin.isidro` |
 | `admin.pedro` | Admin | San Pedro y San Pablo | Que no aparezca nada de San Isidro; Evaluaciones solo de su campus |
 | `validador.isidro` | Validador | San Isidro | Solo ve Cuentas, Fotos y Perfil. Tiene 3 cuentas pendientes y 1 foto por revisar. Perfil sin foto. `/tutor/agenda` y `/admin/no-realizadas` dan 403 |
 | `validador.pedro` | Validador | San Pedro y San Pablo | 2 cuentas pendientes, ninguna de San Isidro |
 | `validador.inactivo.isidro` | Validador desactivado | San Isidro | El login lo rechaza como cuenta suspendida |
+| `admin.inactivo.isidro` | Admin desactivado | San Isidro | El login lo rechaza. El admin principal lo activa desde Administradores |
 | `estudiante1.isidro` | Estudiante | San Isidro | "Confirmar asistencia" en Mis tutorías (tutoría de hoy con Carlos Reyes). Tiene una postulación a tutor pendiente |
-| `estudiante2.isidro` | Estudiante | San Isidro | Historial con calificaciones, reservas a futuro y una solicitud de foto pendiente que se ve en Perfil |
+| `estudiante2.isidro` | Estudiante | San Isidro | Historial con calificaciones, reservas a futuro y una solicitud de foto pendiente que se ve en Perfil. Pidió cambiar su número de cuenta (edición pendiente) |
 | `estudiante1.pedro` | Estudiante | San Pedro y San Pablo | Explorar solo muestra tutores de su sede |
 | `ana.martinez` | Tutora | San Isidro | Agenda, horarios y "Reportar inasistencia" (tutoría de hoy con `estudiante2.isidro`). Mis materias |
 | `carlos.reyes` | Tutor | San Isidro | Ya no tiene "Confirmar asistencia"; eso lo hace el estudiante |
@@ -78,6 +79,7 @@ Las tutorías de asistencia usan la hora en punto más reciente del día en que 
 5. Con `ana.martinez`, cambiá tus materias en Mis materias y reportá la inasistencia de hoy.
 6. Con `estudiante1.isidro`, confirmá la asistencia de hoy y calificá la tutoría.
 7. Con `admin.pedro` y `validador.pedro`, comprobá que no se ve nada de San Isidro.
+8. Con `admin.isidro`, aprobá o rechazá la edición de perfil de `estudiante2.isidro`. Con el admin principal, activá `admin.inactivo.isidro`.
 
 Si probás la app Android, usá las mismas cuentas. Revisá también las pantallas a 375 px de ancho; Perfil del estudiante es la que más conviene mirar.
 
@@ -108,6 +110,7 @@ La demostración se carga aparte con `DemoSeeder`. Los correos de esta tabla ter
 | `rectora.isidro` | Segunda administradora de San Isidro |
 | `validador.isidro`, `validador.pedro` | Validación de San Isidro y San Pedro y San Pablo, respectivamente |
 | `validador.inactivo.isidro` | Validador desactivado de San Isidro |
+| `admin.inactivo.isidro` | Admin desactivado de San Isidro |
 | `estudiante1.isidro` a `estudiante6.isidro` | Estudiantes aprobados de San Isidro (el primero tiene postulación pendiente) |
 | `estudiante1.pedro` a `estudiante3.pedro` | Estudiantes aprobados de San Pedro y San Pablo (el primero tiene postulación pendiente) |
 | `pendiente1.isidro` a `pendiente3.isidro`, `pendiente1.pedro` a `pendiente2.pedro` | Estudiantes pendientes |
