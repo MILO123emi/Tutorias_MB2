@@ -33,13 +33,13 @@ useMotion(root);
           <div>
             <p class="marca-ceja" data-enter>Tutorías de becados · UNICAH</p>
             <h1 class="mt-5">
-              <PalabrasEntrada texto="Tu próxima materia," /><br /><PalabrasEntrada
+              <PalabrasEntrada texto="Su próxima materia," /><br /><PalabrasEntrada
                 texto="con más confianza."
               />
             </h1>
             <p class="mt-6 max-w-lg text-lg text-blue-100" data-enter>
-              En <ShinyText>Magnus Academy</ShinyText> conectás con estudiantes que te ayudan a
-              entender. Elegí un tutor, encontrá tu horario y aprendé en comunidad.
+              En <ShinyText>Magnus Academy</ShinyText> usted conecta con estudiantes que le ayudan a
+              entender. Elija un tutor, encuentre su horario y aprenda en comunidad.
             </p>
             <div class="mt-8" data-enter>
               <Link
@@ -54,30 +54,30 @@ useMotion(root);
       </section>
       <section class="contenedor welcome-pasos py-16">
         <p class="marca-ceja text-primary">Un paso a la vez</p>
-        <h2 class="mt-3 text-3xl font-extrabold">Así empieza tu próxima tutoría</h2>
+        <h2 class="mt-3 text-3xl font-extrabold">Así empieza su próxima tutoría</h2>
         <div class="mt-8 grid gap-5 md:grid-cols-3">
           <article class="tarjeta paso-bienvenida p-6" data-enter>
             <Search class="text-primary" :size="28" />
             <span class="paso-numero" aria-hidden="true">01</span>
-            <h3 class="mt-5 text-lg font-extrabold">Encontrá apoyo</h3>
+            <h3 class="mt-5 text-lg font-extrabold">Encuentre apoyo</h3>
             <p class="mt-3 text-sm text-muted-foreground">
-              Buscá tutores por materia, carrera y modalidad.
+              Busque tutores por materia, carrera y modalidad.
             </p>
           </article>
           <article class="tarjeta paso-bienvenida p-6" data-enter>
             <CalendarDays class="text-primary" :size="28" />
             <span class="paso-numero" aria-hidden="true">02</span>
-            <h3 class="mt-5 text-lg font-extrabold">Elegí tu horario</h3>
+            <h3 class="mt-5 text-lg font-extrabold">Elija su horario</h3>
             <p class="mt-3 text-sm text-muted-foreground">
-              Consultá los bloques disponibles y enviá tu solicitud.
+              Consulte los bloques disponibles y envíe su solicitud.
             </p>
           </article>
           <article class="tarjeta paso-bienvenida p-6" data-enter>
             <GraduationCap class="text-primary" :size="28" />
             <span class="paso-numero" aria-hidden="true">03</span>
-            <h3 class="mt-5 text-lg font-extrabold">Aprendé y compartí</h3>
+            <h3 class="mt-5 text-lg font-extrabold">Aprenda y comparta</h3>
             <p class="mt-3 text-sm text-muted-foreground">
-              Asistí a tu tutoría y contanos cómo te fue.
+              Asista a su tutoría y cuéntenos cómo le fue.
             </p>
           </article>
         </div>

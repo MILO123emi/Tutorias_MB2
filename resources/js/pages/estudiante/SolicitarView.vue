@@ -35,17 +35,17 @@ const enviando = ref(false);
 const validar = () => {
   const tema = form.tema.trim();
   const desc = form.descripcion.trim();
-  errores.materia = form.materia ? "" : "Elegí una materia de la lista.";
+  errores.materia = form.materia ? "" : "Elija una materia de la lista.";
   errores.tema = !tema
     ? "El tema es obligatorio."
     : tema.length < TEMA.min
-      ? `Escribí al menos ${TEMA.min} caracteres.`
+      ? `Escriba al menos ${TEMA.min} caracteres.`
       : tema.length > TEMA.max
         ? `Máximo ${TEMA.max} caracteres.`
         : "";
   errores.descripcion =
     desc.length < DESC.min
-      ? `Escribí al menos ${DESC.min} caracteres (${desc.length}/${DESC.min}).`
+      ? `Escriba al menos ${DESC.min} caracteres (${desc.length}/${DESC.min}).`
       : desc.length > DESC.max
         ? `Máximo ${DESC.max} caracteres.`
         : "";
@@ -85,17 +85,17 @@ import SelectMarca from "@/components/magnus/SelectMarca.vue";
 
 <template>
   <div>
-    <BandaMarca title="Solicitar tutoría" subtitle="Contanos qué necesitás repasar." back corto />
+    <BandaMarca title="Solicitar tutoría" subtitle="Cuéntenos qué necesita repasar." back corto />
     <div class="contenedor contenido-flotante solicitud-grid">
       <form class="tarjeta space-y-6 p-6" data-enter @submit.prevent="enviar">
-        <p class="marca-ceja text-primary">01 · Prepará tu tutoría</p>
+        <p class="marca-ceja text-primary">01 · Prepare su tutoría</p>
         <SelectMarca
           v-model="form.materia"
           label="Materia"
           :items="materias"
           item-title="nombre"
           item-value="id"
-          placeholder="Seleccioná la materia"
+          placeholder="Seleccione la materia"
           :error-messages="errores.materia"
           @update:model-value="errores.materia = ''"
         /><CampoMarca
@@ -108,7 +108,7 @@ import SelectMarca from "@/components/magnus/SelectMarca.vue";
           v-model="form.descripcion"
           textarea
           label="Descripción"
-          placeholder="Contale al tutor qué necesitás repasar"
+          placeholder="Cuéntele al tutor qué necesita repasar"
           rows="5"
           :error-messages="errores.descripcion"
           @update:model-value="errores.descripcion = ''"
@@ -117,7 +117,7 @@ import SelectMarca from "@/components/magnus/SelectMarca.vue";
         }}</BotonMarca>
       </form>
       <aside class="tarjeta self-start p-6 lg:sticky lg:top-6">
-        <p class="marca-ceja text-primary">02 · Tu horario elegido</p>
+        <p class="marca-ceja text-primary">02 · Su horario elegido</p>
         <div class="mt-5 flex items-center gap-4">
           <UserAvatar :size="64" :src="tutor.foto_url" :nombre="tutor.name" />
           <h2 class="text-lg font-extrabold">{{ bloque.tutor }}</h2>

@@ -22,7 +22,7 @@ class FotoRevisada extends Notification
             'solicitud_id' => $this->solicitud->id,
             'estado' => $this->estado,
             'titulo' => $aprobada ? 'Foto de perfil aprobada' : 'Foto de perfil rechazada',
-            'mensaje' => $aprobada ? 'Tu foto de perfil fue aprobada.' : 'Tu foto de perfil fue rechazada.',
+            'mensaje' => $aprobada ? 'Su foto de perfil fue aprobada.' : 'Su foto de perfil fue rechazada.',
             'motivo' => $this->motivo,
         ];
     }

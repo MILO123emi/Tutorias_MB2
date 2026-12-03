@@ -71,7 +71,7 @@ test('solo se califican tutorías completadas', function (string $estado) {
     Sanctum::actingAs($tutoria->estudiante);
 
     $this->postJson("/api/v1/tutorias/{$tutoria->id}/calificar", ['puntuacion' => 5])
-        ->assertConflict()->assertJsonPath('message', 'Solo puedes calificar una tutoría que se realizó.');
+        ->assertConflict()->assertJsonPath('message', 'Solo puede calificar una tutoría que se realizó.');
 })->with(['CONFIRMADA', 'CANCELADA_ESTUDIANTE']);
 
 test('solo el estudiante de la tutoría puede calificar', function (string $actor) {

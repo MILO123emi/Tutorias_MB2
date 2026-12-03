@@ -34,7 +34,7 @@ const registro = computed(() => page.component.includes("registro"));
           <span class="auth-highlight"><PalabrasEntrada texto="más lejos." /></span>
         </h2>
         <p class="mt-5 max-w-sm text-blue-100">
-          Encontrá apoyo para tus materias o compartí lo que sabés con otros estudiantes.
+          Encuentre apoyo para sus materias o comparta lo que sabe con otros estudiantes.
         </p>
         <Mascota :tipo="registro ? 'saludo' : 'feliz'" flotar class="mt-6" />
       </div>
@@ -59,7 +59,7 @@ const registro = computed(() => page.component.includes("registro"));
         ><LogoMagnus :size="40" />Magnus Academy</Link
       >
       <div class="w-full max-w-md">
-        <p class="marca-ceja text-primary">Tu comunidad universitaria</p>
+        <p class="marca-ceja text-primary">Su comunidad universitaria</p>
         <h1 class="mt-3 text-3xl font-extrabold"><PalabrasEntrada :texto="title" /></h1>
         <p v-if="description" class="mt-3 mb-8 text-sm text-muted-foreground">{{ description }}</p>
         <slot />

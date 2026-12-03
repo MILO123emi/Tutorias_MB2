@@ -35,14 +35,15 @@ class ValidacionCuentaService
     {
         return DB::transaction(function () use ($actor, $usuario, $resultado, $categoria, $motivo) {
             $usuario = User::whereKey($usuario->id)->lockForUpdate()->firstOrFail();
-            abort_if($actor->id === $usuario->id, 403, 'No podés revisar tu propia cuenta.');
+            abort_if($actor->id === $usuario->id, 403, 'No puede revisar su propia cuenta.');
             abort_unless($usuario->estado_cuenta === 'PENDIENTE', 409, 'Esta cuenta ya fue revisada.');
-            abort_if(in_array($usuario->rol, ['ADMIN', 'VALIDADOR'], true), 403, 'No podés revisar esta cuenta.');
+            abort_if(in_array($usuario->rol, ['ADMIN', 'VALIDADOR'], true), 403, 'No puede revisar esta cuenta.');
             abort_unless($this->alcance->mismoCampus($actor, $usuario), 404);
             ValidacionCuenta::create(['user_id' => $usuario->id, 'resultado' => $resultado, 'categoria_motivo' => $categoria, 'motivo' => $motivo, 'revisado_por' => $actor->id]);
             $usuario->forceFill(['estado_cuenta' => $resultado, 'revision_solicitada_at' => null])->save();
             $this->bitacora->marcarRevisados($actor, 'CUENTA_SOLICITADA', 'users', $usuario->id);
-            $this->bitacora->registrar($actor, 'CUENTA_'.$resultado, 'users', $usuario->id);
+            $this->bitacora->registrar($actor, 'CUENTA_'.$resultado, 'users', $usuario->id,
+                ($resultado === 'APROBADA' ? 'Aprobó' : 'Rechazó')." la cuenta de {$usuario->name}.");
             $notificacion = new CuentaRevisada($resultado, $categoria, $motivo);
             $usuario->notifyNow($notificacion, ['database']);
             DB::afterCommit(function () use ($usuario, $resultado, $categoria, $motivo, $notificacion): void {

@@ -23,7 +23,7 @@ class EnsureCuentaAprobada
             return $next($request);
         }
         if ($request->is('api/*')) {
-            return response()->json($user->estado_cuenta === 'RECHAZADA' ? ['message' => 'Tu cuenta fue rechazada. Revisá el motivo y corregí tus datos.', 'codigo' => 'CUENTA_RECHAZADA'] : ['message' => 'Tu cuenta está en revisión.', 'codigo' => 'CUENTA_PENDIENTE'], 403);
+            return response()->json($user->estado_cuenta === 'RECHAZADA' ? ['message' => 'Su cuenta fue rechazada. Revise el motivo y corrija sus datos.', 'codigo' => 'CUENTA_RECHAZADA'] : ['message' => 'Su cuenta está en revisión.', 'codigo' => 'CUENTA_PENDIENTE'], 403);
         }
 
         return redirect('/cuenta/revision');

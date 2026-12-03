@@ -45,7 +45,7 @@ const textos = computed(() =>
       }
     : {
         titulo: "Reportar inasistencia",
-        mensaje: "Contá qué pasó. Bienestar revisará el reporte.",
+        mensaje: "Cuente qué pasó. Bienestar revisará el reporte.",
         boton: "Enviar reporte",
       },
 );
@@ -87,7 +87,7 @@ import CargaLista from "@/components/magnus/CargaLista.vue";
 
 <template>
   <div>
-    <BandaMarca title="Agenda" subtitle="Las tutorías que vas a dar." brand>
+    <BandaMarca title="Agenda" subtitle="Las tutorías que dará." brand>
       <div class="tab-bar max-w-lg" style="--tabs: 3">
         <span
           class="tab-indicator"
@@ -125,10 +125,10 @@ import CargaLista from "@/components/magnus/CargaLista.vue";
           v-if="!lista.length"
           :texto="
             tab === 'hoy'
-              ? 'No tenés tutorías para hoy.'
+              ? 'No tiene tutorías para hoy.'
               : tab === 'proximas'
-                ? 'No tenés tutorías próximas.'
-                : 'Todavía no tenés tutorías en el historial.'
+                ? 'No tiene tutorías próximas.'
+                : 'Todavía no tiene tutorías en el historial.'
           "
         />
       </CargaLista>

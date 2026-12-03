@@ -37,7 +37,7 @@ defineOptions({
       <Heading
         variant="small"
         title="Cambiar contraseña"
-        description="Usá una contraseña larga y única para proteger tu cuenta."
+        description="Use una contraseña larga y única para proteger su cuenta."
       />
 
       <Form

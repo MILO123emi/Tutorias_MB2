@@ -12,7 +12,7 @@ import { update } from "@/routes/password";
 defineOptions({
   layout: {
     title: "Restablecer contraseña",
-    description: "Elegí una contraseña nueva para tu cuenta.",
+    description: "Elija una contraseña nueva para su cuenta.",
   },
 });
 

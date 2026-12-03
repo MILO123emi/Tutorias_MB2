@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\CabecerasSeguridad;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureAdminPrincipal;
 use App\Http\Middleware\EnsureCuentaActiva;
@@ -28,6 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+        $middleware->append(CabecerasSeguridad::class);
 
         $middleware->web(append: [
             HandleAppearance::class,
@@ -52,18 +54,18 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // El API siempre responde {"message": "..."} en español y sin nombres internos de modelos.
         $exceptions->render(fn (AuthenticationException $e, Request $request) => $request->is('api/*')
-            ? response()->json(['message' => 'Tu sesión venció. Inicia sesión de nuevo.'], 401)
+            ? response()->json(['message' => 'Su sesión venció. Inicie sesión de nuevo.'], 401)
             : null);
         $exceptions->render(fn (NotFoundHttpException $e, Request $request) => $request->is('api/*')
-            ? response()->json(['message' => 'No encontramos lo que buscabas.'], 404)
+            ? response()->json(['message' => 'No encontramos lo que buscaba.'], 404)
             : null);
         $exceptions->render(fn (ThrottleRequestsException $e, Request $request) => $request->is('api/*')
-            ? response()->json(['message' => 'Demasiados intentos. Espera un momento.'], 429, $e->getHeaders())
+            ? response()->json(['message' => 'Demasiados intentos. Espere un momento.'], 429, $e->getHeaders())
             : null);
         // Los 403 con mensaje propio (cuenta suspendida, rol) se conservan.
         $exceptions->render(fn (AccessDeniedHttpException $e, Request $request) => $request->is('api/*')
             ? response()->json(['message' => $e->getMessage() === 'This action is unauthorized.' || $e->getMessage() === ''
-                ? 'No tienes permiso para realizar esta acción.'
+                ? 'No tiene permiso para realizar esta acción.'
                 : $e->getMessage()], 403)
             : null);
     })->create();

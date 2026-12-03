@@ -166,12 +166,12 @@ class TutoriaService
             $participantes = User::whereIn('id', [$estudiante->id, $datos['tutor_id']])
                 ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             $estudiante = $participantes->get($estudiante->id);
-            abort_unless($estudiante?->activo, 403, 'Tu cuenta está suspendida.');
+            abort_unless($estudiante?->activo, 403, 'Su cuenta está suspendida.');
             Gate::forUser($estudiante)->authorize('create', Tutoria::class);
             $tutor = $participantes->get($datos['tutor_id']);
 
             if ($tutor?->id === $estudiante->id) {
-                throw ValidationException::withMessages(['tutor_id' => 'No puedes reservar una tutoría contigo mismo.']);
+                throw ValidationException::withMessages(['tutor_id' => 'No puede reservar una tutoría consigo mismo.']);
             }
             if (! $tutor?->activo || ! $tutor->esTutorAprobado()) {
                 throw ValidationException::withMessages(['tutor_id' => 'El tutor no está disponible.']);
@@ -201,7 +201,7 @@ class TutoriaService
             }
             if (Tutoria::where('estudiante_id', $estudiante->id)->where('fecha', $datos['fecha'])
                 ->where('hora_inicio', $hora)->ocupanBloque()->lockForUpdate()->first(['id'])) {
-                throw ValidationException::withMessages(['hora_inicio' => 'Ya tienes una tutoría a esa hora.']);
+                throw ValidationException::withMessages(['hora_inicio' => 'Ya tiene una tutoría a esa hora.']);
             }
             $limite = $this->parametros->entero('max_tutorias_por_dia');
             if ($limite !== null && $reservas->count() >= $limite) {

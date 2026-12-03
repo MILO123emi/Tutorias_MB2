@@ -57,10 +57,10 @@ import { Star } from "@lucide/vue";
     </div>
 
     <div v-if="confirmada && !empezo" class="info-suave mt-3">
-      Si no vas a poder asistir, cancelá con tiempo para que el tutor libere la hora.
+      Si no podrá asistir, cancele con tiempo para que el tutor libere la hora.
     </div>
     <div v-else-if="reportable" class="info-suave mt-3">
-      ¿El tutor no llegó? Reportalo y Bienestar revisará lo que pasó.
+      ¿El tutor no llegó? Repórtelo y Bienestar revisará lo que pasó.
     </div>
 
     <div

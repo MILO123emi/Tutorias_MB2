@@ -14,8 +14,13 @@ const tutores = computed(() =>
     totalCalificaciones: t.total_calificaciones,
   })),
 );
-const materiasDisponibles = computed(() => props.materias?.data ?? []);
 const page = usePage();
+// Con "Mi carrera" solo se ofrecen las materias de la carrera del estudiante.
+const materiasDisponibles = computed(() => {
+  const todas = props.materias?.data ?? [];
+  const miCarrera = page.props.auth?.user?.carrera_id;
+  return carrera.value === "mi" && miCarrera ? todas.filter((m) => m.carrera_id === miCarrera) : todas;
+});
 const filtros = new URL(page.url, "http://x").searchParams;
 const buscar = ref(filtros.get("buscar") ?? "");
 const carrera = ref(
@@ -58,14 +63,14 @@ const limpiar = () => {
 };
 import { Search } from "@lucide/vue";
 
-import SelectMarca from "@/components/magnus/SelectMarca.vue";
+import BuscadorMateria from "@/components/magnus/BuscadorMateria.vue";
 import ListaAnimada from "@/components/magnus/ListaAnimada.vue";
 import CargaLista from "@/components/magnus/CargaLista.vue";
 </script>
 
 <template>
   <div>
-    <BandaMarca title="Encontrá tu próximo tutor" subtitle="Un poco de apoyo hace la diferencia.">
+    <BandaMarca title="Encuentre su próximo tutor" subtitle="Un poco de apoyo hace la diferencia.">
       <div class="tarjeta flex items-center gap-3 px-5 py-2">
         <Search :size="22" class="text-primary" /><label for="buscar-tutor" class="sr-only"
           >Buscar tutor por nombre</label
@@ -74,7 +79,7 @@ import CargaLista from "@/components/magnus/CargaLista.vue";
           v-model="buscar"
           class="min-h-12 min-w-0 flex-1 bg-transparent text-foreground outline-none"
           type="search"
-          placeholder="¿Con quién querés aprender?"
+          placeholder="¿Con quién desea aprender?"
           @input="buscarDatos"
         />
       </div>
@@ -104,17 +109,10 @@ import CargaLista from "@/components/magnus/CargaLista.vue";
             Todas las carreras</button
           >
         </div>
-        <SelectMarca
+        <BuscadorMateria
           v-model="materia"
-          label="Materia"
-          class="select-chip max-w-xs"
-          hide-label
-          placeholder="Materia"
-          :items="materiasDisponibles"
-          item-title="nombre"
-          item-value="id"
-          return-object
-          clearable
+          class="w-full sm:max-w-sm"
+          :materias="materiasDisponibles"
           @update:model-value="buscarDatos"
         />
         <div role="group" aria-label="Modalidad" class="inline-flex gap-3">

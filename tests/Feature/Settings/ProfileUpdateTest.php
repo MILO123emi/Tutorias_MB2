@@ -42,7 +42,7 @@ test('email verification status remains unchanged with a phone update', function
     expect($user->refresh()->email_verified_at)->not->toBeNull();
 });
 
-test('user can delete their account', function () {
+test('eliminar la cuenta la deja inactiva sin borrar datos', function () {
     $user = User::factory()->create();
 
     $response = $this
@@ -56,7 +56,9 @@ test('user can delete their account', function () {
         ->assertRedirect(route('home'));
 
     $this->assertGuest();
-    expect($user->fresh())->toBeNull();
+    expect($user->fresh())->not->toBeNull()
+        ->and($user->fresh()->activo)->toBeFalse();
+    $this->assertDatabaseHas('bitacora', ['tipo_evento' => 'CUENTA_DESACTIVADA', 'entidad_id' => $user->id]);
 });
 
 test('correct password must be provided to delete account', function () {

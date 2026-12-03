@@ -10,6 +10,7 @@ use App\Http\Requests\SubirFotoRequest;
 use App\Models\Campus;
 use App\Models\Carrera;
 use App\Services\EdicionPerfilService;
+use App\Services\PanelGestionService;
 use App\Services\PerfilService;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
@@ -72,20 +73,21 @@ class ProfileController extends Controller
     {
         $ediciones->solicitar($request->user(), $request->validated());
 
-        return to_route('profile.edit')->with('ok', 'Solicitud enviada. Te avisamos cuando la revisen.');
+        return to_route('profile.edit')->with('ok', 'La solicitud se envió. Le avisaremos cuando la revisen.');
     }
 
     /**
      * Delete the user's profile.
      */
-    public function destroy(ProfileDeleteRequest $request): RedirectResponse
+    public function destroy(ProfileDeleteRequest $request, PanelGestionService $gestion): RedirectResponse
     {
         $user = $request->user();
-        abort_if($user->esAdminPrincipal(), 403, 'No podés eliminar la cuenta del administrador principal.');
+        abort_if($user->esAdminPrincipal(), 403, 'No se puede eliminar la cuenta de un administrador principal.');
 
         Auth::logout();
 
-        $user->delete();
+        // No se borran datos: la cuenta queda inactiva y el admin principal puede activarla.
+        $gestion->desactivarCuentaPropia($user);
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

@@ -12,9 +12,17 @@ class CrearValidadorRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'unique:users,email'],
-            'password' => ['required', 'confirmed', Password::min(8)],
-            'campus_id' => [$this->user()->esAdminPrincipal() ? 'required' : 'prohibited', 'exists:campus,id'],
+            'password' => ['required', 'confirmed', Password::defaults()],
+            // El validador queda en el campus de quien lo crea.
+            'campus_id' => ['prohibited'],
             'user_id' => ['prohibited'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'email.unique' => 'Ese correo ya tiene una cuenta. Use un correo nuevo, distinto al del becado.',
         ];
     }
 }

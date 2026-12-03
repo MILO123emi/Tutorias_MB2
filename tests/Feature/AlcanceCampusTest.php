@@ -41,3 +41,15 @@ test('admin principal ve todas las sedes y puede filtrar la bandeja de cuentas p
     expect($ids)->toBe([$cuentaB->id]);
     expect($ids)->not->toContain($cuentaA->id);
 });
+
+test('admin de campus no puede marcar como revisada una no realizada de otra sede', function () {
+    $local = User::factory()->admin()->create();
+    $otroCampus = Campus::where('nombre', 'San Pedro y San Pablo')->firstOrFail();
+    $dueño = User::factory()->create(['campus_id' => $otroCampus->id]);
+    $tutoria = Tutoria::factory()->create(['estudiante_id' => $dueño->id]);
+    $noRealizada = TutoriaNoRealizada::create(['tutoria_id' => $tutoria->id, 'tipo' => 'SIN_CONFIRMAR']);
+
+    $this->actingAs($local)->post("/admin/no-realizadas/{$noRealizada->id}/revisar")->assertNotFound();
+
+    expect($noRealizada->fresh()->revisado_at)->toBeNull();
+});

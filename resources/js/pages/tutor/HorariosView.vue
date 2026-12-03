@@ -86,7 +86,7 @@ import DialogoMarca from "@/components/magnus/DialogoMarca.vue";
   <div>
     <BandaMarca
       title="Mis horarios"
-      subtitle="Elegí un bloque libre para publicarlo. Tocá uno publicado para quitarlo."
+      subtitle="Elija un bloque libre para publicarlo. Toque uno publicado para quitarlo."
       ><div class="tab-bar dias-horario" style="--tabs: 6">
         <span
           class="tab-indicator"

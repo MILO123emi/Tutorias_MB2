@@ -14,8 +14,10 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
+use Laravel\Fortify\Http\Responses\SuccessfulPasswordResetLinkRequestResponse;
 
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -24,7 +26,11 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Misma respuesta exista o no el correo: así no se puede averiguar quién tiene cuenta.
+        $this->app->bind(
+            FailedPasswordResetLinkRequestResponse::class,
+            fn () => new SuccessfulPasswordResetLinkRequestResponse('passwords.sent'),
+        );
     }
 
     /**
@@ -51,7 +57,7 @@ class FortifyServiceProvider extends ServiceProvider
 
             if (! $user->activo) {
                 throw ValidationException::withMessages([
-                    Fortify::username() => 'Tu cuenta está suspendida. Comunicate con Bienestar.',
+                    Fortify::username() => 'Su cuenta está suspendida. Comuníquese con Bienestar.',
                 ]);
             }
 

@@ -4,9 +4,9 @@
     <h2>Tutorías de becados</h2>
 
     @if ($tipo === 'RECUPERAR_PASS')
-        <p>Usa este código para restablecer tu contraseña:</p>
+        <p>Use este código para restablecer su contraseña:</p>
     @else
-        <p>Usa este código para verificar tu correo:</p>
+        <p>Use este código para verificar su correo:</p>
     @endif
 
     <p style="font-size: 32px; letter-spacing: 6px; font-weight: bold;">{{ $codigo }}</p>

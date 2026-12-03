@@ -17,7 +17,7 @@ interface Campus {
 }
 defineProps<{ correo: string; carreras: Carrera[]; campus: Campus[] }>();
 defineOptions({
-    layout: { title: "Completá tu perfil", description: "Últimos datos para crear tu cuenta" },
+    layout: { title: "Complete su perfil", description: "Últimos datos para crear su cuenta" },
 });
 const form = useForm({
     name: "",
@@ -66,7 +66,7 @@ onBeforeUnmount(liberarFoto);
                 :items="
                     campus.map((c) => ({ title: `${c.nombre} · ${c.ciudad}`, value: String(c.id) }))
                 "
-                placeholder="Elegí tu campus"
+                placeholder="Elija su campus"
                 :error-messages="form.errors.campus_id"
             />
             <CampoMarca
@@ -77,7 +77,7 @@ onBeforeUnmount(liberarFoto);
                 pattern="[0-9]{13}"
                 minlength="13"
                 maxlength="13"
-                hint="Ingresá los 13 dígitos, sin espacios ni guiones."
+                hint="Ingrese los 13 dígitos, sin espacios ni guiones."
                 :error-messages="form.errors.numero_cuenta"
             />
             <CampoMarca
@@ -85,14 +85,14 @@ onBeforeUnmount(liberarFoto);
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 required
-                hint="JPG, PNG o WebP. Máximo 4 MB. Revisá el tamaño antes de enviar."
+                hint="JPG, PNG o WebP. Máximo 4 MB. Revise el tamaño antes de enviar."
                 :error-messages="form.errors.foto"
                 @change="seleccionarFoto"
             />
             <figure v-if="vistaPrevia" class="flex items-center gap-3">
                 <img
                     :src="vistaPrevia"
-                    alt="Vista previa de tu foto de perfil"
+                    alt="Vista previa de su foto de perfil"
                     class="size-20 rounded-2xl object-cover"
                 />
                 <figcaption class="text-sm text-muted-foreground">
@@ -112,7 +112,7 @@ onBeforeUnmount(liberarFoto);
                 v-model="form.carrera_id"
                 label="Carrera"
                 :items="carreras.map((c) => ({ title: c.nombre, value: String(c.id) }))"
-                placeholder="Elegí tu carrera"
+                placeholder="Elija su carrera"
                 :error-messages="form.errors.carrera_id"
             />
             <CampoMarca
@@ -133,12 +133,12 @@ onBeforeUnmount(liberarFoto);
                 required
                 autocomplete="new-password"
                 minlength="8"
-                hint="Usá al menos 8 caracteres."
+                hint="Use al menos 8 caracteres."
                 :error-messages="form.errors.password"
             />
             <CampoMarca
                 v-model="form.password_confirmation"
-                label="Confirmá tu contraseña"
+                label="Confirme su contraseña"
                 type="password"
                 required
                 autocomplete="new-password"

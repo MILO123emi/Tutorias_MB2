@@ -29,7 +29,7 @@ class ActualizarPasswordRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'current_password.required' => 'Tenés que escribir tu contraseña actual.',
+            'current_password.required' => 'Debe escribir su contraseña actual.',
             'password.required' => 'La nueva contraseña es obligatoria.',
             'password.confirmed' => 'Las contraseñas no coinciden.',
         ];

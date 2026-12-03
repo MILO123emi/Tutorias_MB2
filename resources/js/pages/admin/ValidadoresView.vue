@@ -1,47 +1,26 @@
 <script setup>
-import { router, useForm, usePage } from "@inertiajs/vue3";
-import { computed, ref, watch } from "vue";
-import { Copy, Eye, EyeOff } from "@lucide/vue";
+import { computed, ref } from "vue";
+import { useForm, usePage } from "@inertiajs/vue3";
+import { Info } from "@lucide/vue";
 import BandaMarca from "@/components/magnus/BandaMarca.vue";
 import BotonMarca from "@/components/magnus/BotonMarca.vue";
 import CampoMarca from "@/components/magnus/CampoMarca.vue";
-import SelectMarca from "@/components/magnus/SelectMarca.vue";
+import CampoClave from "@/components/magnus/CampoClave.vue";
 import EstadoVacio from "@/components/magnus/EstadoVacio.vue";
 import ListaAnimada from "@/components/magnus/ListaAnimada.vue";
 import CargaLista from "@/components/magnus/CargaLista.vue";
 import PaginacionPanel from "@/components/PaginacionPanel.vue";
 import DialogoMarca from "@/components/magnus/DialogoMarca.vue";
 
-const props = defineProps({ validadores: Object, campus: Array, claveValidador: Object });
+defineProps({ validadores: Object });
 const page = usePage();
+const campusPropio = computed(() => page.props.auth?.user?.campus?.nombre);
 const form = useForm({
     name: "",
     email: "",
     password: "",
     password_confirmation: "",
-    campus_id: null,
 });
-const confirmacion = ref(null);
-const confirmacionAbierta = computed({
-    get: () => !!confirmacion.value,
-    set: (abierta) => {
-        if (!abierta) confirmacion.value = null;
-    },
-});
-const claveAbierta = ref(false);
-const mostrarClave = ref(false);
-const copiada = ref(false);
-watch(
-    () => props.claveValidador,
-    (clave) => {
-        if (clave?.password) {
-            mostrarClave.value = false;
-            copiada.value = false;
-            claveAbierta.value = true;
-        }
-    },
-    { immediate: true },
-);
 function crear() {
     form.post("/admin/validadores", {
         preserveScroll: true,
@@ -49,39 +28,71 @@ function crear() {
         onError: () => form.reset("password", "password_confirmation"),
     });
 }
+const estado = useForm({});
+// Desactivar pide confirmación, igual que con los administradores; activar va directo.
+const aDesactivar = ref(null);
+const confirmacionAbierta = computed({
+    get: () => !!aDesactivar.value,
+    set: (abierta) => {
+        if (!abierta) aDesactivar.value = null;
+    },
+});
 function cambiarActivo(persona) {
-    const url = `/admin/validadores/${persona.id}`;
-    if (persona.activo) form.delete(url, { preserveScroll: true });
-    else form.post(`${url}/activar`, { preserveScroll: true });
+    if (persona.activo) aDesactivar.value = persona;
+    else estado.post(`/admin/validadores/${persona.id}/activar`, { preserveScroll: true });
 }
-function restablecerClave() {
-    if (!confirmacion.value) return;
-    router.post(
-        `/admin/validadores/${confirmacion.value.id}/restablecer-clave`,
-        {},
-        {
-            preserveScroll: true,
-            onSuccess: () => {
-                confirmacion.value = null;
-            },
+function desactivar() {
+    estado.delete(`/admin/validadores/${aDesactivar.value.id}`, {
+        preserveScroll: true,
+        onFinish: () => (aDesactivar.value = null),
+    });
+}
+
+// El admin escribe la contraseña nueva del validador.
+const aCambiar = ref(null);
+const claveForm = useForm({ password: "", password_confirmation: "" });
+const dialogoClave = computed({
+    get: () => !!aCambiar.value,
+    set: (abierto) => {
+        if (!abierto) aCambiar.value = null;
+    },
+});
+function abrirClave(persona) {
+    claveForm.reset();
+    claveForm.clearErrors();
+    aCambiar.value = persona;
+}
+function cambiarClave() {
+    claveForm.post(`/admin/validadores/${aCambiar.value.id}/restablecer-clave`, {
+        preserveScroll: true,
+        onSuccess: () => {
+            aCambiar.value = null;
+            claveForm.reset();
         },
-    );
-}
-async function copiarClave() {
-    await navigator.clipboard.writeText(props.claveValidador.password);
-    copiada.value = true;
+    });
 }
 </script>
 
 <template>
     <div>
-        <BandaMarca title="Validadores" subtitle="Creá cuentas para revisar cuentas y fotos." />
+        <BandaMarca title="Validadores" subtitle="Cree cuentas para revisar cuentas y fotos." />
         <section class="contenedor pagina space-y-6 pt-6">
             <p v-if="page.props.errors?.general" role="alert" class="campo-error">
                 {{ page.props.errors.general }}
             </p>
             <form class="tarjeta space-y-4 p-5" @submit.prevent="crear">
                 <h2 class="titulo-seccion">Crear validador</h2>
+                <p class="info-suave flex gap-2 text-sm">
+                    <Info :size="18" class="mt-0.5 shrink-0" aria-hidden="true" />
+                    <span>
+                        Es una cuenta temporal de trabajo. Use un correo nuevo, distinto al del
+                        becado: si ese correo ya tiene una cuenta, el sistema no permite crearla.
+                        El correo no necesita verificación.
+                        <template v-if="campusPropio">
+                            El validador queda en el campus {{ campusPropio }}.
+                        </template>
+                    </span>
+                </p>
                 <div class="grid gap-4 sm:grid-cols-2">
                     <CampoMarca
                         v-model="form.name"
@@ -92,38 +103,36 @@ async function copiarClave() {
                     />
                     <CampoMarca
                         v-model="form.email"
-                        label="Correo"
+                        label="Correo de la cuenta temporal"
                         type="email"
                         required
                         maxlength="255"
+                        placeholder="validador1@unicah.edu"
                         :error-messages="form.errors.email"
                     />
-                    <CampoMarca
+                    <CampoClave
                         v-model="form.password"
                         label="Contraseña"
-                        type="password"
                         autocomplete="new-password"
                         required
                         minlength="8"
+                        hint="Mínimo 8 caracteres."
                         :error-messages="form.errors.password"
                     />
-                    <CampoMarca
+                    <CampoClave
                         v-model="form.password_confirmation"
-                        label="Confirmá la contraseña"
-                        type="password"
+                        label="Confirme la contraseña"
                         autocomplete="new-password"
                         required
                         minlength="8"
                     />
-                    <SelectMarca
-                        v-if="page.props.rol?.es_admin_principal"
-                        v-model="form.campus_id"
-                        label="Campus (obligatorio)"
-                        :items="campus.map((c) => ({ title: c.nombre, value: c.id }))"
-                        :error-messages="form.errors.campus_id"
-                    />
                 </div>
-                <BotonMarca type="submit" :disabled="form.processing">Crear validador</BotonMarca>
+                <p v-if="form.errors.campus_id" role="alert" class="campo-error">
+                    {{ form.errors.campus_id }}
+                </p>
+                <BotonMarca type="submit" :disabled="form.processing">
+                    {{ form.processing ? "Creando…" : "Crear validador" }}
+                </BotonMarca>
             </form>
             <CargaLista>
                 <ListaAnimada
@@ -141,20 +150,18 @@ async function copiarClave() {
                         <h2 class="titulo-seccion">{{ persona.name }}</h2>
                         <p>{{ persona.email }}</p>
                         <p>{{ persona.campus?.nombre || "Sin campus" }}</p>
-                        <p>{{ persona.activo ? "Activo" : "Inactivo" }}</p>
-                        <BotonMarca
-                            class="mt-3"
-                            :variante="persona.activo ? 'peligro' : 'contorno'"
-                            :disabled="form.processing"
-                            @click="cambiarActivo(persona)"
-                            >{{ persona.activo ? "Desactivar" : "Activar" }}</BotonMarca
-                        >
-                        <BotonMarca
-                            class="mt-3 sm:ml-2"
-                            variante="contorno"
-                            @click="confirmacion = persona"
-                            >Restablecer contraseña</BotonMarca
-                        >
+                        <span class="chip mt-2">{{ persona.activo ? "Activo" : "Inactivo" }}</span>
+                        <div class="mt-4 flex flex-wrap gap-2">
+                            <BotonMarca
+                                :variante="persona.activo ? 'peligro' : 'contorno'"
+                                :disabled="estado.processing"
+                                @click="cambiarActivo(persona)"
+                                >{{ persona.activo ? "Desactivar" : "Activar" }}</BotonMarca
+                            >
+                            <BotonMarca variante="contorno" @click="abrirClave(persona)"
+                                >Cambiar contraseña</BotonMarca
+                            >
+                        </div>
                     </article>
                 </ListaAnimada>
                 <EstadoVacio v-else mascota="pulgar" texto="Todavía no hay validadores." />
@@ -164,50 +171,44 @@ async function copiarClave() {
 
         <DialogoMarca
             v-model="confirmacionAbierta"
-            titulo="Restablecer contraseña"
-            :descripcion="`La clave actual va a dejar de funcionar. ¿Querés generar una nueva para ${confirmacion?.name}?`"
+            titulo="Desactivar validador"
+            :descripcion="`${aDesactivar?.name} no podrá iniciar sesión y se cerrarán sus sesiones abiertas. Puede activarlo de nuevo cuando lo necesite.`"
         >
             <div class="acciones-dialogo">
-                <BotonMarca variante="contorno" @click="confirmacionAbierta = false"
-                    >Cancelar</BotonMarca
-                >
-                <BotonMarca @click="restablecerClave">Restablecer contraseña</BotonMarca>
+                <BotonMarca variante="contorno" @click="confirmacionAbierta = false">Cancelar</BotonMarca>
+                <BotonMarca variante="peligro" :disabled="estado.processing" @click="desactivar">Desactivar</BotonMarca>
             </div>
         </DialogoMarca>
 
         <DialogoMarca
-            v-model="claveAbierta"
-            :titulo="`Clave nueva para ${props.claveValidador?.nombre}`"
-            descripcion="Anotala o copiala ahora. Cuando cerrés esta ventana no se puede volver a ver."
+            v-model="dialogoClave"
+            :titulo="`Cambiar contraseña de ${aCambiar?.name ?? ''}`"
+            descripcion="Escriba la contraseña nueva y entréguesela al validador. La contraseña anterior deja de funcionar y se cierran sus sesiones abiertas."
         >
-            <div class="flex items-center gap-2">
-                <output
-                    class="min-w-0 flex-1 break-all rounded-md border bg-muted p-3 font-mono text-center text-lg"
-                    aria-label="Nueva contraseña"
-                    >{{ mostrarClave ? props.claveValidador?.password : "••••••••••••" }}</output
-                >
-                <button
-                    type="button"
-                    class="boton-marca btn-contorno size-10"
-                    :aria-label="mostrarClave ? 'Ocultar contraseña' : 'Mostrar contraseña'"
-                    :aria-pressed="mostrarClave"
-                    @click="mostrarClave = !mostrarClave"
-                >
-                    <EyeOff v-if="mostrarClave" :size="18" /><Eye v-else :size="18" />
-                </button>
-                <button
-                    type="button"
-                    class="boton-marca btn-contorno size-10"
-                    aria-label="Copiar contraseña"
-                    @click="copiarClave"
-                >
-                    <Copy :size="18" />
-                </button>
-            </div>
-            <p v-if="copiada" role="status" class="text-sm">Contraseña copiada.</p>
-            <div class="acciones-dialogo">
-                <BotonMarca @click="claveAbierta = false">Cerrar</BotonMarca>
-            </div>
+            <form class="grid gap-4" @submit.prevent="cambiarClave">
+                <CampoClave
+                    v-model="claveForm.password"
+                    label="Contraseña nueva"
+                    autocomplete="new-password"
+                    required
+                    minlength="8"
+                    hint="Mínimo 8 caracteres."
+                    :error-messages="claveForm.errors.password"
+                />
+                <CampoClave
+                    v-model="claveForm.password_confirmation"
+                    label="Confirme la contraseña nueva"
+                    autocomplete="new-password"
+                    required
+                    minlength="8"
+                />
+                <div class="acciones-dialogo">
+                    <BotonMarca variante="contorno" @click="dialogoClave = false">Cancelar</BotonMarca>
+                    <BotonMarca type="submit" :disabled="claveForm.processing">
+                        {{ claveForm.processing ? "Guardando…" : "Guardar contraseña" }}
+                    </BotonMarca>
+                </div>
+            </form>
         </DialogoMarca>
     </div>
 </template>

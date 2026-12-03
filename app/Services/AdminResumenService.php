@@ -45,6 +45,7 @@ class AdminResumenService
             ->orderBy('hora_inicio')->orderBy('id')->get();
         $postulaciones = PerfilTutor::where('estado', 'PENDIENTE')->when($campus, fn ($q) => $q->whereHas('user', fn ($u) => $u->where('campus_id', $campus)))->count();
         $fotos = SolicitudFoto::pendientes()->when($campus, fn ($q) => $q->whereHas('user', fn ($u) => $u->where('campus_id', $campus)))->count();
+        $cuentas = User::where('rol', 'ESTUDIANTE')->where('estado_cuenta', 'PENDIENTE')->when($campus, fn ($q) => $q->where('campus_id', $campus))->count();
 
         return [
             'fecha' => $fecha,
@@ -54,7 +55,9 @@ class AdminResumenService
                 'eventos_sin_revisar' => Bitacora::pendientesDeAtencion()->when($campus, fn ($q) => $q->whereHas('actor', fn ($u) => $u->where('campus_id', $campus)))->count(),
                 'postulaciones_pendientes' => $postulaciones,
                 'fotos_pendientes' => $fotos,
-                'aprobaciones_pendientes' => $postulaciones + $fotos,
+                'cuentas_pendientes' => $cuentas,
+                // La pestaña Aprobaciones de la app junta cuentas, fotos y postulaciones.
+                'aprobaciones_pendientes' => $cuentas + $postulaciones + $fotos,
             ],
             'tutorias_hoy' => $tutorias,
         ];

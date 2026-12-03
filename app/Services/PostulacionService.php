@@ -29,9 +29,9 @@ class PostulacionService
             $perfil = PerfilTutor::where('user_id', $user->id)->lockForUpdate()->first();
             if ($perfil) {
                 match ($perfil->estado) {
-                    'PENDIENTE' => abort(409, 'Ya tienes una postulación pendiente de revisión.'),
+                    'PENDIENTE' => abort(409, 'Ya tiene una postulación pendiente de revisión.'),
                     'APROBADO' => abort(409, 'Ya eres tutor aprobado.'),
-                    'INACTIVO' => abort(409, 'Tu perfil de tutor está inactivo. Comunícate con Bienestar.'),
+                    'INACTIVO' => abort(409, 'Su perfil de tutor está inactivo. Comuníquese con Bienestar.'),
                     default => null,
                 };
             } else {
@@ -49,7 +49,7 @@ class PostulacionService
             try {
                 $perfil->save();
             } catch (UniqueConstraintViolationException) {
-                abort(409, 'Ya tienes una postulación pendiente de revisión.');
+                abort(409, 'Ya tiene una postulación pendiente de revisión.');
             }
 
             $user->materias()->sync($materias);

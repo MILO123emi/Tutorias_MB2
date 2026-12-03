@@ -24,7 +24,7 @@ class EdicionPerfilService
         return DB::transaction(function () use ($usuario, $datos): SolicitudEdicionPerfil {
             $usuario = User::whereKey($usuario->id)->lockForUpdate()->firstOrFail();
             abort_unless($usuario->rol === 'ESTUDIANTE', 403);
-            abort_if($usuario->edicionesPerfil()->where('estado', 'PENDIENTE')->exists(), 409, 'Ya tenés una solicitud de edición pendiente.');
+            abort_if($usuario->edicionesPerfil()->where('estado', 'PENDIENTE')->exists(), 409, 'Ya tiene una solicitud de edición pendiente.');
 
             $cambios = [];
             foreach (self::CAMPOS as $campo) {
@@ -54,7 +54,8 @@ class EdicionPerfilService
                 'cambios' => $cambios,
                 'motivo' => $datos['motivo'],
             ]);
-            $this->bitacora->registrar($usuario, 'EDICION_PERFIL_SOLICITADA', 'solicitudes_edicion_perfil', $solicitud->id);
+            $this->bitacora->registrar($usuario, 'EDICION_PERFIL_SOLICITADA', 'solicitudes_edicion_perfil', $solicitud->id,
+                "{$usuario->name} pidió cambiar sus datos del perfil.");
 
             return $solicitud->refresh()->load('user.campus', 'user.carrera');
         }, 3);
@@ -92,7 +93,7 @@ class EdicionPerfilService
         return DB::transaction(function () use ($admin, $solicitud): SolicitudEdicionPerfil {
             $solicitud = SolicitudEdicionPerfil::whereKey($solicitud->id)->lockForUpdate()->firstOrFail();
             abort_unless($admin->esAdmin(), 403);
-            abort_if($solicitud->user_id === $admin->id, 403, 'No podés revisar tu propia solicitud.');
+            abort_if($solicitud->user_id === $admin->id, 403, 'No puede revisar su propia solicitud.');
             abort_unless($admin->esAdminPrincipal() || ($solicitud->campus_id !== null && $solicitud->campus_id === $admin->campus_id), 404);
             abort_unless($solicitud->estado === 'PENDIENTE', 409, 'Esta solicitud ya fue revisada.');
 
@@ -120,7 +121,8 @@ class EdicionPerfilService
                 'revisado_at' => now(),
                 'motivo_rechazo' => null,
             ])->save();
-            $this->bitacora->registrar($admin, 'EDICION_PERFIL_APROBADA', 'solicitudes_edicion_perfil', $solicitud->id);
+            $this->bitacora->registrar($admin, 'EDICION_PERFIL_APROBADA', 'solicitudes_edicion_perfil', $solicitud->id,
+                "Aprobó el cambio de datos de {$usuario->name}.");
             Mail::to($usuario)->queue((new EdicionPerfilRevisadaMail('APROBADA'))->afterCommit());
 
             return $solicitud->load('user.campus', 'user.carrera');
@@ -132,7 +134,7 @@ class EdicionPerfilService
         return DB::transaction(function () use ($admin, $solicitud, $motivo): SolicitudEdicionPerfil {
             $solicitud = SolicitudEdicionPerfil::whereKey($solicitud->id)->lockForUpdate()->firstOrFail();
             abort_unless($admin->esAdmin(), 403);
-            abort_if($solicitud->user_id === $admin->id, 403, 'No podés revisar tu propia solicitud.');
+            abort_if($solicitud->user_id === $admin->id, 403, 'No puede revisar su propia solicitud.');
             abort_unless($admin->esAdminPrincipal() || ($solicitud->campus_id !== null && $solicitud->campus_id === $admin->campus_id), 404);
             abort_unless($solicitud->estado === 'PENDIENTE', 409, 'Esta solicitud ya fue revisada.');
 
@@ -143,7 +145,8 @@ class EdicionPerfilService
                 'revisado_at' => now(),
                 'motivo_rechazo' => $motivo,
             ])->save();
-            $this->bitacora->registrar($admin, 'EDICION_PERFIL_RECHAZADA', 'solicitudes_edicion_perfil', $solicitud->id);
+            $this->bitacora->registrar($admin, 'EDICION_PERFIL_RECHAZADA', 'solicitudes_edicion_perfil', $solicitud->id,
+                "Rechazó el cambio de datos de {$usuario->name}.");
             Mail::to($usuario)->queue((new EdicionPerfilRevisadaMail('RECHAZADA', $motivo))->afterCommit());
 
             return $solicitud->load('user.campus', 'user.carrera');

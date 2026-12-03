@@ -69,9 +69,9 @@ test('no permite postular perfiles que ya están activos', function (string $est
     $this->postJson('/api/v1/postulaciones', datosPostulacion($materias->modelKeys()))
         ->assertConflict()->assertJsonPath('message', $mensaje);
 })->with([
-    ['PENDIENTE', 'Ya tienes una postulación pendiente de revisión.'],
+    ['PENDIENTE', 'Ya tiene una postulación pendiente de revisión.'],
     ['APROBADO', 'Ya eres tutor aprobado.'],
-    ['INACTIVO', 'Tu perfil de tutor está inactivo. Comunícate con Bienestar.'],
+    ['INACTIVO', 'Su perfil de tutor está inactivo. Comuníquese con Bienestar.'],
 ]);
 
 test('un perfil rechazado puede volver a postularse', function () {
@@ -119,7 +119,7 @@ test('valida la lista de materias', function (string $caso) {
     $respuesta = $this->postJson('/api/v1/postulaciones', datosPostulacion($ids))
         ->assertUnprocessable()->assertJsonValidationErrors($campo);
     if ($caso === 'otra carrera') {
-        $respuesta->assertJsonFragment(['Solo puedes postularte en materias de tu carrera.']);
+        $respuesta->assertJsonFragment(['Solo puede postularse en materias de su carrera.']);
     }
 })->with(['vacía', 'repetida', 'otra carrera']);
 

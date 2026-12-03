@@ -150,7 +150,7 @@ class RegistroController extends Controller
             $request->session()->forget(['registro_correo', 'registro_token']);
 
             return redirect()->route('registro')
-                ->with('status', 'El registro venció. Empezá de nuevo, por favor.');
+                ->with('status', 'El registro venció. Empiece de nuevo, por favor.');
         }
 
         Auth::login($user);
@@ -171,7 +171,7 @@ class RegistroController extends Controller
             $this->codigos->enviarCodigo($correo, 'VERIFICAR_CORREO');
         } catch (EsperaCodigoException $e) {
             throw ValidationException::withMessages([
-                $campo => ["Espera {$e->segundos} segundos antes de pedir otro código."],
+                $campo => ["Espere {$e->segundos} segundos antes de pedir otro código."],
             ]);
         }
     }

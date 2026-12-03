@@ -33,6 +33,6 @@ class AprobarPostulacionRequest extends FormRequest
     /** @return array<string, string> */
     public function messages(): array
     {
-        return ['materias.*.exists' => 'Solo puedes asignar materias de la carrera del postulante.'];
+        return ['materias.*.exists' => 'Solo puede asignar materias de la carrera del postulante.'];
     }
 }

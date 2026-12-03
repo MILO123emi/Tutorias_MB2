@@ -2,11 +2,54 @@
 import { reactive, ref } from "vue";
 import { router } from "@inertiajs/vue3";
 import BandaMarca from "@/components/magnus/BandaMarca.vue";
+import PaginacionPanel from "@/components/PaginacionPanel.vue";
 import BotonMarca from "@/components/magnus/BotonMarca.vue";
 import CampoMarca from "@/components/magnus/CampoMarca.vue";
 import EstadoPill from "@/components/magnus/EstadoPill.vue";
 import ListaAnimada from "@/components/magnus/ListaAnimada.vue";
 import CargaLista from "@/components/magnus/CargaLista.vue";
+
+// Nombre legible de cada tipo de evento; si llega uno nuevo, se arma desde el código.
+const NOMBRES_EVENTO = {
+  ADMIN_ACTIVADO: "Administrador activado",
+  ADMIN_CREADO: "Administrador creado",
+  ADMIN_DESACTIVADO: "Administrador desactivado",
+  ASISTENCIA_CONFIRMADA: "Asistencia confirmada",
+  CITACION_CREADA: "Citación creada",
+  CUENTA_APROBADA: "Cuenta aprobada",
+  CUENTA_DESACTIVADA: "Cuenta desactivada",
+  CUENTA_RECHAZADA: "Cuenta rechazada",
+  CUENTA_SOLICITADA: "Cuenta solicitada",
+  EDICION_PERFIL_APROBADA: "Edición de perfil aprobada",
+  EDICION_PERFIL_RECHAZADA: "Edición de perfil rechazada",
+  EDICION_PERFIL_SOLICITADA: "Edición de perfil solicitada",
+  FOTO_APROBADA: "Foto aprobada",
+  FOTO_RECHAZADA: "Foto rechazada",
+  INASISTENCIA_REPORTADA: "Inasistencia reportada",
+  NO_REALIZADA_REVISADA: "Tutoría no realizada revisada",
+  PARAMETRO_ACTUALIZADO: "Parámetro actualizado",
+  TUTORIA_CANCELADA: "Tutoría cancelada",
+  TUTORIA_CALIFICADA: "Tutoría calificada",
+  TUTORIA_RESERVADA: "Tutoría reservada",
+  TUTORIA_SIN_CONFIRMAR: "Tutoría sin confirmar",
+  TUTOR_APROBADO: "Tutor aprobado",
+  TUTOR_MATERIAS_ACTUALIZADAS: "Materias del tutor actualizadas",
+  TUTOR_POSTULADO: "Postulación a tutor",
+  TUTOR_RECHAZADO: "Tutor rechazado",
+  USUARIO_REACTIVADO: "Usuario reactivado",
+  USUARIO_REGISTRADO: "Usuario registrado",
+  USUARIO_ROL_CAMBIADO: "Rol de usuario cambiado",
+  USUARIO_SUSPENDIDO: "Usuario suspendido",
+  VALIDADOR_ACTIVADO: "Validador activado",
+  VALIDADOR_CLAVE_RESTABLECIDA: "Contraseña de validador cambiada",
+  VALIDADOR_CREADO: "Validador creado",
+  VALIDADOR_DESACTIVADO: "Validador desactivado",
+};
+const nombreEvento = (tipo) => {
+  if (NOMBRES_EVENTO[tipo]) return NOMBRES_EVENTO[tipo];
+  const texto = tipo.replaceAll("_", " ").toLowerCase();
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+};
 import EmptyState from "../../components/EmptyState.vue";
 import CitarDialog from "../../components/CitarDialog.vue";
 
@@ -131,8 +174,8 @@ const abrirCitacion = (evento) => {
                 :estado="evento.revisado ? 'REVISADO' : 'PENDIENTE'"
               />
             </div>
-            <p class="font-bold mt-2">{{ evento.tipo_evento.replaceAll("_", " ") }}</p>
-            <p class="mt-1">{{ evento.detalle }}</p>
+            <p class="font-bold mt-2">{{ nombreEvento(evento.tipo_evento) }}</p>
+            <p v-if="evento.detalle && evento.detalle !== evento.tipo_evento" class="mt-1">{{ evento.detalle }}</p>
             <p class="text-xs text-muted-foreground mt-2">
               {{ evento.actor?.name || "Sistema" }} · {{ evento.entidad || "Sin entidad" }} · #{{
                 evento.entidad_id || "—"
@@ -146,17 +189,7 @@ const abrirCitacion = (evento) => {
           </article>
         </ListaAnimada>
         <EmptyState v-if="!eventos?.data?.length" texto="No hay eventos con esos filtros." />
-        <nav class="pagination mt-6" aria-label="Páginas">
-          <a
-            v-for="link in eventos?.meta?.links ?? []"
-            :key="link.label"
-            :href="link.url || undefined"
-            class="chip"
-            :aria-current="link.active ? 'page' : undefined"
-            @click.prevent="link.url && router.visit(link.url, { preserveScroll: true })"
-            v-html="link.label"
-          />
-        </nav>
+        <PaginacionPanel :links="eventos?.meta?.links" />
       </CargaLista>
     </section>
 

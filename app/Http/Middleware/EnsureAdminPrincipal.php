@@ -10,7 +10,7 @@ class EnsureAdminPrincipal
 {
     public function handle(Request $request, Closure $next): Response
     {
-        abort_unless($request->user()?->esAdminPrincipal(), 403, 'Necesitás permisos de administración principal.');
+        abort_unless($request->user()?->esAdminPrincipal(), 403, 'Necesita permisos de administración principal.');
 
         return $next($request);
     }

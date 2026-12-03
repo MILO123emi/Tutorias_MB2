@@ -22,7 +22,7 @@ class PostulacionRevisada extends Notification
             'perfil_tutor_id' => $this->perfil->id,
             'estado' => $this->estado,
             'titulo' => $aprobada ? '¡Ya eres tutor!' : 'Postulación rechazada',
-            'mensaje' => $aprobada ? 'Tu postulación como tutor fue aprobada.' : 'Tu postulación como tutor fue rechazada.',
+            'mensaje' => $aprobada ? 'Su postulación como tutor fue aprobada.' : 'Su postulación como tutor fue rechazada.',
             'motivo' => $this->motivo,
         ];
     }

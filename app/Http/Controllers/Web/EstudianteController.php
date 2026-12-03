@@ -46,7 +46,7 @@ class EstudianteController extends Controller
         ]);
         $tutores = TutorResource::collection($consultas->tutores($request->user(), $datos));
 
-        return Inertia::render('estudiante/ExplorarView', ['tutores' => $tutores, 'materias' => MateriaResource::collection(Materia::orderBy('nombre')->get())]);
+        return Inertia::render('estudiante/ExplorarView', ['tutores' => $tutores, 'materias' => ['data' => $this->materiasConCarrera()]]);
     }
 
     public function tutor(Request $request, int $id, ConsultaWebService $consultas): InertiaResponse
@@ -177,5 +177,13 @@ class EstudianteController extends Controller
         } catch (HttpExceptionInterface $e) {
             return back()->withErrors(['general' => $e->getMessage()]);
         }
+    }
+
+    /** Hay materias con el mismo nombre en varias carreras; el buscador muestra la carrera. */
+    private function materiasConCarrera(): array
+    {
+        return Materia::with('carrera:id,nombre')->orderBy('nombre')->get()
+            ->map(fn (Materia $m) => ['id' => $m->id, 'nombre' => $m->nombre, 'carrera_id' => $m->carrera_id, 'carrera' => $m->carrera?->nombre])
+            ->all();
     }
 }

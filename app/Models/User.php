@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\HasApiTokens;
 
 /**
@@ -61,6 +62,16 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     // 'rol' y 'activo' quedan fuera de Fillable a propósito (anti escalada de privilegios).
+
+    /** Cierra la sesión en la app y en otros navegadores; $mantener es la sesión web actual. */
+    public function cerrarOtrasSesiones(?string $mantener = null): void
+    {
+        $this->tokens()->delete();
+        DB::table('sessions')
+            ->where('user_id', $this->id)
+            ->when($mantener, fn ($q) => $q->where('id', '!=', $mantener))
+            ->delete();
+    }
 
     public function esAdmin(): bool
     {

@@ -35,7 +35,7 @@ class RecuperacionController extends Controller
         }
 
         return response()->json([
-            'message' => 'Si el correo tiene una cuenta, te enviamos un código para recuperarla.',
+            'message' => 'Si el correo tiene una cuenta, le enviamos un código para recuperarla.',
         ]);
     }
 
@@ -49,7 +49,7 @@ class RecuperacionController extends Controller
         );
 
         return response()->json([
-            'message' => 'Tu contraseña fue actualizada. Inicia sesión de nuevo.',
+            'message' => 'Su contraseña fue actualizada. Inicie sesión de nuevo.',
         ]);
     }
 }

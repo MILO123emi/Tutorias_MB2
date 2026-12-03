@@ -44,7 +44,7 @@ test('el servicio impide que un admin de campus cree administradores', function 
 });
 
 test('el principal puede crear un admin en cualquier campus', function () {
-    $principal = User::factory()->adminPrincipal()->create();
+    $principal = User::factory()->adminPrincipal()->create(['campus_id' => Campus::where('nombre', 'San Isidro')->value('id')]);
     $otroCampus = Campus::where('nombre', 'San Pedro y San Pablo')->firstOrFail();
     Sanctum::actingAs($principal);
 
@@ -52,10 +52,31 @@ test('el principal puede crear un admin en cualquier campus', function () {
     $this->postJson('/api/v1/admin/admins', datosAdminCampus('ADMIN', $otroCampus->id))
         ->assertCreated()->assertJsonPath('usuario.campus.id', $otroCampus->id);
 
+    // El validador queda en el campus del principal; ya no se elige campus.
     $this->postJson('/api/v1/admin/validadores', [
-        'name' => 'Validador del otro campus', 'email' => 'validador-principal@example.test',
+        'name' => 'Validador del principal', 'email' => 'validador-principal@example.test',
+        'password' => 'password-segura', 'password_confirmation' => 'password-segura',
+    ])->assertCreated()->assertJsonPath('usuario.rol', 'VALIDADOR')->assertJsonPath('usuario.campus.id', $principal->campus_id);
+    $this->postJson('/api/v1/admin/validadores', [
+        'name' => 'Validador del otro campus', 'email' => 'validador-otro@example.test',
         'password' => 'password-segura', 'password_confirmation' => 'password-segura', 'campus_id' => $otroCampus->id,
-    ])->assertCreated()->assertJsonPath('usuario.rol', 'VALIDADOR')->assertJsonPath('usuario.campus.id', $otroCampus->id);
+    ])->assertUnprocessable()->assertJsonValidationErrors('campus_id');
+});
+
+test('solo un admin principal crea otro admin principal', function () {
+    $principal = User::factory()->adminPrincipal()->create();
+    $campus = Campus::where('nombre', 'San Pedro y San Pablo')->firstOrFail();
+    Sanctum::actingAs($principal);
+
+    $this->postJson('/api/v1/admin/admins', [...datosAdminCampus('ADMIN', $campus->id), 'es_admin_principal' => true])
+        ->assertCreated()->assertJsonPath('usuario.es_admin_principal', true);
+    $nuevo = User::where('es_admin_principal', true)->whereKeyNot($principal->id)->sole();
+    expect($nuevo->esAdminPrincipal())->toBeTrue()->and($nuevo->campus_id)->toBe($campus->id);
+
+    // Un admin de campus no llega a la ruta: es solo del principal.
+    Sanctum::actingAs(User::factory()->admin()->create());
+    $this->postJson('/api/v1/admin/admins', [...datosAdminCampus('ADMIN', $campus->id), 'email' => 'otro@example.test', 'es_admin_principal' => true])
+        ->assertForbidden();
 });
 
 test('validador no administra cuentas de personal y solo el principal consulta el catalogo de campus', function () {

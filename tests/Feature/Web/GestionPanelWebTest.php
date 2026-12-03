@@ -21,8 +21,9 @@ test('admin crea y desactiva validadores de su campus', function () {
     $otroCampus = Campus::whereKeyNot($admin->campus_id)->firstOrFail();
     $this->actingAs($admin)->get('/admin/validadores')->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('admin/ValidadoresView')
-            ->has('validadores.data', 0)->has('campus', 0));
-    $datos = ['name' => 'Validadora web', 'email' => 'validadora-web@example.test', 'password' => 'clave-de-prueba', 'password_confirmation' => 'clave-de-prueba'];
+            ->has('validadores.data', 0)->missing('campus'));
+    // El formulario manda campus_id vacío; antes eso fallaba sin mostrar el error.
+    $datos = ['name' => 'Validadora web', 'email' => 'validadora-web@example.test', 'password' => 'clave-de-prueba', 'password_confirmation' => 'clave-de-prueba', 'campus_id' => null];
     $this->from('/admin/validadores')->post('/admin/validadores', $datos)->assertRedirect('/admin/validadores')->assertSessionHasNoErrors();
     $validadora = User::where('email', $datos['email'])->sole();
     expect($validadora->rol)->toBe('VALIDADOR')->and($validadora->campus_id)->toBe($admin->campus_id);

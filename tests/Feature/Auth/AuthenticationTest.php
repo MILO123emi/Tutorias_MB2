@@ -38,7 +38,7 @@ test('una cuenta suspendida no inicia sesión y recibe el mensaje en correo', fu
     $this->from(route('login'))->post(route('login.store'), [
         'email' => $user->email,
         'password' => 'password',
-    ])->assertSessionHasErrors(['email' => 'Tu cuenta está suspendida. Comunicate con Bienestar.']);
+    ])->assertSessionHasErrors(['email' => 'Su cuenta está suspendida. Comuníquese con Bienestar.']);
 
     $this->assertGuest();
     $this->get('/login')->assertOk();
@@ -51,7 +51,7 @@ test('una sesión activa se cierra al suspender la cuenta y login vuelve a carga
     $user->refresh();
 
     $this->get('/dashboard')->assertRedirect('/login')
-        ->assertSessionHasErrors(['email' => 'Tu cuenta está suspendida. Comunicate con Bienestar.']);
+        ->assertSessionHasErrors(['email' => 'Su cuenta está suspendida. Comuníquese con Bienestar.']);
     $this->assertGuest();
     $this->get('/login')->assertOk();
 });

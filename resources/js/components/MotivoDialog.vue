@@ -24,7 +24,7 @@ watch(
 
 const enviar = () => {
   if (motivo.value.trim().length < props.minimo) {
-    error.value = `Escribí al menos ${props.minimo} caracteres.`;
+    error.value = `Escriba al menos ${props.minimo} caracteres.`;
     return;
   }
   emit("confirmar", motivo.value.trim());

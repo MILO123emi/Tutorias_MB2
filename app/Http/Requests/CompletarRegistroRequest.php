@@ -49,7 +49,7 @@ class CompletarRegistroRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'registro_token.required' => 'Falta el registro. Verifica tu correo de nuevo.',
+            'registro_token.required' => 'Falta el registro. Verifique su correo de nuevo.',
             'name.required' => 'El nombre es obligatorio.',
             'carrera_id.required' => 'La carrera es obligatoria.',
             'carrera_id.exists' => 'La carrera seleccionada no existe.',

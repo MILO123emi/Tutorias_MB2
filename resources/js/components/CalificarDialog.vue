@@ -23,7 +23,7 @@ const ETIQUETAS = ["", "Mala", "Regular", "Buena", "Muy buena", "Excelente"];
 
 const enviar = () => {
   if (puntuacion.value < 1) {
-    error.value = "Elegí de 1 a 5 estrellas.";
+    error.value = "Elija de 1 a 5 estrellas.";
     return;
   }
   emit("confirmar", { puntuacion: puntuacion.value, comentario: comentario.value.trim() || null });
@@ -39,7 +39,7 @@ import { Star } from "@lucide/vue";
   <DialogoMarca
     :model-value="modelValue"
     :titulo="modoConfirmacion ? 'Confirmar asistencia' : 'Calificar tutoría'"
-    :descripcion="modoConfirmacion ? '¿Se dio la tutoría? Calificá a tu tutor para confirmarla.' : `¿Cómo te fue con ${tutor}? Tu opinión ayuda a otros estudiantes.`"
+    :descripcion="modoConfirmacion ? '¿Se dio la tutoría? Califique a su tutor para confirmarla.' : `¿Cómo le fue con ${tutor}? Su opinión ayuda a otros estudiantes.`"
     @update:model-value="emit('update:modelValue', $event)"
     ><fieldset class="text-center">
       <legend class="sr-only">Puntuación de la tutoría</legend>
@@ -66,7 +66,7 @@ import { Star } from "@lucide/vue";
       label="Comentario (opcional)"
       rows="3"
       maxlength="1000"
-      hint="Solo lo lee Bienestar Estudiantil. Tu tutor no lo ve. Sirve para mejorar las tutorías."
+      hint="Solo lo lee Bienestar Estudiantil. Su tutor no lo ve. Sirve para mejorar las tutorías."
     />
     <div class="acciones-dialogo">
       <BotonMarca variante="contorno" @click="emit('update:modelValue', false)">Ahora no</BotonMarca

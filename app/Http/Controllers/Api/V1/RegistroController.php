@@ -24,7 +24,7 @@ class RegistroController extends Controller
         $this->codigos->enviarCodigo($request->validated('correo'), 'VERIFICAR_CORREO');
 
         return response()->json([
-            'message' => 'Te enviamos un código de 6 dígitos a tu correo.',
+            'message' => 'Le enviamos un código de 6 dígitos a su correo.',
             'expira_en_minutos' => config('tutorias.codigo_expira_minutos'),
             'reenviar_en_segundos' => config('tutorias.codigo_reenvio_segundos'),
         ]);
@@ -40,7 +40,7 @@ class RegistroController extends Controller
         );
 
         return response()->json([
-            'message' => 'Correo verificado. Ahora completa tu perfil.',
+            'message' => 'Correo verificado. Ahora complete su perfil.',
             'registro_token' => $token,
             'expira_en_minutos' => config('tutorias.registro_token_minutos'),
         ]);
@@ -56,7 +56,7 @@ class RegistroController extends Controller
         );
 
         return response()->json([
-            'message' => 'Tu cuenta quedó lista.',
+            'message' => 'Su cuenta quedó lista.',
             'token' => $resultado['token'],
             'usuario' => new UserResource($resultado['user']),
         ], 201);

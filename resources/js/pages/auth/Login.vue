@@ -14,7 +14,7 @@ import { request } from "@/routes/password";
 defineOptions({
   layout: {
     title: "Bienvenido de nuevo",
-    description: "Ingresá con tu correo y contraseña para continuar.",
+    description: "Ingrese con su correo y contraseña para continuar.",
   },
 });
 
@@ -48,7 +48,7 @@ defineProps<{
             required
             v-focus
             autocomplete="email"
-            placeholder="tu.correo@unicah.edu"
+            placeholder="nombre.apellido@unicah.edu"
           />
           <InputError :message="errors.email" />
         </div>
@@ -57,7 +57,7 @@ defineProps<{
           <div class="flex items-center justify-between">
             <Label for="password">Contraseña</Label>
             <TextLink v-if="canResetPassword" :href="request()" class="text-sm">
-              ¿Olvidaste tu contraseña?
+              ¿Olvidó su contraseña?
             </TextLink>
           </div>
           <PasswordInput
@@ -84,7 +84,7 @@ defineProps<{
       </div>
 
       <div class="text-center text-sm text-muted-foreground">
-        ¿No tenés una cuenta?
+        ¿No tiene una cuenta?
         <TextLink href="/registro">Crear cuenta</TextLink>
       </div>
     </Form>

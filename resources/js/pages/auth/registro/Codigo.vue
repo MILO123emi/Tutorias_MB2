@@ -15,8 +15,8 @@ const props = defineProps<{
 
 defineOptions({
   layout: {
-    title: "Verificá tu correo",
-    description: "Escribí el código de 6 dígitos que te enviamos",
+    title: "Verifique su correo",
+    description: "Escriba el código de 6 dígitos que le enviamos",
   },
 });
 
@@ -63,7 +63,7 @@ onUnmounted(() => {
     <Head title="Código de verificación" />
 
     <div class="mb-4 text-center text-sm text-muted-foreground">
-      Te enviamos un código a
+      Le enviamos un código a
       <span class="font-medium text-foreground">{{ correo }}</span>
     </div>
 
@@ -98,7 +98,7 @@ onUnmounted(() => {
     </Form>
 
     <div class="mt-4 text-center text-sm text-muted-foreground">
-      ¿No te llegó?
+      ¿No le llegó?
       <button
         type="button"
         class="font-medium text-foreground underline underline-offset-4 disabled:no-underline disabled:opacity-50"

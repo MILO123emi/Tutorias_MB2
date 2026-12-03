@@ -39,7 +39,7 @@ class EnviarCodigoRecuperacionRequest extends FormRequest
                     $dominio = Str::lower(config('tutorias.dominio'));
 
                     if (! str_ends_with($value, $dominio)) {
-                        $fail('Debes usar tu correo institucional ('.config('tutorias.dominio').').');
+                        $fail('Debe usar su correo institucional ('.config('tutorias.dominio').').');
                     }
                 },
             ],

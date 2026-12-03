@@ -13,4 +13,13 @@ export function initializeFlashToast(): void {
 
         toast[data.type](data.message);
     });
+
+    // Mensaje de éxito que manda el servidor con back()->with('ok', ...).
+    router.on('success', (event) => {
+        const ok = (event as CustomEvent).detail?.page?.props?.flash?.ok;
+
+        if (typeof ok === 'string' && ok !== '') {
+            toast.success(ok);
+        }
+    });
 }
