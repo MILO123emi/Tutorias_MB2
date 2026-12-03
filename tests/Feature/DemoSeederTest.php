@@ -41,7 +41,7 @@ function sembrarDemo($test, string $clave = 'clave-local-de-prueba'): void
 }
 
 test('cargar la demo dos veces conserva los conteos aunque cambie la semana', function () {
-    $tablas = ['users', 'perfil_tutor', 'tutor_materias', 'disponibilidad', 'tutorias', 'evaluaciones', 'tutorias_no_realizadas', 'citaciones', 'solicitudes_foto', 'validaciones_cuenta', 'bitacora'];
+    $tablas = ['users', 'perfil_tutor', 'tutor_materias', 'disponibilidad', 'tutorias', 'evaluaciones', 'tutorias_no_realizadas', 'citaciones', 'solicitudes_foto', 'solicitudes_edicion_perfil', 'validaciones_cuenta', 'bitacora'];
     $conteos = fn () => array_map(fn ($tabla) => DB::table($tabla)->count(), $tablas);
     sembrarDemo($this);
     $primera = $conteos();
@@ -55,7 +55,7 @@ test('cargar la demo dos veces conserva los conteos aunque cambie la semana', fu
 test('la demo carga las cuentas por campus, perfil y estado previstos', function () {
     sembrarDemo($this);
     foreach ([
-        ['San Isidro', 2, 2, 6, 3, 1, 9],
+        ['San Isidro', 3, 2, 6, 3, 1, 9],
         ['San Pedro y San Pablo', 1, 1, 3, 2, 0, 2],
     ] as [$nombre, $admins, $validadores, $estudiantes, $pendientes, $rechazadas, $tutores]) {
         $cuentas = User::where('campus_id', Campus::where('nombre', $nombre)->value('id'))
@@ -131,6 +131,9 @@ test('la demo usa cuentas VALIDADOR separadas y prepara acciones recientes', fun
     expect($validador->rol)->toBe('VALIDADOR')->and($validador->esValidador())->toBeTrue();
     $this->assertDatabaseHas('users', ['email' => 'validador.inactivo.isidro@demo.unicah.edu', 'rol' => 'VALIDADOR', 'activo' => false]);
     $this->assertDatabaseHas('users', ['email' => 'rectora.isidro@demo.unicah.edu', 'rol' => 'ADMIN']);
+    $this->assertDatabaseHas('users', ['email' => 'admin.inactivo.isidro@demo.unicah.edu', 'rol' => 'ADMIN', 'activo' => false]);
+    $edicion = \App\Models\SolicitudEdicionPerfil::where('user_id', User::where('email', 'estudiante2.isidro@demo.unicah.edu')->value('id'))->sole();
+    expect($edicion->estado)->toBe('PENDIENTE')->and($edicion->cambios)->toHaveKey('numero_cuenta');
     $estudiante = User::where('email', 'estudiante1.isidro@demo.unicah.edu')->sole();
     $this->assertDatabaseHas('tutorias', ['estudiante_id' => $estudiante->id, 'estado' => 'CONFIRMADA', 'fecha' => today()->toDateString()]);
     $this->assertDatabaseHas('tutorias', ['tutor_id' => User::where('email', 'ana.martinez@demo.unicah.edu')->value('id'), 'estado' => 'CONFIRMADA', 'fecha' => today()->toDateString()]);

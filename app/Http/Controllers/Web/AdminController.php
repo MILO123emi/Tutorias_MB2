@@ -7,11 +7,14 @@ use App\Http\Requests\AprobarPostulacionRequest;
 use App\Http\Requests\CrearCitacionRequest;
 use App\Http\Requests\FiltrarBitacoraRequest;
 use App\Http\Requests\FiltrarEvaluacionesRequest;
+use App\Http\Requests\FiltrarEdicionesPerfilRequest;
 use App\Http\Requests\FiltrarNoRealizadasRequest;
+use App\Http\Requests\RechazarEdicionPerfilRequest;
 use App\Http\Requests\RechazarFotoRequest;
 use App\Http\Requests\RechazarPostulacionRequest;
 use App\Http\Resources\BitacoraResource;
 use App\Http\Resources\EvaluacionAdminResource;
+use App\Http\Resources\SolicitudEdicionPerfilResource;
 use App\Http\Resources\PerfilTutorResource;
 use App\Http\Resources\SolicitudFotoResource;
 use App\Http\Resources\TutoriaNoRealizadaResource;
@@ -19,10 +22,12 @@ use App\Http\Resources\TutoriaResource;
 use App\Models\Campus;
 use App\Models\PerfilTutor;
 use App\Models\SolicitudFoto;
+use App\Models\SolicitudEdicionPerfil;
 use App\Models\TutoriaNoRealizada;
 use App\Services\AdminResumenService;
 use App\Services\CitacionService;
 use App\Services\ConsultaAdminService;
+use App\Services\EdicionPerfilService;
 use App\Services\PerfilService;
 use App\Services\PostulacionService;
 use App\Services\ProgramaAdminService;
@@ -159,6 +164,31 @@ class AdminController extends Controller
             'filtros' => $request->validated(),
             'campus' => $request->user()->esAdminPrincipal() ? Campus::orderBy('nombre')->get(['id', 'nombre']) : [],
         ]);
+    }
+
+    public function edicionesPerfil(FiltrarEdicionesPerfilRequest $request, EdicionPerfilService $ediciones): InertiaResponse
+    {
+        return Inertia::render('admin/EdicionesPerfilView', [
+            'solicitudes' => SolicitudEdicionPerfilResource::collection($ediciones->pendientesAdmin($request->user(), $request->validated())),
+            'estado' => $request->validated('estado') ?? 'PENDIENTE',
+            'campusId' => $request->validated('campus_id'),
+            'campus' => $request->user()->esAdminPrincipal() ? Campus::orderBy('nombre')->get(['id', 'nombre']) : [],
+            'carreras' => \App\Models\Carrera::orderBy('nombre')->get(['id', 'nombre']),
+        ]);
+    }
+
+    public function aprobarEdicionPerfil(Request $request, SolicitudEdicionPerfil $solicitud, EdicionPerfilService $ediciones): RedirectResponse
+    {
+        $ediciones->aprobar($request->user(), $solicitud);
+
+        return back()->with('ok', 'Edición de perfil aprobada.');
+    }
+
+    public function rechazarEdicionPerfil(RechazarEdicionPerfilRequest $request, SolicitudEdicionPerfil $solicitud, EdicionPerfilService $ediciones): RedirectResponse
+    {
+        $ediciones->rechazar($request->user(), $solicitud, $request->validated('motivo'));
+
+        return back()->with('ok', 'Edición de perfil rechazada.');
     }
 
     public function programa(Request $request, AdminResumenService $resumen, ProgramaAdminService $programa): InertiaResponse

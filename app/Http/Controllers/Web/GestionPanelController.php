@@ -104,6 +104,16 @@ class GestionPanelController extends Controller
         return $this->accion(fn () => $service->crearPersonal($request->user(), $request->validated(), 'ADMIN'), 'Cuenta creada.');
     }
 
+    public function desactivarAdmin(Request $request, int $user, PanelGestionService $service): RedirectResponse
+    {
+        return $this->accion(fn () => $service->desactivarAdmin($request->user(), User::findOrFail($user)), 'Administrador desactivado.');
+    }
+
+    public function activarAdmin(Request $request, int $user, PanelGestionService $service): RedirectResponse
+    {
+        return $this->accion(fn () => $service->activarAdmin($request->user(), User::findOrFail($user)), 'Administrador activado.');
+    }
+
     private function campus(): iterable
     {
         return Campus::orderBy('nombre')->get(['id', 'nombre']);

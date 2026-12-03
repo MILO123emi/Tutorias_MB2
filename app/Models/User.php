@@ -92,6 +92,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(ValidacionCuenta::class);
     }
 
+    public function edicionesPerfil(): HasMany
+    {
+        return $this->hasMany(SolicitudEdicionPerfil::class);
+    }
+
     public function esTutorAprobado(): bool
     {
         return $this->perfilTutor()->where('estado', 'APROBADO')->exists();
