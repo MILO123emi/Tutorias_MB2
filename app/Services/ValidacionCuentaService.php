@@ -42,7 +42,8 @@ class ValidacionCuentaService
             ValidacionCuenta::create(['user_id' => $usuario->id, 'resultado' => $resultado, 'categoria_motivo' => $categoria, 'motivo' => $motivo, 'revisado_por' => $actor->id]);
             $usuario->forceFill(['estado_cuenta' => $resultado, 'revision_solicitada_at' => null])->save();
             $this->bitacora->marcarRevisados($actor, 'CUENTA_SOLICITADA', 'users', $usuario->id);
-            $this->bitacora->registrar($actor, 'CUENTA_'.$resultado, 'users', $usuario->id);
+            $this->bitacora->registrar($actor, 'CUENTA_'.$resultado, 'users', $usuario->id,
+                ($resultado === 'APROBADA' ? 'Aprobó' : 'Rechazó')." la cuenta de {$usuario->name}.");
             $notificacion = new CuentaRevisada($resultado, $categoria, $motivo);
             $usuario->notifyNow($notificacion, ['database']);
             DB::afterCommit(function () use ($usuario, $resultado, $categoria, $motivo, $notificacion): void {

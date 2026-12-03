@@ -618,7 +618,8 @@
   outline: none;
 }
 .mobile-top,
-.mobile-bottom {
+.mobile-bottom,
+.menu-fondo {
   display: none;
 }
 .pagina-enter-active {
@@ -740,6 +741,11 @@
 .shiny-text:hover {
   animation: shine 600ms var(--motion);
 }
+@keyframes menu-fondo-entra {
+  from {
+    opacity: 0;
+  }
+}
 @keyframes shine {
   50% {
     opacity: 0.65;
@@ -804,13 +810,35 @@
     visibility: hidden;
     transform: translateX(-100%);
     transition: transform 200ms var(--motion);
-    width: min(320px, 100%);
+    width: min(304px, 86vw);
     top: 64px;
-    bottom: 80px;
+    bottom: 0;
+    padding: 20px 16px calc(104px + env(safe-area-inset-bottom));
+    border-top: 1px solid rgb(255 255 255 / 0.1);
+    box-shadow: 12px 0 32px rgb(3 12 38 / 0.35);
+    overscroll-behavior: contain;
   }
   .magnus-sidebar.abierto {
     visibility: visible;
     transform: translateX(0);
+  }
+  /* La barra de arriba ya muestra la marca y el campus. */
+  .magnus-sidebar .marca-sidebar,
+  .magnus-sidebar .campus-sidebar {
+    display: none;
+  }
+  .menu-fondo {
+    display: block;
+    position: fixed;
+    inset: 64px 0 0;
+    z-index: 35;
+    background: rgb(3 12 38 / 0.55);
+    backdrop-filter: blur(2px);
+    animation: menu-fondo-entra 200ms var(--motion);
+  }
+  html.menu-abierto,
+  html.menu-abierto body {
+    overflow: hidden;
   }
   .magnus-main {
     margin-left: 0;

@@ -81,3 +81,15 @@ test('la web cita con solo la fecha y el caso no realizado queda revisado', func
         'fecha_cita' => now()->subDay()->toDateString(),
     ])->assertSessionHasErrors(['fecha_cita' => 'La fecha de la cita no puede ser anterior a hoy.']);
 });
+
+test('no se puede citar a un administrador ni a un validador', function () {
+    $admin = User::factory()->admin()->create();
+    Sanctum::actingAs($admin);
+
+    foreach ([User::factory()->admin()->create(['campus_id' => $admin->campus_id]), User::factory()->validador()->create(['campus_id' => $admin->campus_id])] as $personal) {
+        $this->postJson('/api/v1/admin/citaciones', ['user_id' => $personal->id, 'mensaje' => 'Mensaje suficientemente largo.'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['user_id' => 'Solo se puede citar a estudiantes y tutores.']);
+    }
+
+    $this->assertDatabaseCount('citaciones', 0);
+});

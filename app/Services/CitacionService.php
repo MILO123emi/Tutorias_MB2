@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Notifications\CitacionRecibida;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class CitacionService
 {
@@ -20,6 +21,10 @@ class CitacionService
         return DB::transaction(function () use ($admin, $datos): Citacion {
             $citado = User::findOrFail($datos['user_id']);
             abort_unless($admin->esAdminPrincipal() || $citado->campus_id === $admin->campus_id, 404);
+            // Las citaciones llaman a Bienestar a estudiantes y tutores, no al personal.
+            if ($citado->rol !== 'ESTUDIANTE') {
+                throw ValidationException::withMessages(['user_id' => 'Solo se puede citar a estudiantes y tutores.']);
+            }
             $citacion = Citacion::create([...$datos, 'admin_id' => $admin->id]);
 
             // Si la citación sale de un evento (!) de la bitácora, ese evento ya quedó atendido.

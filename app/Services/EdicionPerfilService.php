@@ -54,7 +54,8 @@ class EdicionPerfilService
                 'cambios' => $cambios,
                 'motivo' => $datos['motivo'],
             ]);
-            $this->bitacora->registrar($usuario, 'EDICION_PERFIL_SOLICITADA', 'solicitudes_edicion_perfil', $solicitud->id);
+            $this->bitacora->registrar($usuario, 'EDICION_PERFIL_SOLICITADA', 'solicitudes_edicion_perfil', $solicitud->id,
+                "{$usuario->name} pidió cambiar sus datos del perfil.");
 
             return $solicitud->refresh()->load('user.campus', 'user.carrera');
         }, 3);
@@ -120,7 +121,8 @@ class EdicionPerfilService
                 'revisado_at' => now(),
                 'motivo_rechazo' => null,
             ])->save();
-            $this->bitacora->registrar($admin, 'EDICION_PERFIL_APROBADA', 'solicitudes_edicion_perfil', $solicitud->id);
+            $this->bitacora->registrar($admin, 'EDICION_PERFIL_APROBADA', 'solicitudes_edicion_perfil', $solicitud->id,
+                "Aprobó el cambio de datos de {$usuario->name}.");
             Mail::to($usuario)->queue((new EdicionPerfilRevisadaMail('APROBADA'))->afterCommit());
 
             return $solicitud->load('user.campus', 'user.carrera');
@@ -143,7 +145,8 @@ class EdicionPerfilService
                 'revisado_at' => now(),
                 'motivo_rechazo' => $motivo,
             ])->save();
-            $this->bitacora->registrar($admin, 'EDICION_PERFIL_RECHAZADA', 'solicitudes_edicion_perfil', $solicitud->id);
+            $this->bitacora->registrar($admin, 'EDICION_PERFIL_RECHAZADA', 'solicitudes_edicion_perfil', $solicitud->id,
+                "Rechazó el cambio de datos de {$usuario->name}.");
             Mail::to($usuario)->queue((new EdicionPerfilRevisadaMail('RECHAZADA', $motivo))->afterCommit());
 
             return $solicitud->load('user.campus', 'user.carrera');

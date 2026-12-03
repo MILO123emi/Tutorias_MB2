@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { Link, usePage } from "@inertiajs/vue3";
 import {
   BookOpen,
@@ -85,6 +85,16 @@ watch(
     open.value = false;
   },
 );
+// Con el menú abierto en el celular, la página de atrás no se desplaza y Esc lo cierra.
+watch(open, (abierto) => document.documentElement.classList.toggle("menu-abierto", abierto));
+const cerrarConEsc = (e: KeyboardEvent) => {
+  if (e.key === "Escape") open.value = false;
+};
+onMounted(() => window.addEventListener("keydown", cerrarConEsc));
+onBeforeUnmount(() => {
+  window.removeEventListener("keydown", cerrarConEsc);
+  document.documentElement.classList.remove("menu-abierto");
+});
 </script>
 <template>
   <div class="magnus-shell">
@@ -102,11 +112,12 @@ watch(
         <X v-if="open" :size="22" /><Menu v-else :size="22" />
       </button>
     </header>
+    <div v-if="open" class="menu-fondo" aria-hidden="true" @click="open = false" />
     <aside id="menu-magnus" class="magnus-sidebar" :class="{ abierto: open }">
       <Link href="/dashboard" class="marca-sidebar"
         ><LogoMagnus :size="48" /><span>Magnus<small>ACADEMY</small></span></Link
       >
-      <p v-if="user?.campus?.nombre" class="mx-4 mb-1 w-fit rounded-full border border-white/20 px-3 py-1 text-xs text-blue-100">Campus {{ user.campus.nombre }}</p>
+      <p v-if="user?.campus?.nombre" class="campus-sidebar mx-4 mb-1 w-fit rounded-full border border-white/20 px-3 py-1 text-xs text-blue-100">Campus {{ user.campus.nombre }}</p>
       <p class="px-4 text-xs text-blue-200">Su espacio para aprender</p>
       <nav class="sidebar-menu" aria-label="Menú principal">
         <Link
