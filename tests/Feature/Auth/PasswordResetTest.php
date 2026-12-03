@@ -76,3 +76,13 @@ test('password cannot be reset with invalid token', function () {
 
     $response->assertSessionHasErrors('email');
 });
+
+test('reset password link request does not reveal unknown emails', function () {
+    Notification::fake();
+
+    $this->post(route('password.email'), ['email' => 'nadie.existe@unicah.edu'])
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('status', __('passwords.sent'));
+
+    Notification::assertNothingSent();
+});

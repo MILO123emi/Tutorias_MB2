@@ -87,7 +87,7 @@ import CargaLista from "@/components/magnus/CargaLista.vue";
 
 <template>
   <div>
-    <BandaMarca title="Agenda" subtitle="Las tutorías que vas a dar." brand>
+    <BandaMarca title="Agenda" subtitle="Las tutorías que dará." brand>
       <div class="tab-bar max-w-lg" style="--tabs: 3">
         <span
           class="tab-indicator"

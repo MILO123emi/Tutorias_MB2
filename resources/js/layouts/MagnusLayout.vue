@@ -160,7 +160,7 @@ onBeforeUnmount(() => {
       <img
         src="/images/logo_unicah_blanco.png"
         alt="UNICAH"
-        class="mt-5 h-12 w-auto self-start object-contain"
+        class="logo-unicah-sidebar mt-5 h-12 w-auto self-start object-contain"
       />
     </aside>
     <main id="contenido" ref="root" class="magnus-main" tabindex="-1">

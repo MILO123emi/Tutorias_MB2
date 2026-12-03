@@ -105,7 +105,7 @@ function rechazar() {
                     :items="campus"
                     item-title="nombre"
                     item-value="id"
-                    clearable
+                    clearable todos="Todos los campus"
                     :model-value="campusId"
                     @update:model-value="filtrar(estado, $event)"
                 />

@@ -27,7 +27,7 @@ class TutoresPruebaSeeder extends Seeder
         }
 
         if (Carrera::count() === 0 || Materia::count() === 0) {
-            $this->command?->warn('Primero cargá las carreras y materias (CarreraSeeder y MateriaSeeder).');
+            $this->command?->warn('Primero cargue las carreras y materias (CarreraSeeder y MateriaSeeder).');
 
             return;
         }

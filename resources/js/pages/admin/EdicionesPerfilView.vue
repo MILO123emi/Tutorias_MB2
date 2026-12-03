@@ -67,7 +67,7 @@ function rechazar() {
   <section class="contenedor pagina pt-6">
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
       <p class="m-0 font-semibold" aria-live="polite">Pendientes: {{ estado === "PENDIENTE" ? solicitudes.meta?.total || 0 : "—" }}</p>
-      <SelectMarca v-if="page.props.rol?.es_admin_principal" label="Campus" :items="campus" item-title="nombre" item-value="id" clearable :model-value="campusId" @update:model-value="filtrar(estado, $event)" />
+      <SelectMarca v-if="page.props.rol?.es_admin_principal" label="Campus" :items="campus" item-title="nombre" item-value="id" clearable todos="Todos los campus" :model-value="campusId" @update:model-value="filtrar(estado, $event)" />
     </div>
     <nav aria-label="Estado de solicitud" class="mb-4 flex flex-wrap gap-2">
       <BotonMarca v-for="tab in estados" :key="tab.value" :aria-pressed="tab.value === estado" :variante="tab.value === estado ? 'primario' : 'contorno'" @click="filtrar(tab.value, campusId)">

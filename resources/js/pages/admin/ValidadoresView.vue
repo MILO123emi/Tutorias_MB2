@@ -29,10 +29,23 @@ function crear() {
     });
 }
 const estado = useForm({});
+// Desactivar pide confirmación, igual que con los administradores; activar va directo.
+const aDesactivar = ref(null);
+const confirmacionAbierta = computed({
+    get: () => !!aDesactivar.value,
+    set: (abierta) => {
+        if (!abierta) aDesactivar.value = null;
+    },
+});
 function cambiarActivo(persona) {
-    const url = `/admin/validadores/${persona.id}`;
-    if (persona.activo) estado.delete(url, { preserveScroll: true });
-    else estado.post(`${url}/activar`, { preserveScroll: true });
+    if (persona.activo) aDesactivar.value = persona;
+    else estado.post(`/admin/validadores/${persona.id}/activar`, { preserveScroll: true });
+}
+function desactivar() {
+    estado.delete(`/admin/validadores/${aDesactivar.value.id}`, {
+        preserveScroll: true,
+        onFinish: () => (aDesactivar.value = null),
+    });
 }
 
 // El admin escribe la contraseña nueva del validador.
@@ -155,6 +168,17 @@ function cambiarClave() {
             </CargaLista>
             <PaginacionPanel :links="validadores.meta?.links" />
         </section>
+
+        <DialogoMarca
+            v-model="confirmacionAbierta"
+            titulo="Desactivar validador"
+            :descripcion="`${aDesactivar?.name} no podrá iniciar sesión y se cerrarán sus sesiones abiertas. Puede activarlo de nuevo cuando lo necesite.`"
+        >
+            <div class="acciones-dialogo">
+                <BotonMarca variante="contorno" @click="confirmacionAbierta = false">Cancelar</BotonMarca>
+                <BotonMarca variante="peligro" :disabled="estado.processing" @click="desactivar">Desactivar</BotonMarca>
+            </div>
+        </DialogoMarca>
 
         <DialogoMarca
             v-model="dialogoClave"

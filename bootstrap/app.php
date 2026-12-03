@@ -57,7 +57,7 @@ return Application::configure(basePath: dirname(__DIR__))
             ? response()->json(['message' => 'Su sesión venció. Inicie sesión de nuevo.'], 401)
             : null);
         $exceptions->render(fn (NotFoundHttpException $e, Request $request) => $request->is('api/*')
-            ? response()->json(['message' => 'No encontramos lo que buscabas.'], 404)
+            ? response()->json(['message' => 'No encontramos lo que buscaba.'], 404)
             : null);
         $exceptions->render(fn (ThrottleRequestsException $e, Request $request) => $request->is('api/*')
             ? response()->json(['message' => 'Demasiados intentos. Espere un momento.'], 429, $e->getHeaders())

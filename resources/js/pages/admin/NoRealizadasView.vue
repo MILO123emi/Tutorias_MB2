@@ -129,7 +129,7 @@ const abrirCitacion = (item) => {
         <SelectMarca
           v-model="form.revisado"
           label="Revisión"
-          clearable
+          clearable todos="Todos los casos"
           :items="[
             { title: 'Pendientes', value: '0' },
             { title: 'Revisadas', value: '1' },

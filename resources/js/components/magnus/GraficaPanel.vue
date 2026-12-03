@@ -63,7 +63,7 @@ const opcion = computed(() => {
     tooltip: { trigger: "axis", axisPointer: { type: horizontal ? "shadow" : "line" }, backgroundColor: oscuro.value ? "#0F172A" : "#FFFFFF", borderColor: rejilla.value, textStyle: { color: tinta.value }, valueFormatter: (valor) => `${valor}${props.sufijo}` },
     grid: { left: horizontal ? 8 : 34, right: 22, top: 14, bottom: 38, containLabel: true },
     xAxis: horizontal
-      ? { type: "value", splitNumber: ancho.value <= 450 ? 3 : 5, ...eje.value, axisLabel: { ...eje.value.axisLabel, formatter: (valor) => `${valor}${props.sufijo}` } }
+      ? { type: "value", splitNumber: ancho.value <= 450 ? 3 : 5, ...(props.sufijo.trim() === "/ 5" ? { max: 5 } : {}), ...eje.value, axisLabel: { ...eje.value.axisLabel, formatter: (valor) => `${valor}${props.sufijo}` } }
       : { type: "category", data: nombres.value, ...eje.value, axisLabel: { ...eje.value.axisLabel, interval: ancho.value <= 450 ? 1 : 0 } },
     yAxis: horizontal ? { type: "category", inverse: true, data: nombres.value, ...eje.value, axisLabel: etiquetaCategoria.value } : { type: "value", ...eje.value },
     series: [{ type: "bar", data: valores, barMaxWidth: 30, animationDuration: 450, itemStyle: { borderRadius: horizontal ? [0, 7, 7, 0] : [7, 7, 0, 0] } }],

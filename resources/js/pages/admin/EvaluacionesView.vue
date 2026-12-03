@@ -71,7 +71,7 @@ const fecha = (valor) =>
                 <SelectMarca
                     v-model="form.tutor_id"
                     label="Tutor"
-                    clearable
+                    clearable todos="Todos los tutores"
                     :items="
                         (tutores ?? []).map((tutor) => ({
                             title: tutor.nombre,
@@ -82,7 +82,7 @@ const fecha = (valor) =>
                 <SelectMarca
                     v-model="form.puntuacion"
                     label="Estrellas"
-                    clearable
+                    clearable todos="Todas las calificaciones"
                     :items="
                         [1, 2, 3, 4, 5].map((n) => ({ title: `${n} estrellas`, value: String(n) }))
                     "
@@ -90,7 +90,7 @@ const fecha = (valor) =>
                 <SelectMarca
                     v-model="form.solo_con_comentario"
                     label="Comentarios"
-                    clearable
+                    clearable todos="Con y sin comentario"
                     :items="[{ title: 'Solo con comentario', value: '1' }]"
                 />
                 <BotonMarca type="submit" variante="contorno">Filtrar</BotonMarca>

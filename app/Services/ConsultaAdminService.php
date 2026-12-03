@@ -106,6 +106,10 @@ class ConsultaAdminService
     /** Marca una tutoría no realizada como revisada y deja rastro en la bitácora. */
     public function marcarRevisada(User $admin, TutoriaNoRealizada $item): void
     {
+        // Igual que el listado: un admin de campus solo atiende casos de su campus.
+        $item->loadMissing('tutoria.estudiante');
+        abort_unless($admin->esAdminPrincipal() || $item->tutoria?->estudiante?->campus_id === $admin->campus_id, 404);
+
         if ($item->revisado_at !== null) {
             return;
         }

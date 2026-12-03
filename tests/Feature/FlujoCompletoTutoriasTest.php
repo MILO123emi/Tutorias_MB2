@@ -202,7 +202,7 @@ test('los errores del API mantienen el formato que espera la app', function () {
     $tutoria = Tutoria::factory()->create();
     Sanctum::actingAs(User::factory()->create());
 
-    $this->getJson('/api/v1/tutorias/abc')->assertNotFound()->assertExactJson(['message' => 'No encontramos lo que buscabas.']);
+    $this->getJson('/api/v1/tutorias/abc')->assertNotFound()->assertExactJson(['message' => 'No encontramos lo que buscaba.']);
     $this->getJson("/api/v1/tutorias/{$tutoria->id}")->assertForbidden()->assertJsonStructure(['message']);
     $this->postJson('/api/v1/tutorias', [])->assertUnprocessable()
         ->assertJsonStructure(['message', 'errors' => ['tutor_id', 'fecha', 'hora_inicio', 'materia_id', 'tema']])

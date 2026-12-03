@@ -32,6 +32,7 @@ class PanelGestionService
     {
         abort_unless($usuario->rol === 'VALIDADOR' && $this->enAlcance($admin, $usuario), 404);
         $usuario->forceFill(['activo' => false])->save();
+        $this->cerrarSesiones($usuario);
         $this->bitacora->registrar($admin, 'VALIDADOR_DESACTIVADO', 'users', $usuario->id);
     }
 

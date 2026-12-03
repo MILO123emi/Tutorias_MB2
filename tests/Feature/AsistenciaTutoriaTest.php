@@ -133,7 +133,7 @@ test('el comando cierra solo las tutorías vencidas sin confirmar', function () 
 test('los errores del API responden en español y sin detalles internos', function () {
     Sanctum::actingAs(User::factory()->create());
 
-    $this->getJson('/api/v1/tutorias/999999')->assertNotFound()->assertExactJson(['message' => 'No encontramos lo que buscabas.']);
+    $this->getJson('/api/v1/tutorias/999999')->assertNotFound()->assertExactJson(['message' => 'No encontramos lo que buscaba.']);
     $tutoria = Tutoria::factory()->create();
     $this->getJson("/api/v1/tutorias/{$tutoria->id}")->assertForbidden()->assertExactJson(['message' => 'No tiene permiso para realizar esta acción.']);
 });

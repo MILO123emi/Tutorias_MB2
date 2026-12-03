@@ -50,6 +50,7 @@ test('cuenta pendientes de postulacion foto bitacora y no realizadas', function 
     PerfilTutor::factory()->count(2)->create(['estado' => 'PENDIENTE']);
     PerfilTutor::factory()->create(['estado' => 'APROBADO']);
     SolicitudFoto::factory()->create();
+    User::factory()->pendiente()->create();
     Bitacora::create(['actor_id' => User::factory()->create()->id, 'tipo_evento' => 'A', 'requiere_atencion' => true, 'detalle' => 'A']);
     Bitacora::create(['tipo_evento' => 'B', 'requiere_atencion' => true, 'detalle' => 'B'])->forceFill(['revisado_at' => now()])->save();
     Bitacora::create(['tipo_evento' => 'C', 'requiere_atencion' => false, 'detalle' => 'C']);
@@ -66,7 +67,8 @@ test('cuenta pendientes de postulacion foto bitacora y no realizadas', function 
     $this->getJson('/api/v1/admin/resumen')->assertOk()
         ->assertJsonPath('data.contadores.postulaciones_pendientes', 2)
         ->assertJsonPath('data.contadores.fotos_pendientes', 1)
-        ->assertJsonPath('data.contadores.aprobaciones_pendientes', 3)
+        ->assertJsonPath('data.contadores.cuentas_pendientes', 1)
+        ->assertJsonPath('data.contadores.aprobaciones_pendientes', 4)
         ->assertJsonPath('data.contadores.eventos_sin_revisar', 1)
         ->assertJsonPath('data.contadores.no_realizadas_sin_revisar', 1);
 });

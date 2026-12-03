@@ -26,7 +26,7 @@ class DemoSeeder extends Seeder
     {
         $clave = env('DEMO_PASSWORD');
         if (! is_string($clave) || trim($clave) === '') {
-            $this->command?->warn('Configurá DEMO_PASSWORD antes de cargar los datos de demostración.');
+            $this->command?->warn('Configure DEMO_PASSWORD antes de cargar los datos de demostración.');
 
             return;
         }
@@ -36,7 +36,7 @@ class DemoSeeder extends Seeder
         $otro = Campus::where('nombre', $catalogo[1]['nombre'])->first();
         $materia = Materia::whereHas('carrera')->orderBy('id')->first();
         if (! $local || ! $otro || ! $materia) {
-            $this->command?->warn('Primero ejecutá DatabaseSeeder para cargar campus, carreras y materias.');
+            $this->command?->warn('Primero ejecute DatabaseSeeder para cargar campus, carreras y materias.');
 
             return;
         }

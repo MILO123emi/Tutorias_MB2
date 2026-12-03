@@ -32,6 +32,8 @@ class SecurityController extends Controller
         $request->user()->update([
             'password' => $request->password,
         ]);
+        // Con la clave nueva, cualquier otra sesión abierta (incluida la app) debe volver a entrar.
+        $request->user()->cerrarOtrasSesiones($request->session()->getId());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Password updated.')]);
 

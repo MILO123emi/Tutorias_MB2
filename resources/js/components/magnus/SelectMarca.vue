@@ -18,6 +18,8 @@ const props = defineProps({
   returnObject: Boolean,
   clearable: Boolean,
   placeholder: String,
+  // Texto de la opción que quita el filtro, p. ej. "Todos los campus".
+  todos: { type: String, default: "Todas las opciones" },
   errorMessages: [String, Array],
 });
 const emit = defineEmits(["update:modelValue"]);
@@ -55,7 +57,7 @@ const update = (key) =>
         ><SelectValue :placeholder="placeholder || 'Seleccione una opción'" /></SelectTrigger
       ><SelectContent
         ><SelectItem v-if="clearable || selected === '__empty'" value="__empty">{{
-          clearable ? "Todas las opciones" : placeholder || "Seleccione una opción"
+          clearable ? todos : placeholder || "Seleccione una opción"
         }}</SelectItem
         ><SelectItem v-for="item in options" :key="item.key" :value="item.key">{{
           item.text
