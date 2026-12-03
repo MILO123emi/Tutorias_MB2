@@ -3,24 +3,47 @@
 namespace App\Services;
 
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class CuentaService
 {
     public function __construct(private CodigoVerificacionService $codigos) {}
 
+    public function reenviarRevision(User $user, array $datos): User
+    {
+        abort_unless($user->estado_cuenta === 'RECHAZADA', 409, 'Tu cuenta no está rechazada.');
+
+        return DB::transaction(function () use ($user, $datos) {
+            if (isset($datos['foto']) && $datos['foto'] instanceof UploadedFile) {
+                $datos['foto_url'] = Storage::disk('public')->url($datos['foto']->store('fotos', 'public'));
+            }
+            unset($datos['foto']);
+            $user->forceFill($datos + ['estado_cuenta' => 'PENDIENTE', 'revision_solicitada_at' => now()])->save();
+            app(BitacoraService::class)->registrar($user, 'CUENTA_SOLICITADA', 'users', $user->id, requiereAtencion: true);
+
+            return $user->refresh();
+        });
+    }
+
     /**
      * Completa el registro: consume el registro_token (un solo uso), crea el usuario
      * ESTUDIANTE ya verificado y devuelve el usuario con un token de Sanctum.
      *
-     * @param  array{name: string, carrera_id: int, telefono: string, password: string}  $datos
+     * @param  array<string, mixed>  $datos
      * @return array{user: User, token: string}
      */
     public function completarRegistro(string $token, array $datos, string $dispositivo): array
     {
-        $user = $this->crearEstudianteDesdeRegistro($token, $datos);
+        try {
+            $user = $this->crearEstudianteDesdeRegistro($token, $datos);
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['numero_cuenta' => ['Este número de cuenta ya está registrado.']]);
+        }
 
         return [
             'user' => $user,
@@ -33,30 +56,42 @@ class CuentaService
      * verificado, dentro de una transacción. Lo comparten la API (que le agrega un
      * token de Sanctum) y la web (que inicia sesión por cookie).
      *
-     * @param  array{name: string, carrera_id: int, telefono: string, password: string}  $datos
+     * @param  array<string, mixed>  $datos
      */
     public function crearEstudianteDesdeRegistro(string $token, array $datos): User
     {
-        return DB::transaction(function () use ($token, $datos) {
-            $registro = $this->codigos->validarTokenRegistro($token, 'VERIFICAR_CORREO');
+        try {
+            return DB::transaction(function () use ($token, $datos) {
+                $registro = $this->codigos->validarTokenRegistro($token, 'VERIFICAR_CORREO');
 
-            // 'rol' y 'activo' no están en fillable: se asignan con forceFill a propósito.
-            $user = new User;
-            $user->forceFill([
-                'name' => $datos['name'],
-                'email' => $registro->correo,
-                'password' => $datos['password'],   // el cast 'hashed' del modelo la guarda con hash
-                'carrera_id' => $datos['carrera_id'],
-                'telefono' => $datos['telefono'],
-                'rol' => 'ESTUDIANTE',
-                'activo' => true,
-                'email_verified_at' => now(),       // la cuenta nace verificada
-            ])->save();
+                // 'rol' y 'activo' no están en fillable: se asignan con forceFill a propósito.
+                $user = new User;
+                $user->forceFill([
+                    'name' => $datos['name'],
+                    'email' => $registro->correo,
+                    'password' => $datos['password'],   // el cast 'hashed' del modelo la guarda con hash
+                    'carrera_id' => $datos['carrera_id'],
+                    'telefono' => $datos['telefono'],
+                    'rol' => 'ESTUDIANTE',
+                    'activo' => true,
+                    'email_verified_at' => now(),       // la cuenta nace verificada
+                    'campus_id' => $datos['campus_id'],
+                    'numero_cuenta' => $datos['numero_cuenta'],
+                    'estado_cuenta' => 'PENDIENTE',
+                    'revision_solicitada_at' => now(),
+                ])->save();
+                if (($datos['foto'] ?? null) instanceof UploadedFile) {
+                    $user->forceFill(['foto_url' => Storage::disk('public')->url($datos['foto']->store('fotos', 'public'))])->save();
+                }
+                app(BitacoraService::class)->registrar($user, 'CUENTA_SOLICITADA', 'users', $user->id, requiereAtencion: true);
 
-            $this->codigos->consumirTokenRegistro($registro);
+                $this->codigos->consumirTokenRegistro($registro);
 
-            return $user;
-        });
+                return $user;
+            });
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['numero_cuenta' => ['Este número de cuenta ya está registrado.']]);
+        }
     }
 
     /**

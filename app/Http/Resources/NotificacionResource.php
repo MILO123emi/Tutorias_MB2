@@ -4,7 +4,6 @@ namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Str;
 
 class NotificacionResource extends JsonResource
 {
@@ -15,7 +14,7 @@ class NotificacionResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'tipo' => class_basename(Str::of($this->type)->replace('\\', '/')),
+            'tipo' => $this->data['tipo'] ?? class_basename($this->type),
             'data' => $this->data,
             'leida' => $this->read_at !== null,
             'leida_at' => $this->read_at,

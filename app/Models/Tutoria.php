@@ -7,7 +7,14 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property-read Carbon $fecha
+ * @property-read User $estudiante
+ * @property-read User $tutor
+ * @property-read Materia $materia
+ */
 class Tutoria extends Model
 {
     use HasFactory;
@@ -43,16 +50,19 @@ class Tutoria extends Model
         return $query->whereIn('estado', ['CONFIRMADA', 'COMPLETADA']);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function estudiante(): BelongsTo
     {
         return $this->belongsTo(User::class, 'estudiante_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function tutor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'tutor_id');
     }
 
+    /** @return BelongsTo<Materia, $this> */
     public function materia(): BelongsTo
     {
         return $this->belongsTo(Materia::class);

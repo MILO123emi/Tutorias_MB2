@@ -26,6 +26,14 @@ class UserResource extends JsonResource
             'foto_url' => $this->foto_url,
             'activo' => $this->activo,
             'es_tutor_aprobado' => $this->esTutorAprobado(),
+            'estado_cuenta' => $this->estado_cuenta,
+            'motivo_rechazo' => $this->validaciones()->where('resultado', 'RECHAZADA')->latest('created_at')->value('motivo'),
+            'categoria_motivo' => $this->validaciones()->where('resultado', 'RECHAZADA')->latest('created_at')->value('categoria_motivo'),
+            'campus' => $this->campus ? ['id' => $this->campus->id, 'nombre' => $this->campus->nombre] : null,
+            'numero_cuenta' => $request->user()?->id === $this->id || $request->user()?->esAdmin() || $request->user()?->esValidador() ? $this->numero_cuenta : null,
+            'es_validador' => $this->esValidador(),
+            'es_admin_principal' => (bool) $this->es_admin_principal,
+            'revision_solicitada_at' => $this->revision_solicitada_at?->toIso8601String(),
         ];
     }
 }

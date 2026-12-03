@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Campus;
 use App\Models\Carrera;
 use App\Models\Disponibilidad;
 use App\Models\Materia;
@@ -19,9 +20,9 @@ use Illuminate\Support\Str;
  */
 class TutoresPruebaSeeder extends Seeder
 {
-    public function run(): void
+    public function run(?string $claveDemo = null): void
     {
-        if (! app()->environment('local')) {
+        if ($claveDemo === null && ! app()->environment('local')) {
             return;
         }
 
@@ -31,7 +32,10 @@ class TutoresPruebaSeeder extends Seeder
             return;
         }
 
-        $estudiante = User::where('email', env('ESTUDIANTE_PRUEBA_EMAIL', 'estudiante@unicah.edu'))->first();
+        $estudiante = $claveDemo === null
+            ? User::where('email', env('ESTUDIANTE_PRUEBA_EMAIL', 'estudiante@unicah.edu'))->first()
+            : null;
+        $dominio = $claveDemo === null ? 'unicah.edu' : 'demo.unicah.edu';
         $carreraEstudiante = $estudiante?->carrera_id ?? Carrera::orderBy('id')->value('id');
         $otrasCarreras = Carrera::whereKeyNot($carreraEstudiante)->orderBy('id')->pluck('id')->all();
 
@@ -55,14 +59,19 @@ class TutoresPruebaSeeder extends Seeder
                 ? $carreraEstudiante
                 : ($otrasCarreras[$indiceCarrera % max(count($otrasCarreras), 1)] ?? $carreraEstudiante);
 
-            $tutor = User::firstOrNew(['email' => "{$usuarioCorreo}@unicah.edu"]);
-            if (! $tutor->exists) {
+            $tutor = User::firstOrNew(['email' => "{$usuarioCorreo}@{$dominio}"]);
+            if ($claveDemo !== null) {
+                $tutor->password = $claveDemo;
+                $tutor->numero_cuenta = sprintf('990000000%04d', 100 + $i);
+            } elseif (! $tutor->exists) {
                 $tutor->password = env('ESTUDIANTE_PRUEBA_PASSWORD') ?: Str::random(24);
             }
             // 'rol' y 'activo' no están en $fillable, por eso se asignan directo.
             $tutor->name = $nombre;
             $tutor->rol = 'ESTUDIANTE';
             $tutor->activo = true;
+            $tutor->campus_id = $tutor->campus_id ?? Campus::where('nombre', 'San Isidro')->value('id');
+            $tutor->estado_cuenta = 'APROBADA';
             $tutor->carrera_id = $carreraId;
             $tutor->telefono = $tutor->telefono ?? sprintf('9%07d', 1000 + $i);
             $tutor->email_verified_at = $tutor->email_verified_at ?? now();

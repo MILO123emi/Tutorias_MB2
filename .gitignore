@@ -6,6 +6,7 @@
 /public/hot
 /public/storage
 /storage/*.key
+/storage/app/firebase/*.json
 /storage/pail
 /resources/js/actions
 /resources/js/routes
@@ -43,3 +44,7 @@ yarn-error.log
 /boost.json
 /opencode.json
 /opencode.jsonc
+/docs/*
+!/docs/manual-usuario.md
+!/docs/mantenimiento.md
+!/docs/despliegue.md

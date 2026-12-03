@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Observers\UserObserver;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -22,6 +24,11 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string $email
  * @property Carbon|null $email_verified_at
  * @property string $password
+ * @property int|null $campus_id
+ * @property string|null $numero_cuenta
+ * @property string $estado_cuenta
+ * @property bool $es_admin_principal
+ * @property Carbon|null $revision_solicitada_at
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
@@ -31,6 +38,7 @@ use Laravel\Sanctum\HasApiTokens;
  */
 #[Fillable(['name', 'email', 'password', 'carrera_id', 'telefono', 'foto_url'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
+#[ObservedBy([UserObserver::class])]
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
@@ -47,6 +55,8 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'activo' => 'boolean',
+            'es_admin_principal' => 'boolean',
+            'revision_solicitada_at' => 'datetime',
         ];
     }
 
@@ -57,9 +67,34 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->rol === 'ADMIN';
     }
 
+    public function esAdminPrincipal(): bool
+    {
+        return $this->esAdmin() && $this->es_admin_principal;
+    }
+
+    public function esValidador(): bool
+    {
+        return $this->rol === 'VALIDADOR';
+    }
+
+    public function cuentaAprobada(): bool
+    {
+        return $this->estado_cuenta === 'APROBADA';
+    }
+
+    public function campus(): BelongsTo
+    {
+        return $this->belongsTo(Campus::class);
+    }
+
+    public function validaciones(): HasMany
+    {
+        return $this->hasMany(ValidacionCuenta::class);
+    }
+
     public function esTutorAprobado(): bool
     {
-        return $this->perfilTutor?->estado === 'APROBADO';
+        return $this->perfilTutor()->where('estado', 'APROBADO')->exists();
     }
 
     public function carrera(): BelongsTo
@@ -80,6 +115,12 @@ class User extends Authenticatable implements MustVerifyEmail
     public function disponibilidad(): HasMany
     {
         return $this->hasMany(Disponibilidad::class, 'tutor_id');
+    }
+
+    /** @return HasMany<Dispositivo, $this> */
+    public function dispositivos(): HasMany
+    {
+        return $this->hasMany(Dispositivo::class);
     }
 
     public function tutoriasComoEstudiante(): HasMany

@@ -2,15 +2,20 @@
 
 namespace App\Models;
 
+use App\Observers\ParametroObserver;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 
+#[ObservedBy([ParametroObserver::class])]
 class Parametro extends Model
 {
     protected $table = 'parametros';
 
     // La llave primaria es 'clave' (texto), no un id numérico
     protected $primaryKey = 'clave';
+
     public $incrementing = false;
+
     protected $keyType = 'string';
 
     protected $fillable = ['clave', 'valor'];

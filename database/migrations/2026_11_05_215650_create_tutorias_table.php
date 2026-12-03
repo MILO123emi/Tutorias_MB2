@@ -36,7 +36,7 @@ return new class extends Migration
             // Varios NULL conviven en un índice único, así que solo chocan las activas.
             // CASE WHEN funciona igual en MySQL y en SQLite.
             $table->unsignedTinyInteger('slot_activo')->nullable()
-                  ->virtualAs("CASE WHEN estado IN ('CONFIRMADA', 'COMPLETADA') THEN 1 END");
+                ->virtualAs("CASE WHEN estado IN ('CONFIRMADA', 'COMPLETADA') THEN 1 END");
 
             $table->timestamps();
 

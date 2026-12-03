@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Bitacora;
+use App\Models\PerfilTutor;
+use App\Models\SolicitudFoto;
+use App\Models\Tutoria;
+use App\Models\TutoriaNoRealizada;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
+
+class AdminResumenService
+{
+    /** @return array{estados: array<int, array{nombre: string, total: int}>, semanales: array<int, array{semana: string, total: int}>, materias: array<int, array{nombre: string, total: int}>} */
+    public function graficas(User $actor, ?int $campusId = null): array
+    {
+        $campusId = $actor->esAdminPrincipal() ? $campusId : $actor->campus_id;
+        $base = Tutoria::query()->when($campusId, fn ($q) => $q->whereHas('estudiante', fn ($u) => $u->where('campus_id', $campusId)));
+        $estados = (clone $base)->select('estado', DB::raw('count(*) as total'))->groupBy('estado')->orderBy('estado')->get()
+            ->map(fn ($fila) => ['nombre' => $fila->estado, 'total' => (int) $fila->total])->all();
+        $inicio = CarbonImmutable::now(config('app.timezone'))->startOfWeek()->subWeeks(7);
+        $semanales = [];
+        for ($i = 0; $i < 8; $i++) {
+            $desde = $inicio->addWeeks($i);
+            $semanales[] = ['semana' => $desde->format('d/m'), 'total' => (clone $base)->whereBetween('fecha', [$desde->toDateString(), $desde->addWeek()->subDay()->toDateString()])->count()];
+        }
+        $materias = (clone $base)->join('materias', 'materias.id', '=', 'tutorias.materia_id')
+            ->select('materias.nombre', DB::raw('count(*) as total'))->groupBy('materias.id', 'materias.nombre')
+            ->orderByDesc('total')->limit(5)->get()->map(fn ($fila) => ['nombre' => $fila->nombre, 'total' => (int) $fila->total])->all();
+
+        return compact('estados', 'semanales', 'materias');
+    }
+
+    /** @return array{fecha: string, contadores: array<string, int>, tutorias_hoy: Collection<int, Tutoria>} */
+    public function resumen(?User $actor = null, ?int $campusId = null): array
+    {
+        $fecha = CarbonImmutable::now(config('app.timezone'))->toDateString();
+        $campus = $actor?->esAdminPrincipal() ? $campusId : $actor?->campus_id;
+        $tutorias = Tutoria::whereDate('fecha', $fecha)
+            ->when($campus, fn ($q) => $q->whereHas('estudiante', fn ($u) => $u->where('campus_id', $campus)))
+            ->with(['materia', 'tutor', 'estudiante'])
+            ->orderBy('hora_inicio')->orderBy('id')->get();
+        $postulaciones = PerfilTutor::where('estado', 'PENDIENTE')->when($campus, fn ($q) => $q->whereHas('user', fn ($u) => $u->where('campus_id', $campus)))->count();
+        $fotos = SolicitudFoto::pendientes()->when($campus, fn ($q) => $q->whereHas('user', fn ($u) => $u->where('campus_id', $campus)))->count();
+
+        return [
+            'fecha' => $fecha,
+            'contadores' => [
+                'tutorias_hoy' => $tutorias->count(),
+                'no_realizadas_sin_revisar' => TutoriaNoRealizada::sinRevisar()->when($campus, fn ($q) => $q->whereHas('tutoria.estudiante', fn ($u) => $u->where('campus_id', $campus)))->count(),
+                'eventos_sin_revisar' => Bitacora::pendientesDeAtencion()->when($campus, fn ($q) => $q->whereHas('actor', fn ($u) => $u->where('campus_id', $campus)))->count(),
+                'postulaciones_pendientes' => $postulaciones,
+                'fotos_pendientes' => $fotos,
+                'aprobaciones_pendientes' => $postulaciones + $fotos,
+            ],
+            'tutorias_hoy' => $tutorias,
+        ];
+    }
+}

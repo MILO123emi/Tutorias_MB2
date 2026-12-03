@@ -15,8 +15,10 @@ class EnsureTutor
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $request->user()?->esTutorAprobado()) {
-            abort(403, 'Necesitas un perfil de tutor aprobado.');
+        $user = $request->user();
+
+        if (! $user || $user->esAdmin() || $user->esValidador() || ! $user->esTutorAprobado()) {
+            abort(403, 'Necesitás un perfil de tutor aprobado.');
         }
 
         return $next($request);

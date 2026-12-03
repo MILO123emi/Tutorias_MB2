@@ -1,8 +1,10 @@
 <?php
 
+use App\Models\Campus;
 use App\Models\CodigoVerificacion;
 use App\Models\User;
 use Database\Factories\CarreraFactory;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
@@ -30,6 +32,9 @@ function datosDeRegistro(string $token, int $carreraId): array
         'telefono' => '99998888',
         'password' => 'ClaveNueva123',
         'password_confirmation' => 'ClaveNueva123',
+        'campus_id' => Campus::where('nombre', 'San Isidro')->value('id'),
+        'numero_cuenta' => fake()->unique()->numerify('#############'),
+        'foto' => UploadedFile::fake()->image('foto.jpg'),
     ];
 }
 
@@ -46,6 +51,7 @@ test('crea un estudiante verificado y devuelve un token', function () {
     expect($usuario)->not->toBeNull();
     expect($usuario->rol)->toBe('ESTUDIANTE');
     expect($usuario->email_verified_at)->not->toBeNull();
+    expect($usuario->estado_cuenta)->toBe('PENDIENTE');
 });
 
 test('ignora el rol enviado y siempre crea un estudiante', function () {
@@ -64,7 +70,7 @@ test('ignora el rol enviado y siempre crea un estudiante', function () {
 test('rechaza un registro_token inválido', function () {
     $carrera = CarreraFactory::new()->create();
 
-    $this->postJson('/api/v1/auth/registro/completar', datosDeRegistro('token-inexistente', $carrera->id))
+    $this->post('/api/v1/auth/registro/completar', datosDeRegistro('token-inexistente', $carrera->id))
         ->assertStatus(422)->assertJsonValidationErrors('registro_token');
 });
 

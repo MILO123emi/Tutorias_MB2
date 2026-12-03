@@ -39,8 +39,17 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
-                'user' => $request->user(),
+                'user' => fn () => ($usuario = $request->user())
+                    ? [...$usuario->toArray(), 'campus' => $usuario->campus?->only(['id', 'nombre'])]
+                    : null,
             ],
+            'rol' => [
+                'es_admin' => $request->user()?->esAdmin() ?? false,
+                'es_admin_principal' => $request->user()?->esAdminPrincipal() ?? false,
+                'es_validador' => $request->user()?->esValidador() ?? false,
+                'es_tutor' => $request->user()?->esTutorAprobado() ?? false,
+            ],
+            'flash' => ['ok' => fn () => $request->session()->get('ok')],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

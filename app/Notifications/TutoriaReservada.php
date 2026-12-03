@@ -4,17 +4,14 @@ namespace App\Notifications;
 
 use App\Models\Tutoria;
 use App\Models\User;
+use App\Notifications\Concerns\EnvioFcm;
 use Illuminate\Notifications\Notification;
 
 class TutoriaReservada extends Notification
 {
-    public function __construct(public Tutoria $tutoria) {}
+    use EnvioFcm;
 
-    /** @return array<int, string> */
-    public function via(User $notifiable): array
-    {
-        return ['database'];
-    }
+    public function __construct(public Tutoria $tutoria) {}
 
     /** @return array<string, mixed> */
     public function toArray(User $notifiable): array

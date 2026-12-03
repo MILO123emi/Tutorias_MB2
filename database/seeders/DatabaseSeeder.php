@@ -16,10 +16,12 @@ class DatabaseSeeder extends Seeder
     {
         // El orden importa: las materias necesitan que ya existan las carreras.
         $this->call([
+            CampusSeeder::class,
             CarreraSeeder::class,
             MateriaSeeder::class,
             ParametroSeeder::class,
             AdminSeeder::class,
+            AdminPrincipalSeeder::class,
             EstudiantePruebaSeeder::class,
             TutoresPruebaSeeder::class,
         ]);

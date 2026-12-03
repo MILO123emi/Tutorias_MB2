@@ -4,7 +4,10 @@ namespace App\Services;
 
 use App\Models\SolicitudFoto;
 use App\Models\User;
+use App\Notifications\FotoRevisada;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -59,7 +62,7 @@ class PerfilService
         $ruta = $foto->store('fotos', 'public');
         $url = Storage::disk('public')->url($ruta);
 
-        if (! $user->foto_url) {
+        if ($user->esAdmin() || $user->estado_cuenta !== 'APROBADA' || ! $user->foto_url) {
             $user->update(['foto_url' => $url]);
 
             return ['estado' => 'APLICADA', 'foto_url' => $url];
@@ -88,5 +91,81 @@ class PerfilService
     public function solicitudPendiente(User $user): ?SolicitudFoto
     {
         return SolicitudFoto::where('user_id', $user->id)->pendientes()->latest()->first();
+    }
+
+    public function estadoSolicitudFoto(User $user): ?SolicitudFoto
+    {
+        return $this->solicitudPendiente($user) ?? SolicitudFoto::where('user_id', $user->id)->where('estado', 'RECHAZADA')->latest()->first();
+    }
+
+    public function quitarFoto(User $user): void
+    {
+        abort_unless($user->esAdmin(), 403, 'Solo los administradores pueden quitar su foto.');
+        if ($user->foto_url) {
+            $ruta = parse_url($user->foto_url, PHP_URL_PATH);
+            if (is_string($ruta) && str_starts_with($ruta, '/storage/')) {
+                Storage::disk('public')->delete(substr($ruta, strlen('/storage/')));
+            }
+        }
+        $user->forceFill(['foto_url' => null])->save();
+    }
+
+    /** @return LengthAwarePaginator<int, SolicitudFoto> */
+    public function fotosPendientes(?User $actor = null): LengthAwarePaginator
+    {
+        return SolicitudFoto::pendientes()->when($actor && ! $actor->esAdminPrincipal(), fn ($q) => $q->whereHas('user', fn ($u) => $u->where('campus_id', $actor->campus_id)))->with('user.perfilTutor')
+            ->orderBy('created_at')->orderBy('id')->paginate(15);
+    }
+
+    public function aprobarFoto(User $admin, SolicitudFoto $solicitud): SolicitudFoto
+    {
+        return DB::transaction(function () use ($admin, $solicitud): SolicitudFoto {
+            $solicitud = SolicitudFoto::whereKey($solicitud->id)->lockForUpdate()->firstOrFail();
+            abort_unless($solicitud->estado === 'PENDIENTE', 409, 'Esta foto ya fue revisada.');
+            $usuario = User::whereKey($solicitud->user_id)->lockForUpdate()->firstOrFail();
+            abort_if($usuario->id === $admin->id, 403, 'No podés revisar tu propia foto.');
+            abort_if($admin->esValidador() && in_array($usuario->rol, ['ADMIN', 'VALIDADOR'], true), 403, 'No podés revisar esta foto.');
+            abort_unless($admin->esAdminPrincipal() || $usuario->campus_id === $admin->campus_id, 404);
+            $usuario->forceFill(['foto_url' => $solicitud->foto_nueva_url])->save();
+            $solicitud->forceFill(['estado' => 'APROBADA', 'revisado_por' => $admin->id])->save();
+
+            $otras = SolicitudFoto::where('user_id', $usuario->id)->pendientes()
+                ->whereKeyNot($solicitud->id)->lockForUpdate()->get();
+            foreach ($otras as $otra) {
+                $otra->forceFill([
+                    'estado' => 'RECHAZADA', 'motivo_rechazo' => 'Se aprobó otra foto de perfil.',
+                    'revisado_por' => $admin->id,
+                ])->save();
+                $this->bitacora->marcarRevisados($admin, 'FOTO_SOLICITADA', 'solicitudes_foto', $otra->id);
+            }
+
+            $this->bitacora->marcarRevisados($admin, 'FOTO_SOLICITADA', 'solicitudes_foto', $solicitud->id);
+            $this->bitacora->registrar($admin, 'FOTO_APROBADA', 'solicitudes_foto', $solicitud->id,
+                "Aprobó la foto de {$usuario->name}.");
+            $usuario->notify(new FotoRevisada($solicitud, 'APROBADA', null));
+
+            return $solicitud->load('user.perfilTutor');
+        }, 3);
+    }
+
+    public function rechazarFoto(User $admin, SolicitudFoto $solicitud, string $motivo): SolicitudFoto
+    {
+        return DB::transaction(function () use ($admin, $solicitud, $motivo): SolicitudFoto {
+            $solicitud = SolicitudFoto::whereKey($solicitud->id)->lockForUpdate()->firstOrFail();
+            abort_unless($solicitud->estado === 'PENDIENTE', 409, 'Esta foto ya fue revisada.');
+            $usuario = User::whereKey($solicitud->user_id)->lockForUpdate()->firstOrFail();
+            abort_if($usuario->id === $admin->id, 403, 'No podés revisar tu propia foto.');
+            abort_if($admin->esValidador() && in_array($usuario->rol, ['ADMIN', 'VALIDADOR'], true), 403, 'No podés revisar esta foto.');
+            abort_unless($admin->esAdminPrincipal() || $usuario->campus_id === $admin->campus_id, 404);
+            $solicitud->forceFill([
+                'estado' => 'RECHAZADA', 'motivo_rechazo' => $motivo, 'revisado_por' => $admin->id,
+            ])->save();
+            $this->bitacora->marcarRevisados($admin, 'FOTO_SOLICITADA', 'solicitudes_foto', $solicitud->id);
+            $this->bitacora->registrar($admin, 'FOTO_RECHAZADA', 'solicitudes_foto', $solicitud->id,
+                "Rechazó la foto de {$usuario->name}.");
+            $usuario->notify(new FotoRevisada($solicitud, 'RECHAZADA', $motivo));
+
+            return $solicitud->load('user.perfilTutor');
+        }, 3);
     }
 }

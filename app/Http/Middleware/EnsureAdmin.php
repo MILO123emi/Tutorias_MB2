@@ -13,8 +13,8 @@ class EnsureAdmin
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $request->user() || ! $request->user()->esAdmin()) {
-            abort(403, 'Necesitas permisos de administrador.');
+        if (! $request->user() || ! $request->user()->esAdmin() || ! $request->user()->cuentaAprobada()) {
+            abort(403, 'Necesitás permisos de administrador.');
         }
 
         return $next($request);

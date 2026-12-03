@@ -9,7 +9,7 @@ function crearNotificacion(User $user): string
     $id = (string) Str::uuid();
     $user->notifications()->create([
         'id' => $id,
-        'type' => 'App\\Notifications\\Prueba',
+        'type' => 'App\Notifications\Prueba',
         'data' => ['titulo' => 'Hola'],
     ]);
 
@@ -22,7 +22,10 @@ test('lista las notificaciones y el contador de no leídas', function () {
     crearNotificacion($usuario);
     Sanctum::actingAs($usuario);
 
-    $this->getJson('/api/v1/notificaciones')->assertOk()->assertJsonCount(2, 'data');
+    $this->getJson('/api/v1/notificaciones')->assertOk()
+        ->assertJsonCount(2, 'data')
+        ->assertJsonPath('data.0.tipo', 'Prueba')
+        ->assertJsonPath('data.1.tipo', 'Prueba');
     $this->getJson('/api/v1/notificaciones/no-leidas')->assertOk()->assertJsonPath('no_leidas', 2);
 });
 

@@ -12,7 +12,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('user_id')->unique()->constrained('users')->cascadeOnDelete();
             $table->enum('estado', ['PENDIENTE', 'APROBADO', 'RECHAZADO', 'INACTIVO'])
-                  ->default('PENDIENTE');
+                ->default('PENDIENTE');
             $table->text('motivo_rechazo')->nullable();
             $table->text('bio')->nullable();
             $table->string('lugar_presencial_default')->nullable();
