@@ -54,3 +54,16 @@ test('solo el principal puede consultar y crear administradores', function () {
         ->assertRedirect()->assertSessionHasNoErrors();
     $this->assertDatabaseHas('users', ['email' => 'admin-web@example.test', 'rol' => 'ADMIN', 'campus_id' => $otroCampus->id]);
 });
+
+test('el principal desactiva y activa un administrador desde la web', function () {
+    $principal = User::factory()->adminPrincipal()->create();
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)->delete("/admin/administradores/{$principal->id}")->assertForbidden();
+
+    $this->actingAs($principal)->delete("/admin/administradores/{$admin->id}")->assertRedirect();
+    expect($admin->fresh()->activo)->toBeFalse();
+
+    $this->post("/admin/administradores/{$admin->id}/activar")->assertRedirect();
+    expect($admin->fresh()->activo)->toBeTrue();
+});

@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use App\Http\Requests\SubirFotoRequest;
+use App\Models\Campus;
+use App\Models\Carrera;
+use App\Services\EdicionPerfilService;
 use App\Services\PerfilService;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
@@ -19,12 +22,21 @@ class ProfileController extends Controller
     /**
      * Show the user's profile settings page.
      */
-    public function edit(Request $request, PerfilService $perfil): Response
+    public function edit(Request $request, PerfilService $perfil, EdicionPerfilService $ediciones): Response
     {
+        $usuario = $request->user();
+        $ultimaEdicion = $usuario->rol === 'ESTUDIANTE'
+            ? $usuario->edicionesPerfil()->latest('created_at')->orderByDesc('id')->first()
+            : null;
+
         return Inertia::render('settings/Profile', [
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
             'fotoSolicitud' => $perfil->estadoSolicitudFoto($request->user()),
+            'carreras' => Carrera::orderBy('nombre')->get(['id', 'nombre']),
+            'campus' => Campus::where('activo', true)->orderBy('nombre')->get(['id', 'nombre']),
+            'ultimaEdicion' => $ultimaEdicion,
+            'edicionPendiente' => $ediciones->tienePendiente($usuario),
         ]);
     }
 
@@ -45,15 +57,9 @@ class ProfileController extends Controller
     /**
      * Update the user's profile information.
      */
-    public function update(ProfileUpdateRequest $request): RedirectResponse
+    public function update(ProfileUpdateRequest $request, EdicionPerfilService $ediciones): RedirectResponse
     {
-        $request->user()->fill($request->validated());
-
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
-        }
-
-        $request->user()->save();
+        $ediciones->actualizarDirecto($request->user(), $request->validated());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Profile updated.')]);
 

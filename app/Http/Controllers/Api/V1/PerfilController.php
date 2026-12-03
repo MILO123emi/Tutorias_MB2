@@ -5,9 +5,12 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ActualizarPasswordRequest;
 use App\Http\Requests\ActualizarPerfilRequest;
+use App\Http\Requests\SolicitarEdicionPerfilRequest;
 use App\Http\Requests\SubirFotoRequest;
 use App\Http\Resources\SolicitudFotoResource;
+use App\Http\Resources\SolicitudEdicionPerfilResource;
 use App\Http\Resources\UserResource;
+use App\Services\EdicionPerfilService;
 use App\Services\PerfilService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -23,14 +26,28 @@ class PerfilController extends Controller
     }
 
     // PUT /api/v1/perfil
-    public function update(ActualizarPerfilRequest $request): JsonResponse
+    public function update(ActualizarPerfilRequest $request, EdicionPerfilService $ediciones): JsonResponse
     {
-        $usuario = $this->perfil->actualizar($request->user(), $request->validated());
+        $usuario = $ediciones->actualizarDirecto($request->user(), $request->validated());
 
         return response()->json([
             'message' => 'Perfil actualizado.',
             'usuario' => new UserResource($usuario->load('carrera')),
         ]);
+    }
+
+    public function ediciones(Request $request, EdicionPerfilService $ediciones): JsonResponse
+    {
+        return response()->json([
+            'solicitudes' => SolicitudEdicionPerfilResource::collection($ediciones->misSolicitudes($request->user()))->resolve(),
+        ]);
+    }
+
+    public function solicitarEdicion(SolicitarEdicionPerfilRequest $request, EdicionPerfilService $ediciones): JsonResponse
+    {
+        $solicitud = $ediciones->solicitar($request->user(), $request->validated());
+
+        return response()->json(['solicitud' => (new SolicitudEdicionPerfilResource($solicitud))->resolve()], 201);
     }
 
     // PUT /api/v1/perfil/password
@@ -80,3 +97,4 @@ class PerfilController extends Controller
         return response()->json(['message' => 'Foto quitada.']);
     }
 }
+

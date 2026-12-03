@@ -74,6 +74,11 @@ Route::prefix('v1')->group(function () {
         Route::get('perfil/foto/solicitud', [PerfilController::class, 'solicitudFoto']);
 
         Route::middleware('estudiante')->group(function () {
+            Route::get('perfil/ediciones', [PerfilController::class, 'ediciones']);
+            Route::post('perfil/ediciones', [PerfilController::class, 'solicitarEdicion']);
+        });
+
+        Route::middleware('estudiante')->group(function () {
             // Postulación a tutor
             Route::middleware('estudiante')->group(function () {
                 Route::post('postulaciones', [PostulacionController::class, 'store']);
@@ -155,8 +160,13 @@ Route::prefix('v1')->group(function () {
             Route::post('validadores/{user}/restablecer-clave', [PanelGestionController::class, 'restablecerClave'])->whereNumber('user');
             Route::get('admins', [PanelGestionController::class, 'admins'])->middleware('admin.principal');
             Route::post('admins', [PanelGestionController::class, 'crearAdmin'])->middleware('admin.principal');
+            Route::get('ediciones-perfil', [PanelGestionController::class, 'edicionesPerfil']);
+            Route::post('ediciones-perfil/{solicitud}/aprobar', [PanelGestionController::class, 'aprobarEdicionPerfil'])->whereNumber('solicitud');
+            Route::post('ediciones-perfil/{solicitud}/rechazar', [PanelGestionController::class, 'rechazarEdicionPerfil'])->whereNumber('solicitud');
         });
     Route::middleware(['auth:sanctum', 'cuenta.activa', 'cuenta.aprobada', 'admin.principal'])->prefix('admin')->group(function () {
+        Route::delete('admins/{user}', [PanelGestionController::class, 'desactivarAdmin'])->whereNumber('user');
+        Route::post('admins/{user}/activar', [PanelGestionController::class, 'activarAdmin'])->whereNumber('user');
         Route::get('campus', [PanelGestionController::class, 'campus']);
         Route::post('campus', [PanelGestionController::class, 'crearCampus']);
         Route::put('campus/{campus}', [PanelGestionController::class, 'actualizarCampus'])->whereNumber('campus');

@@ -50,6 +50,7 @@ const items = computed(() => {
       { label: "Fotos", href: "/admin/fotos", icon: Image },
       { label: "No realizadas", href: "/admin/no-realizadas", icon: ClipboardList },
       { label: "Evaluaciones", href: "/admin/evaluaciones", icon: Star },
+      { label: "Ediciones de perfil", href: "/admin/ediciones-perfil", icon: Settings },
       { label: "Bitácora", href: "/admin/bitacora", icon: History },
       { label: "Validadores", href: "/admin/validadores", icon: ClipboardList },
       ...(user.value.es_admin_principal ? [{ label: "Administradores", href: "/admin/administradores", icon: Settings }] : []),
@@ -117,13 +118,13 @@ watch(
           ><component :is="item.icon" :size="20" />{{ item.label }}</Link
         >
       </nav>
-      <div class="sidebar-user">
+      <Link href="/settings/profile" class="sidebar-user sidebar-link" aria-label="Ver y editar mi perfil" :aria-current="$page.url.startsWith('/settings/profile') ? 'page' : undefined">
         <Avatar :size="40" :src="String(user.foto_url || user.avatar || '')" :nombre="user.name" />
         <div class="min-w-0 flex-1">
           <p class="truncate font-bold">{{ user.name }}</p>
           <p class="truncate text-xs text-blue-200">{{ user.email }}</p>
         </div>
-      </div>
+      </Link>
       <button
         type="button"
         class="sidebar-link w-full"
@@ -138,7 +139,7 @@ watch(
         href="/settings/profile"
         class="sidebar-link"
         :aria-current="current.startsWith('/settings/') ? 'page' : undefined"
-        ><Settings :size="20" />Configuración</Link
+        ><Settings :size="20" />Configuración y perfil</Link
       >
       <Link href="/logout" method="post" as="button" class="sidebar-link w-full"
         ><LogOut :size="20" />Cerrar sesión</Link
