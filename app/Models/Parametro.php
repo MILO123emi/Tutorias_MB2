@@ -13,7 +13,9 @@ class Parametro extends Model
 
     // La llave primaria es 'clave' (texto), no un id numérico
     protected $primaryKey = 'clave';
+
     public $incrementing = false;
+
     protected $keyType = 'string';
 
     protected $fillable = ['clave', 'valor'];

@@ -17,6 +17,8 @@ class CitacionService
     public function crear(User $admin, array $datos): Citacion
     {
         return DB::transaction(function () use ($admin, $datos): Citacion {
+            $citado = User::findOrFail($datos['user_id']);
+            abort_unless($admin->esAdminPrincipal() || $citado->campus_id === $admin->campus_id, 404);
             $citacion = Citacion::create([...$datos, 'admin_id' => $admin->id]);
 
             // Si la citación sale de un evento (!) de la bitácora, ese evento ya quedó atendido.

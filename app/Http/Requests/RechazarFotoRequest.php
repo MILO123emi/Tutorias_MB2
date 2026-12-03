@@ -15,7 +15,10 @@ class RechazarFotoRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return $this->user()?->esAdmin() ?? false;
+        // Las fotos las revisa el validador además del admin.
+        $u = $this->user();
+
+        return $u !== null && ($u->esAdmin() || $u->esValidador());
     }
 
     /** @return array<string, mixed> */

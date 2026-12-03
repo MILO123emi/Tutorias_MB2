@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Campus;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -31,6 +32,10 @@ class UserFactory extends Factory
             'password' => static::$password ??= Hash::make('password'),
             'rol' => 'ESTUDIANTE',
             'activo' => true,
+            'campus_id' => Campus::where('nombre', 'San Isidro')->value('id'),
+            'numero_cuenta' => fake()->unique()->numerify('#############'),
+            'estado_cuenta' => 'APROBADA',
+            'es_admin_principal' => false,
             'remember_token' => Str::random(10),
         ];
     }
@@ -65,5 +70,25 @@ class UserFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'activo' => false,
         ]);
+    }
+
+    public function pendiente(): static
+    {
+        return $this->state(['estado_cuenta' => 'PENDIENTE']);
+    }
+
+    public function rechazada(): static
+    {
+        return $this->state(['estado_cuenta' => 'RECHAZADA']);
+    }
+
+    public function validador(): static
+    {
+        return $this->state(['rol' => 'VALIDADOR']);
+    }
+
+    public function adminPrincipal(): static
+    {
+        return $this->state(['rol' => 'ADMIN', 'es_admin_principal' => true, 'campus_id' => null]);
     }
 }

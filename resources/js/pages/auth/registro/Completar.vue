@@ -1,132 +1,156 @@
 <script setup lang="ts">
 import { Head, useForm } from "@inertiajs/vue3";
-import InputError from "@/components/InputError.vue";
-import PasswordInput from "@/components/PasswordInput.vue";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
+import { onBeforeUnmount, ref } from "vue";
+import BotonMarca from "@/components/magnus/BotonMarca.vue";
+import CampoMarca from "@/components/magnus/CampoMarca.vue";
+import SelectMarca from "@/components/magnus/SelectMarca.vue";
+import { store } from "@/routes/registro/completar";
 
 interface Carrera {
-  id: number;
-  nombre: string;
+    id: number;
+    nombre: string;
 }
-
-defineProps<{
-  correo: string;
-  carreras: Carrera[];
-}>();
-
+interface Campus {
+    id: number;
+    nombre: string;
+    ciudad: string;
+}
+defineProps<{ correo: string; carreras: Carrera[]; campus: Campus[] }>();
 defineOptions({
-  layout: {
-    title: "Completá tu perfil",
-    description: "Últimos datos para crear tu cuenta",
-  },
+    layout: { title: "Completá tu perfil", description: "Últimos datos para crear tu cuenta" },
 });
-
 const form = useForm({
-  name: "",
-  carrera_id: "",
-  telefono: "",
-  password: "",
-  password_confirmation: "",
+    name: "",
+    carrera_id: "",
+    campus_id: "",
+    numero_cuenta: "",
+    foto: null as File | null,
+    telefono: "",
+    password: "",
+    password_confirmation: "",
 });
-
-const enviar = () => {
-  form.post("/registro/completar", {
-    onFinish: () => form.reset("password", "password_confirmation"),
-  });
-};
+const vistaPrevia = ref("");
+function liberarFoto() {
+    if (vistaPrevia.value) URL.revokeObjectURL(vistaPrevia.value);
+    vistaPrevia.value = "";
+}
+function seleccionarFoto(event: Event) {
+    liberarFoto();
+    form.clearErrors("foto");
+    const input = event.target as HTMLInputElement;
+    const foto = input.files?.[0] ?? null;
+    form.foto = null;
+    if (foto && foto.size > 4 * 1024 * 1024) {
+        form.setError("foto", "La foto debe pesar como máximo 4 MB.");
+        input.value = "";
+        return;
+    }
+    form.foto = foto;
+    if (foto) vistaPrevia.value = URL.createObjectURL(foto);
+}
+function enviar() {
+    if (!form.foto || form.errors.foto) return;
+    form.post(store().url, { onFinish: () => form.reset("password", "password_confirmation") });
+}
+onBeforeUnmount(liberarFoto);
 </script>
 
 <template>
-  <div class="auth-fields">
-    <Head title="Completar registro" />
-
-    <div class="mb-4 text-center text-sm text-muted-foreground">
-      {{ correo }}
+    <div class="auth-fields min-w-0">
+        <Head title="Completar registro" />
+        <p class="mb-4 break-words text-center text-sm text-muted-foreground">{{ correo }}</p>
+        <form class="flex min-w-0 flex-col gap-5" @submit.prevent="enviar">
+            <SelectMarca
+                v-model="form.campus_id"
+                label="Campus"
+                :items="
+                    campus.map((c) => ({ title: `${c.nombre} · ${c.ciudad}`, value: String(c.id) }))
+                "
+                placeholder="Elegí tu campus"
+                :error-messages="form.errors.campus_id"
+            />
+            <CampoMarca
+                v-model="form.numero_cuenta"
+                label="Número de cuenta"
+                required
+                inputmode="numeric"
+                pattern="[0-9]{13}"
+                minlength="13"
+                maxlength="13"
+                hint="Ingresá los 13 dígitos, sin espacios ni guiones."
+                :error-messages="form.errors.numero_cuenta"
+            />
+            <CampoMarca
+                label="Foto de perfil"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                required
+                hint="JPG, PNG o WebP. Máximo 4 MB. Revisá el tamaño antes de enviar."
+                :error-messages="form.errors.foto"
+                @change="seleccionarFoto"
+            />
+            <figure v-if="vistaPrevia" class="flex items-center gap-3">
+                <img
+                    :src="vistaPrevia"
+                    alt="Vista previa de tu foto de perfil"
+                    class="size-20 rounded-2xl object-cover"
+                />
+                <figcaption class="text-sm text-muted-foreground">
+                    Esta foto se enviará a revisión.
+                </figcaption>
+            </figure>
+            <CampoMarca
+                v-model="form.name"
+                label="Nombre completo"
+                required
+                autocomplete="name"
+                maxlength="255"
+                placeholder="Nombre y apellido"
+                :error-messages="form.errors.name"
+            />
+            <SelectMarca
+                v-model="form.carrera_id"
+                label="Carrera"
+                :items="carreras.map((c) => ({ title: c.nombre, value: String(c.id) }))"
+                placeholder="Elegí tu carrera"
+                :error-messages="form.errors.carrera_id"
+            />
+            <CampoMarca
+                v-model="form.telefono"
+                label="Teléfono"
+                type="tel"
+                required
+                autocomplete="tel"
+                inputmode="numeric"
+                maxlength="20"
+                placeholder="9999-9999"
+                :error-messages="form.errors.telefono"
+            />
+            <CampoMarca
+                v-model="form.password"
+                label="Contraseña"
+                type="password"
+                required
+                autocomplete="new-password"
+                minlength="8"
+                hint="Usá al menos 8 caracteres."
+                :error-messages="form.errors.password"
+            />
+            <CampoMarca
+                v-model="form.password_confirmation"
+                label="Confirmá tu contraseña"
+                type="password"
+                required
+                autocomplete="new-password"
+                minlength="8"
+                :error-messages="form.errors.password_confirmation"
+            />
+            <BotonMarca
+                type="submit"
+                class="w-full"
+                :disabled="form.processing || !!form.errors.foto"
+                >{{ form.processing ? "Creando cuenta…" : "Crear cuenta" }}</BotonMarca
+            >
+        </form>
     </div>
-
-    <form @submit.prevent="enviar" class="flex flex-col gap-6">
-      <div class="grid gap-5">
-        <div class="grid gap-2">
-          <Label for="name">Nombre completo</Label>
-          <Input
-            id="name"
-            v-model="form.name"
-            type="text"
-            required
-            v-focus
-            autocomplete="name"
-            placeholder="Nombre y apellido"
-          />
-          <InputError :message="form.errors.name" />
-        </div>
-
-        <div class="grid gap-2">
-          <Label for="carrera_id">Carrera</Label>
-          <Select v-model="form.carrera_id">
-            <SelectTrigger id="carrera_id" class="w-full">
-              <SelectValue placeholder="Elegí tu carrera" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem v-for="carrera in carreras" :key="carrera.id" :value="String(carrera.id)">
-                {{ carrera.nombre }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-          <InputError :message="form.errors.carrera_id" />
-        </div>
-
-        <div class="grid gap-2">
-          <Label for="telefono">Teléfono</Label>
-          <Input
-            id="telefono"
-            v-model="form.telefono"
-            type="tel"
-            required
-            autocomplete="tel"
-            placeholder="9999-9999"
-          />
-          <InputError :message="form.errors.telefono" />
-        </div>
-
-        <div class="grid gap-2">
-          <Label for="password">Contraseña</Label>
-          <PasswordInput
-            id="password"
-            v-model="form.password"
-            required
-            autocomplete="new-password"
-            placeholder="Contraseña"
-          />
-          <InputError :message="form.errors.password" />
-        </div>
-
-        <div class="grid gap-2">
-          <Label for="password_confirmation">Confirmar contraseña</Label>
-          <PasswordInput
-            id="password_confirmation"
-            v-model="form.password_confirmation"
-            required
-            autocomplete="new-password"
-            placeholder="Repetí la contraseña"
-          />
-          <InputError :message="form.errors.password_confirmation" />
-        </div>
-
-        <Button type="submit" class="mt-2 w-full" :disabled="form.processing">
-          <Spinner v-if="form.processing" />
-          Crear cuenta
-        </Button>
-      </div>
-    </form>
-  </div>
 </template>

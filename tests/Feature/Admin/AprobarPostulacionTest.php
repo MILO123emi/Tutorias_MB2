@@ -56,7 +56,7 @@ test('rechaza postulacion con motivo y permite ver solo las pendientes en orden'
         ->assertOk()->assertJsonPath('data.estado', 'RECHAZADO')->assertJsonPath('data.motivo_rechazo', 'Información insuficiente para aprobar.');
     $this->postJson("/api/v1/admin/postulaciones/{$perfil->id}/rechazar", ['motivo' => 'corto'])->assertUnprocessable();
     $this->getJson('/api/v1/admin/postulaciones')->assertOk()->assertJsonCount(0, 'data');
-    $this->getJson('/api/v1/postulaciones/mia')->assertOk()->assertJsonMissingPath('data.postulante');
+    $this->getJson('/api/v1/postulaciones/mia')->assertForbidden();
 });
 
 test('lista postulaciones pendientes primero en orden de llegada con postulante y carrera', function () {

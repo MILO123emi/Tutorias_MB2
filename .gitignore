@@ -44,4 +44,7 @@ yarn-error.log
 /boost.json
 /opencode.json
 /opencode.jsonc
-/docs
+/docs/*
+!/docs/manual-usuario.md
+!/docs/mantenimiento.md
+!/docs/despliegue.md

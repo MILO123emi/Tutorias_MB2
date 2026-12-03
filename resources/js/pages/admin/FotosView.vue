@@ -1,12 +1,13 @@
 <script setup>
 import { ref } from "vue";
-import { router } from "@inertiajs/vue3";
+import { router, usePage } from "@inertiajs/vue3";
 import BandaMarca from "@/components/magnus/BandaMarca.vue";
 import EmptyState from "../../components/EmptyState.vue";
 import MotivoDialog from "../../components/MotivoDialog.vue";
 import UserAvatar from "../../components/UserAvatar.vue";
 
 defineProps({ fotos: Object });
+const page = usePage();
 const dialogo = ref(false);
 const seleccionada = ref(null);
 const rechazar = (motivo) =>
@@ -27,7 +28,7 @@ import BotonMarca from "@/components/magnus/BotonMarca.vue";
     <BandaMarca
       title="Fotos pendientes"
       subtitle="Compará la foto actual con la solicitud."
-      back="/admin"
+      :back="page.props.rol?.es_admin ? '/admin' : '/admin/cuentas'"
     />
     <section class="contenedor pagina pt-6">
       <section v-if="fotos?.data?.length" class="grilla" aria-label="Solicitudes de foto">

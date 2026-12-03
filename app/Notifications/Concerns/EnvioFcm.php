@@ -18,7 +18,7 @@ trait EnvioFcm
     public function toFcm(User $notifiable): array
     {
         $item = $this->toArray($notifiable);
-        $data = ['tipo' => Str::snake(class_basename($this))];
+        $data = ['tipo' => $item['tipo'] ?? Str::snake(class_basename($this))];
         foreach (['tutoria_id', 'citacion_id'] as $key) {
             if (isset($item[$key])) {
                 $data[$key] = (string) $item[$key];

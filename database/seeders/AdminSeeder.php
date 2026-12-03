@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Campus;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -14,6 +15,7 @@ class AdminSeeder extends Seeder
 
         if (! $password) {
             $this->command->error('Falta ADMIN_PASSWORD en el .env. No se creó la cuenta admin.');
+
             return;
         }
 
@@ -28,6 +30,8 @@ class AdminSeeder extends Seeder
         $admin->name = 'Bienestar Estudiantil';
         $admin->rol = 'ADMIN';
         $admin->activo = true;
+        $admin->campus_id = Campus::where('nombre', 'San Isidro')->value('id');
+        $admin->estado_cuenta = 'APROBADA';
         $admin->email_verified_at = $admin->email_verified_at ?? now();
         $admin->save();
     }

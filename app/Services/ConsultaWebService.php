@@ -20,6 +20,7 @@ class ConsultaWebService
         $buscar = is_string($datos['buscar'] ?? null) ? trim($datos['buscar']) : '';
 
         return User::query()->where('activo', true)
+            ->where('campus_id', $usuario->campus_id)
             ->whereHas('perfilTutor', fn (Builder $q) => $q->where('estado', 'APROBADO'))
             ->whereKeyNot($usuario->id)
             ->when($carrera !== null && $carrera !== 'todas', fn (Builder $q) => $q->where('carrera_id', (int) $carrera))
@@ -30,9 +31,9 @@ class ConsultaWebService
             ->orderBy('name')->paginate(15)->withQueryString();
     }
 
-    public function tutor(int $id): User
+    public function tutor(int $id, User $actor): User
     {
-        return User::query()->where('activo', true)
+        return User::query()->where('activo', true)->where('campus_id', $actor->campus_id)
             ->whereHas('perfilTutor', fn (Builder $q) => $q->where('estado', 'APROBADO'))
             ->with(['carrera', 'materias' => fn ($m) => $m->orderBy('nombre'), 'perfilTutor'])
             ->findOrFail($id);

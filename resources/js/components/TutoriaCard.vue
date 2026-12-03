@@ -6,7 +6,7 @@ import EstadoPill from "@/components/magnus/EstadoPill.vue";
 
 // Tarjeta de la agenda del tutor (item_agenda.xml).
 const props = defineProps({ tutoria: { type: Object, required: true } });
-defineEmits(["reportar", "cancelar", "asistencia"]);
+defineEmits(["reportar", "cancelar"]);
 
 // Formatos de fecha y hora (es-HN)
 const pad = (n) => String(n).padStart(2, "0");
@@ -50,12 +50,6 @@ import BotonMarca from "@/components/magnus/BotonMarca.vue";
     <div class="text-xs text-muted-foreground mt-1">{{ cuando }}</div>
     <div class="text-xs text-muted-foreground mt-1">Nota: {{ tutoria.nota || "sin nota" }}</div>
     <div v-if="reportable || cancelable" class="flex mt-3" style="gap: 12px">
-      <BotonMarca
-        v-if="reportable"
-        class="boton-marca btn-contorno flex-1"
-        @click="$emit('asistencia', tutoria)"
-        >Confirmar asistencia</BotonMarca
-      >
       <BotonMarca
         v-if="reportable"
         class="boton-marca btn-peligro flex-1"

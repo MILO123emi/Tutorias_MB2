@@ -9,11 +9,13 @@ import {
   LayoutDashboard,
   Image,
   ClipboardList,
+  Star,
   History,
   Settings,
   LogOut,
   Search,
   Menu,
+  Ellipsis,
   Sun,
   Moon,
   X,
@@ -29,23 +31,35 @@ const root = ref<HTMLElement>();
 const { enter, stop } = useMotion(root);
 const open = ref(false);
 const rol = computed(
-  () => page.props.rol as { es_admin?: boolean; es_tutor?: boolean } | undefined,
+  () => page.props.rol as { es_admin?: boolean; es_validador?: boolean; es_tutor?: boolean } | undefined,
 );
-const user = computed(() => page.props.auth.user);
+const user = computed(() => page.props.auth.user as unknown as { name: string; email: string; foto_url?: string; avatar?: string; rol: string; es_admin_principal?: boolean; campus?: { id: number; nombre: string } | null });
 const items = computed(() => {
+  if (user.value.rol === "VALIDADOR")
+    return [
+      { label: "Cuentas", href: "/admin/cuentas", icon: ClipboardList },
+      { label: "Fotos", href: "/admin/fotos", icon: Image },
+      { label: "Perfil", href: "/settings/profile", icon: Settings },
+    ];
   if (user.value.rol === "ADMIN" || rol.value?.es_admin)
     return [
       { label: "Resumen", href: "/admin", icon: LayoutDashboard },
+      ...(user.value.es_admin_principal ? [{ label: "Programa", href: "/admin/programa", icon: CalendarDays }] : []),
+      { label: "Cuentas", href: "/admin/cuentas", icon: ClipboardList },
       { label: "Postulaciones", href: "/admin/postulaciones", icon: GraduationCap },
       { label: "Fotos", href: "/admin/fotos", icon: Image },
       { label: "No realizadas", href: "/admin/no-realizadas", icon: ClipboardList },
+      { label: "Evaluaciones", href: "/admin/evaluaciones", icon: Star },
       { label: "Bitácora", href: "/admin/bitacora", icon: History },
+      { label: "Validadores", href: "/admin/validadores", icon: ClipboardList },
+      ...(user.value.es_admin_principal ? [{ label: "Administradores", href: "/admin/administradores", icon: Settings }] : []),
     ];
   return [
     ...(rol.value?.es_tutor
       ? [
           { label: "Agenda", href: "/tutor/agenda", icon: CalendarDays },
           { label: "Horarios", href: "/tutor/horarios", icon: Clock3 },
+          { label: "Mis materias", href: "/tutor/materias", icon: GraduationCap },
         ]
       : []),
     { label: "Explorar", href: "/estudiante/explorar", icon: Search },
@@ -58,7 +72,12 @@ const active = (href: string) =>
   href === "/estudiante/explorar"
     ? current.value.startsWith("/estudiante/tutores") || current.value === href
     : current.value === href;
-const activeIndex = computed(() => items.value.findIndex((item) => active(item.href)));
+const tieneMas = computed(() => !!(rol.value?.es_admin || rol.value?.es_validador));
+const itemsMovil = computed(() => {
+  if (rol.value?.es_admin) return items.value.slice(0, 3);
+  return tieneMas.value ? items.value.slice(0, 4) : items.value;
+});
+const activeIndex = computed(() => itemsMovil.value.findIndex((item) => active(item.href)));
 watch(
   () => page.url,
   () => {
@@ -70,8 +89,8 @@ watch(
   <div class="magnus-shell">
     <a href="#contenido" class="skip-link">Ir al contenido</a>
     <header class="mobile-top">
-      <Link href="/dashboard" class="flex items-center gap-2 font-extrabold"
-        ><LogoMagnus :size="34" />Magnus Academy</Link
+      <Link href="/dashboard" class="flex min-w-0 items-center gap-2 font-extrabold"
+        ><LogoMagnus :size="34" /><span class="min-w-0">Magnus Academy<small v-if="user?.campus?.nombre" class="block truncate text-[10px] font-medium opacity-80">Campus {{ user.campus.nombre }}</small></span></Link
       ><button
         class="boton-icono btn-vidrio"
         :aria-expanded="open"
@@ -86,14 +105,9 @@ watch(
       <Link href="/dashboard" class="marca-sidebar"
         ><LogoMagnus :size="48" /><span>Magnus<small>ACADEMY</small></span></Link
       >
+      <p v-if="user?.campus?.nombre" class="mx-4 mb-1 w-fit rounded-full border border-white/20 px-3 py-1 text-xs text-blue-100">Campus {{ user.campus.nombre }}</p>
       <p class="px-4 text-xs text-blue-200">Tu espacio para aprender</p>
       <nav class="sidebar-menu" aria-label="Menú principal">
-        <span
-          v-if="activeIndex >= 0"
-          class="sidebar-indicator"
-          :style="{ transform: `translateY(${activeIndex * 52}px)` }"
-          aria-hidden="true"
-        />
         <Link
           v-for="item in items"
           :key="item.href"
@@ -143,7 +157,7 @@ watch(
     <nav
       class="mobile-bottom"
       aria-label="Accesos principales"
-      :style="{ '--items': items.length }"
+      :style="{ '--items': itemsMovil.length + Number(tieneMas) }"
     >
       <span
         v-if="activeIndex >= 0"
@@ -151,12 +165,14 @@ watch(
         :style="{ transform: `translateX(${activeIndex * 100}%)` }"
         aria-hidden="true"
       /><Link
-        v-for="item in items"
+        v-for="item in itemsMovil"
         :key="item.href"
         :href="item.href"
         :aria-current="active(item.href) ? 'page' : undefined"
         ><component :is="item.icon" :size="20" /><span>{{ item.label }}</span></Link
       >
+      <button v-if="tieneMas" type="button" :aria-expanded="open" aria-controls="menu-magnus"
+        @click="open = !open"><Ellipsis :size="20" /><span>Más</span></button>
     </nav>
     <Toaster />
   </div>

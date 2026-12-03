@@ -14,7 +14,7 @@ class NotificacionResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'tipo' => class_basename($this->type),
+            'tipo' => $this->data['tipo'] ?? class_basename($this->type),
             'data' => $this->data,
             'leida' => $this->read_at !== null,
             'leida_at' => $this->read_at,

@@ -38,6 +38,13 @@ test('un estudiante no entra a la agenda de tutor', function () {
     $this->actingAs(User::factory()->create())->get('/tutor/agenda')->assertForbidden();
 });
 
+test('un validador no entra al area de tutor aunque tenga un perfil aprobado', function () {
+    $validador = User::factory()->validador()->create();
+    PerfilTutor::factory()->aprobado()->for($validador)->create();
+
+    $this->actingAs($validador)->get('/tutor/agenda')->assertForbidden();
+});
+
 test('estudiante consulta perfil real y sus bloques para solicitar', function () {
     $carrera = Carrera::factory()->create();
     $estudiante = User::factory()->create(['carrera_id' => $carrera->id]);

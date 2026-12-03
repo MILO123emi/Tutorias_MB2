@@ -23,6 +23,7 @@ class TutoriaService
         private DisponibilidadService $disponibilidad,
         private ParametroService $parametros,
         private BitacoraService $bitacora,
+        private EvaluacionService $evaluaciones,
     ) {}
 
     public function cancelar(User $actor, Tutoria $tutoria, string $motivo): Tutoria
@@ -54,19 +55,20 @@ class TutoriaService
         }, 3);
     }
 
-    // El tutor confirma desde que empieza la tutoría hasta que vence su plazo.
-    public function confirmarAsistencia(User $tutor, Tutoria $tutoria): Tutoria
+    // El estudiante confirma desde que empieza la tutoría hasta que vence su plazo.
+    public function confirmarAsistencia(User $estudiante, Tutoria $tutoria, int $puntuacion, ?string $comentario): Tutoria
     {
-        return DB::transaction(function () use ($tutor, $tutoria): Tutoria {
+        return DB::transaction(function () use ($estudiante, $tutoria, $puntuacion, $comentario): Tutoria {
             $tutoria = Tutoria::whereKey($tutoria->id)->lockForUpdate()->firstOrFail();
-            Gate::forUser($tutor)->authorize('confirmarAsistencia', $tutoria);
+            Gate::forUser($estudiante)->authorize('confirmarAsistencia', $tutoria);
             abort_unless($tutoria->estado === 'CONFIRMADA', 409, 'La tutoría ya no está confirmada.');
             $this->validarVentana($tutoria, $this->parametros->entero('horas_para_confirmar', 24), 'confirmar la asistencia');
 
             $tutoria->estado = 'COMPLETADA';
             $tutoria->asistencia_confirmada_at = now();
             $tutoria->save();
-            $this->bitacora->registrar($tutor, 'ASISTENCIA_CONFIRMADA', 'tutorias', $tutoria->id);
+            $this->evaluaciones->calificar($estudiante, $tutoria, $puntuacion, $comentario);
+            $this->bitacora->registrar($estudiante, 'ASISTENCIA_CONFIRMADA', 'tutorias', $tutoria->id);
 
             return $tutoria->load(['materia', 'tutor', 'estudiante', 'evaluacion']);
         }, 3);
@@ -174,6 +176,7 @@ class TutoriaService
             if (! $tutor?->activo || ! $tutor->esTutorAprobado()) {
                 throw ValidationException::withMessages(['tutor_id' => 'El tutor no está disponible.']);
             }
+            abort_unless($tutor->campus_id === $estudiante->campus_id, 404);
 
             $dia = $this->disponibilidad->validarFecha($datos['fecha']);
             $hora = (int) $datos['hora_inicio'];

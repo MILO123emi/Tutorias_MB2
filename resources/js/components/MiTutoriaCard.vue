@@ -9,7 +9,7 @@ const props = defineProps({
   tutoria: { type: Object, required: true },
   ahora: { type: Number, default: () => Date.now() }, // ms; lo actualiza la página para que los botones cambien solos
 });
-defineEmits(["cancelar", "reportar", "calificar"]);
+defineEmits(["cancelar", "reportar", "calificar", "asistencia"]);
 
 const pad = (n) => String(n).padStart(2, "0");
 const horaTexto = (h) => `${pad(h)}:00`;
@@ -73,6 +73,12 @@ import { Star } from "@lucide/vue";
         class="boton-marca btn-peligro flex-1"
         @click="$emit('cancelar', tutoria)"
         >Cancelar</BotonMarca
+      >
+      <BotonMarca
+        v-if="reportable"
+        class="boton-marca btn-contorno flex-1"
+        @click="$emit('asistencia', tutoria)"
+        >Confirmar asistencia</BotonMarca
       >
       <BotonMarca
         v-if="reportable"

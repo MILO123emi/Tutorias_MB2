@@ -115,7 +115,6 @@ import CargaLista from "@/components/magnus/CargaLista.vue";
             :tutoria="t"
             @cancelar="abrir('cancelar', $event)"
             @reportar="abrir('reportar', $event)"
-            @asistencia="confirmarAsistencia"
           />
         </ListaAnimada>
         <EmptyState

@@ -16,7 +16,7 @@ class PostulacionAdminController extends Controller
     // GET /api/v1/admin/postulaciones
     public function index(Request $request, PostulacionService $servicio): JsonResponse
     {
-        $coleccion = PerfilTutorResource::collection($servicio->pendientes());
+        $coleccion = PerfilTutorResource::collection($servicio->pendientes($request->user()));
         $coleccion->collection = $coleccion->collection->map(fn (PerfilTutorResource $perfil) => $perfil->conPostulante());
 
         return $coleccion->response();

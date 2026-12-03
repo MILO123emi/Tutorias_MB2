@@ -2,7 +2,7 @@
 import { ref, watch } from "vue";
 
 // Califica una tutoría completada: puntuación de 1 a 5 y comentario opcional (máx. 1000, como CalificarTutoriaRequest).
-const props = defineProps({ modelValue: Boolean, tutor: String });
+const props = defineProps({ modelValue: Boolean, tutor: String, modoConfirmacion: Boolean });
 const emit = defineEmits(["update:modelValue", "confirmar"]);
 
 const puntuacion = ref(0);
@@ -38,8 +38,8 @@ import { Star } from "@lucide/vue";
 <template>
   <DialogoMarca
     :model-value="modelValue"
-    titulo="Calificar tutoría"
-    :descripcion="`¿Cómo te fue con ${tutor}? Tu opinión ayuda a otros estudiantes.`"
+    :titulo="modoConfirmacion ? 'Confirmar asistencia' : 'Calificar tutoría'"
+    :descripcion="modoConfirmacion ? '¿Se dio la tutoría? Calificá a tu tutor para confirmarla.' : `¿Cómo te fue con ${tutor}? Tu opinión ayuda a otros estudiantes.`"
     @update:model-value="emit('update:modelValue', $event)"
     ><fieldset class="text-center">
       <legend class="sr-only">Puntuación de la tutoría</legend>
@@ -66,10 +66,11 @@ import { Star } from "@lucide/vue";
       label="Comentario (opcional)"
       rows="3"
       maxlength="1000"
+      hint="Solo lo lee Bienestar Estudiantil. Tu tutor no lo ve. Sirve para mejorar las tutorías."
     />
     <div class="acciones-dialogo">
       <BotonMarca variante="contorno" @click="emit('update:modelValue', false)">Ahora no</BotonMarca
-      ><BotonMarca @click="enviar">Enviar calificación</BotonMarca>
+      ><BotonMarca :disabled="puntuacion < 1" @click="enviar">{{ modoConfirmacion ? 'Confirmar asistencia' : 'Enviar calificación' }}</BotonMarca>
     </div></DialogoMarca
   >
 </template>

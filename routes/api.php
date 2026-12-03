@@ -2,14 +2,18 @@
 
 use App\Http\Controllers\Api\V1\Admin\BitacoraAdminController;
 use App\Http\Controllers\Api\V1\Admin\CitacionAdminController;
+use App\Http\Controllers\Api\V1\Admin\CuentaAdminController;
 use App\Http\Controllers\Api\V1\Admin\FotoAdminController;
 use App\Http\Controllers\Api\V1\Admin\NoRealizadaAdminController;
+use App\Http\Controllers\Api\V1\Admin\PanelGestionController;
 use App\Http\Controllers\Api\V1\Admin\PostulacionAdminController;
 use App\Http\Controllers\Api\V1\Admin\ResumenController;
 use App\Http\Controllers\Api\V1\AgendaController;
 use App\Http\Controllers\Api\V1\BloqueController;
+use App\Http\Controllers\Api\V1\CampusController;
 use App\Http\Controllers\Api\V1\CarreraController;
 use App\Http\Controllers\Api\V1\CitacionController;
+use App\Http\Controllers\Api\V1\CuentaController;
 use App\Http\Controllers\Api\V1\DisponibilidadController;
 use App\Http\Controllers\Api\V1\DispositivoController;
 use App\Http\Controllers\Api\V1\MateriaController;
@@ -35,6 +39,7 @@ Route::prefix('v1')->group(function () {
             ->middleware('throttle:api-registro-completar');
         Route::get('registro/carreras', [CarreraController::class, 'index'])
             ->middleware('throttle:api-registro-carreras');
+        Route::get('registro/campus', [CampusController::class, 'catalogo'])->middleware('throttle:api-registro-carreras');
 
         Route::post('recuperar/enviar-codigo', [RecuperacionController::class, 'enviarCodigo'])
             ->middleware('throttle:api-recuperar-enviar-codigo');
@@ -45,81 +50,115 @@ Route::prefix('v1')->group(function () {
             ->middleware('throttle:api-login');
 
         // ---------- Con token ----------
-        Route::middleware(['auth:sanctum', 'cuenta.activa'])->group(function () {
+        Route::middleware(['auth:sanctum', 'cuenta.activa', 'cuenta.aprobada'])->group(function () {
             Route::post('logout', [SesionController::class, 'logout']);
             Route::get('yo', [SesionController::class, 'yo']);
         });
     });
+    Route::post('cuenta/reenviar-revision', [CuentaController::class, 'reenviar'])->middleware(['auth:sanctum', 'cuenta.activa', 'estudiante']);
 
     // ---------- Cualquier rol (con token) ----------
-    Route::middleware(['auth:sanctum', 'cuenta.activa'])->group(function () {
+    Route::middleware(['auth:sanctum', 'cuenta.activa', 'cuenta.aprobada'])->group(function () {
         // Catálogos
-        Route::get('carreras', [CarreraController::class, 'index']);
-        Route::get('materias', [MateriaController::class, 'index']);
+        Route::middleware('estudiante')->group(function () {
+            Route::get('carreras', [CarreraController::class, 'index']);
+            Route::get('materias', [MateriaController::class, 'index']);
+        });
 
         // Perfil
         Route::get('perfil', [PerfilController::class, 'show']);
         Route::put('perfil', [PerfilController::class, 'update']);
         Route::put('perfil/password', [PerfilController::class, 'updatePassword']);
         Route::post('perfil/foto', [PerfilController::class, 'subirFoto']);
+        Route::delete('perfil/foto', [PerfilController::class, 'quitarFoto'])->middleware('admin');
         Route::get('perfil/foto/solicitud', [PerfilController::class, 'solicitudFoto']);
 
-        // Postulación a tutor
-        Route::post('postulaciones', [PostulacionController::class, 'store']);
-        Route::get('postulaciones/mia', [PostulacionController::class, 'mia']);
+        Route::middleware('estudiante')->group(function () {
+            // Postulación a tutor
+            Route::middleware('estudiante')->group(function () {
+                Route::post('postulaciones', [PostulacionController::class, 'store']);
+                Route::get('postulaciones/mia', [PostulacionController::class, 'mia']);
+            });
 
-        // Notificaciones (campanita)
-        Route::get('notificaciones', [NotificacionController::class, 'index']);
-        Route::get('notificaciones/no-leidas', [NotificacionController::class, 'noLeidas']);
-        Route::post('notificaciones/leer-todas', [NotificacionController::class, 'leerTodas']);
-        Route::post('notificaciones/{id}/leida', [NotificacionController::class, 'leida']);
+            // Notificaciones (campanita)
+            Route::get('notificaciones', [NotificacionController::class, 'index']);
+            Route::get('notificaciones/no-leidas', [NotificacionController::class, 'noLeidas']);
+            Route::post('notificaciones/leer-todas', [NotificacionController::class, 'leerTodas']);
+            Route::post('notificaciones/{id}/leida', [NotificacionController::class, 'leida']);
 
-        // Citaciones del usuario
-        Route::get('citaciones', [CitacionController::class, 'index']);
-        Route::post('citaciones/{id}/enterado', [CitacionController::class, 'enterado']);
+            // Citaciones del usuario
+            Route::get('citaciones', [CitacionController::class, 'index']);
+            Route::post('citaciones/{id}/enterado', [CitacionController::class, 'enterado']);
 
-        // Dispositivos para push (FCM)
-        Route::post('dispositivos', [DispositivoController::class, 'store']);
-        Route::delete('dispositivos', [DispositivoController::class, 'destroy']);
+            // Dispositivos para push (FCM)
+            Route::post('dispositivos', [DispositivoController::class, 'store']);
+            Route::delete('dispositivos', [DispositivoController::class, 'destroy']);
 
-        // Búsqueda y perfil público de tutores
-        Route::get('tutores', [TutorController::class, 'index']);
-        Route::get('tutores/{id}', [TutorController::class, 'show'])->whereNumber('id');
+            // Búsqueda y perfil público de tutores
+            Route::middleware('estudiante')->group(function () {
+                Route::get('tutores', [TutorController::class, 'index']);
+                Route::get('tutores/{id}', [TutorController::class, 'show'])->whereNumber('id');
 
-        // Tutorías del estudiante
-        Route::get('mis-tutorias', [MisTutoriasController::class, 'index']);
+                // Tutorías del estudiante
+                Route::get('mis-tutorias', [MisTutoriasController::class, 'index']);
 
-        Route::get('tutores/{id}/bloques', [BloqueController::class, 'index'])->whereNumber('id');
-        Route::post('tutorias/{tutoria}/cancelar', [TutoriaController::class, 'cancelar'])->whereNumber('tutoria');
-        Route::post('tutorias/{tutoria}/asistencia', [TutoriaController::class, 'asistencia'])->whereNumber('tutoria');
-        Route::post('tutorias/{tutoria}/inasistencia', [TutoriaController::class, 'inasistencia'])->whereNumber('tutoria');
-        Route::post('tutorias/{tutoria}/calificar', [TutoriaController::class, 'calificar'])->whereNumber('tutoria');
-        Route::post('tutorias', [TutoriaController::class, 'store']);
-        Route::get('tutorias/{tutoria}', [TutoriaController::class, 'show'])->whereNumber('tutoria');
+                Route::get('tutores/{id}/bloques', [BloqueController::class, 'index'])->whereNumber('id');
+                Route::post('tutorias/{tutoria}/cancelar', [TutoriaController::class, 'cancelar'])->whereNumber('tutoria');
+                Route::post('tutorias/{tutoria}/asistencia', [TutoriaController::class, 'asistencia'])->whereNumber('tutoria');
+                Route::post('tutorias/{tutoria}/inasistencia', [TutoriaController::class, 'inasistencia'])->whereNumber('tutoria');
+                Route::post('tutorias/{tutoria}/calificar', [TutoriaController::class, 'calificar'])->whereNumber('tutoria');
+                Route::post('tutorias', [TutoriaController::class, 'store']);
+                Route::get('tutorias/{tutoria}', [TutoriaController::class, 'show'])->whereNumber('tutoria');
+            });
 
-        Route::middleware('tutor')->group(function () {
-            Route::get('mi-agenda', [AgendaController::class, 'index']);
-            Route::get('mi-disponibilidad', [DisponibilidadController::class, 'show']);
-            Route::put('mi-disponibilidad', [DisponibilidadController::class, 'update']);
+            Route::middleware('tutor')->group(function () {
+                Route::get('tutor/materias', [TutorController::class, 'materias']);
+                Route::put('tutor/materias', [TutorController::class, 'actualizarMaterias']);
+                Route::get('mi-agenda', [AgendaController::class, 'index']);
+                Route::get('mi-disponibilidad', [DisponibilidadController::class, 'show']);
+                Route::put('mi-disponibilidad', [DisponibilidadController::class, 'update']);
+            });
         });
 
     });
 
+    Route::middleware(['auth:sanctum', 'cuenta.activa', 'cuenta.aprobada', 'validador'])->prefix('admin')->group(function () {
+        Route::get('cuentas', [CuentaAdminController::class, 'index']);
+        Route::post('cuentas/{user}/aprobar', [CuentaAdminController::class, 'aprobar'])->whereNumber('user');
+        Route::post('cuentas/{user}/rechazar', [CuentaAdminController::class, 'rechazar'])->whereNumber('user');
+        Route::get('fotos', [FotoAdminController::class, 'index']);
+        Route::post('fotos/{solicitud}/aprobar', [FotoAdminController::class, 'aprobar'])->whereNumber('solicitud');
+        Route::post('fotos/{solicitud}/rechazar', [FotoAdminController::class, 'rechazar'])->whereNumber('solicitud');
+    });
+
+    Route::middleware(['auth:sanctum', 'cuenta.activa', 'cuenta.aprobada', 'admin'])->prefix('admin')->group(function () {
+        Route::get('resumen', [ResumenController::class, 'show']);
+        Route::get('evaluaciones', [PanelGestionController::class, 'evaluaciones']);
+        Route::get('no-realizadas', [NoRealizadaAdminController::class, 'index']);
+        Route::get('bitacora', [BitacoraAdminController::class, 'index']);
+    });
+
     // ---------- Solo admin ----------
-    Route::middleware(['auth:sanctum', 'cuenta.activa', 'admin'])
+    Route::middleware(['auth:sanctum', 'cuenta.activa', 'cuenta.aprobada', 'admin'])
         ->prefix('admin')
         ->group(function () {
-            Route::get('resumen', [ResumenController::class, 'show']);
             Route::get('postulaciones', [PostulacionAdminController::class, 'index']);
             Route::post('postulaciones/{perfil}/aprobar', [PostulacionAdminController::class, 'aprobar'])->whereNumber('perfil');
             Route::post('postulaciones/{perfil}/rechazar', [PostulacionAdminController::class, 'rechazar'])->whereNumber('perfil');
-            Route::get('fotos', [FotoAdminController::class, 'index']);
-            Route::post('fotos/{solicitud}/aprobar', [FotoAdminController::class, 'aprobar'])->whereNumber('solicitud');
-            Route::post('fotos/{solicitud}/rechazar', [FotoAdminController::class, 'rechazar'])->whereNumber('solicitud');
 
             // Seguimiento
-            Route::get('no-realizadas', [NoRealizadaAdminController::class, 'index']);
-            Route::get('bitacora', [BitacoraAdminController::class, 'index']);
             Route::post('citaciones', [CitacionAdminController::class, 'store']);
+            Route::get('validadores', [PanelGestionController::class, 'validadores']);
+            Route::post('validadores', [PanelGestionController::class, 'nombrar']);
+            Route::delete('validadores/{user}', [PanelGestionController::class, 'quitar'])->whereNumber('user');
+            Route::post('validadores/{user}/activar', [PanelGestionController::class, 'activar'])->whereNumber('user');
+            Route::post('validadores/{user}/restablecer-clave', [PanelGestionController::class, 'restablecerClave'])->whereNumber('user');
+            Route::get('admins', [PanelGestionController::class, 'admins'])->middleware('admin.principal');
+            Route::post('admins', [PanelGestionController::class, 'crearAdmin'])->middleware('admin.principal');
         });
+    Route::middleware(['auth:sanctum', 'cuenta.activa', 'cuenta.aprobada', 'admin.principal'])->prefix('admin')->group(function () {
+        Route::get('campus', [PanelGestionController::class, 'campus']);
+        Route::post('campus', [PanelGestionController::class, 'crearCampus']);
+        Route::put('campus/{campus}', [PanelGestionController::class, 'actualizarCampus'])->whereNumber('campus');
+    });
 });
