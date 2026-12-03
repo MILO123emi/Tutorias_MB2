@@ -52,11 +52,10 @@ const passwordInput = useTemplateRef("passwordInput");
               v-slot="{ errors, processing, reset, clearErrors }"
             >
               <DialogHeader class="space-y-3">
-                <DialogTitle>Are you sure you want to delete your account?</DialogTitle>
+                <DialogTitle>¿Querés eliminar tu cuenta?</DialogTitle>
                 <DialogDescription>
-                  Once your account is deleted, all of its resources and data will also be
-                  permanently deleted. Please enter your password to confirm you would like to
-                  permanently delete your account.
+                  Al eliminar tu cuenta, también se borran todos sus datos de forma permanente.
+                  Ingresá tu contraseña para confirmar.
                 </DialogDescription>
               </DialogHeader>
 

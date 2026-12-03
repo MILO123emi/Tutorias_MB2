@@ -51,3 +51,8 @@ test('una cuenta no aprobada puede ver la página web de revisión', function ()
     $this->actingAs($user)->get('/cuenta/revision')->assertOk()
         ->assertInertia(fn ($page) => $page->component('cuenta/Revision')->has('usuario')->has('campus'));
 });
+
+test('una cuenta aprobada que abre la página de revisión vuelve a su inicio', function () {
+    $user = User::factory()->estudiante()->create();
+    $this->actingAs($user)->get('/cuenta/revision')->assertRedirect('/dashboard');
+});

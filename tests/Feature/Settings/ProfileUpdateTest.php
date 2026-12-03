@@ -75,3 +75,16 @@ test('correct password must be provided to delete account', function () {
 
     expect($user->fresh())->not->toBeNull();
 });
+
+test('el administrador principal no puede eliminar su cuenta', function (array $datos) {
+    $principal = User::factory()->adminPrincipal()->create();
+
+    $this->actingAs($principal)->delete(route('profile.destroy'), $datos)->assertForbidden();
+
+    $this->assertAuthenticatedAs($principal);
+    expect($principal->fresh())->not->toBeNull();
+})->with([
+    'contraseña correcta' => [['password' => 'password']],
+    'contraseña incorrecta' => [['password' => 'incorrecta']],
+    'sin contraseña' => [[]],
+]);

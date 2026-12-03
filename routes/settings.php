@@ -12,6 +12,9 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('settings/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::post('settings/profile/foto', [ProfileController::class, 'subirFoto'])->name('profile.photo.store');
     Route::delete('settings/profile/foto', [ProfileController::class, 'quitarFoto'])->middleware('admin')->name('profile.photo.destroy');
+    Route::post('perfil/ediciones', [ProfileController::class, 'solicitarEdicion'])
+        ->middleware(['cuenta.activa', 'cuenta.aprobada', 'estudiante'])
+        ->name('profile.ediciones.store');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
