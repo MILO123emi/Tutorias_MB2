@@ -107,7 +107,7 @@ watch(
         ><LogoMagnus :size="48" /><span>Magnus<small>ACADEMY</small></span></Link
       >
       <p v-if="user?.campus?.nombre" class="mx-4 mb-1 w-fit rounded-full border border-white/20 px-3 py-1 text-xs text-blue-100">Campus {{ user.campus.nombre }}</p>
-      <p class="px-4 text-xs text-blue-200">Tu espacio para aprender</p>
+      <p class="px-4 text-xs text-blue-200">Su espacio para aprender</p>
       <nav class="sidebar-menu" aria-label="Menú principal">
         <Link
           v-for="item in items"
@@ -118,32 +118,34 @@ watch(
           ><component :is="item.icon" :size="20" />{{ item.label }}</Link
         >
       </nav>
-      <Link href="/settings/profile" class="sidebar-user sidebar-link" aria-label="Ver y editar mi perfil" :aria-current="$page.url.startsWith('/settings/profile') ? 'page' : undefined">
-        <Avatar :size="40" :src="String(user.foto_url || user.avatar || '')" :nombre="user.name" />
-        <div class="min-w-0 flex-1">
-          <p class="truncate font-bold">{{ user.name }}</p>
-          <p class="truncate text-xs text-blue-200">{{ user.email }}</p>
-        </div>
-      </Link>
-      <button
-        type="button"
-        class="sidebar-link w-full"
-        :aria-label="resolvedAppearance === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
-        @click="updateAppearance(resolvedAppearance === 'dark' ? 'light' : 'dark')"
-      >
-        <Sun v-if="resolvedAppearance === 'dark'" :size="20" />
-        <Moon v-else :size="20" />
-        {{ resolvedAppearance === 'dark' ? 'Modo claro' : 'Modo oscuro' }}
-      </button>
-      <Link
-        href="/settings/profile"
-        class="sidebar-link"
-        :aria-current="current.startsWith('/settings/') ? 'page' : undefined"
-        ><Settings :size="20" />Configuración y perfil</Link
-      >
-      <Link href="/logout" method="post" as="button" class="sidebar-link w-full"
-        ><LogOut :size="20" />Cerrar sesión</Link
-      >
+      <div class="sidebar-pie">
+        <Link href="/settings/profile" class="sidebar-user" aria-label="Ver y editar mi perfil">
+          <Avatar :size="40" :src="String(user.foto_url || user.avatar || '')" :nombre="user.name" />
+          <div class="min-w-0 flex-1">
+            <p class="truncate font-bold">{{ user.name }}</p>
+            <p class="truncate text-xs text-blue-200">{{ user.email }}</p>
+          </div>
+        </Link>
+        <Link
+          href="/settings/profile"
+          class="sidebar-link"
+          :aria-current="current.startsWith('/settings/') ? 'page' : undefined"
+          ><Settings :size="20" />Configuración y perfil</Link
+        >
+        <Link href="/logout" method="post" as="button" class="sidebar-link w-full"
+          ><LogOut :size="20" />Cerrar sesión</Link
+        >
+        <button
+          type="button"
+          class="sidebar-link w-full"
+          :aria-label="resolvedAppearance === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+          @click="updateAppearance(resolvedAppearance === 'dark' ? 'light' : 'dark')"
+        >
+          <Sun v-if="resolvedAppearance === 'dark'" :size="20" />
+          <Moon v-else :size="20" />
+          {{ resolvedAppearance === 'dark' ? 'Modo claro' : 'Modo oscuro' }}
+        </button>
+      </div>
       <img
         src="/images/logo_unicah_blanco.png"
         alt="UNICAH"

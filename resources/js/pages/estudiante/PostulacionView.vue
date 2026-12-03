@@ -1,12 +1,12 @@
 <script setup>
-import { computed, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { router } from "@inertiajs/vue3";
 import BandaMarca from "@/components/magnus/BandaMarca.vue";
 
 const props = defineProps({ materias: Object, postulacion: Object, nombreCarrera: String });
 const materiasCarrera = computed(() => props.materias?.data ?? []);
 const postulacion = computed(() => props.postulacion?.data ?? null);
-const MI_CARRERA = props.nombreCarrera || "tu carrera";
+const MI_CARRERA = props.nombreCarrera || "su carrera";
 
 const LIMITES = { bio: 1000, lugar: 255, materias: 10 };
 
@@ -31,11 +31,11 @@ const urlValida = (v) => {
 
 const validar = () => {
   const e = {};
-  if (!seleccionadas.value.length) e.materias = "Elegí al menos una materia.";
+  if (!seleccionadas.value.length) e.materias = "Elija al menos una materia.";
   else if (seleccionadas.value.length > LIMITES.materias)
-    e.materias = `Podés elegir hasta ${LIMITES.materias} materias.`;
+    e.materias = `Puede elegir hasta ${LIMITES.materias} materias.`;
   if (enlace.value.trim() && !urlValida(enlace.value.trim()))
-    e.enlace = "Escribí un enlace válido (https://…).";
+    e.enlace = "Escriba un enlace válido (https://…).";
   errores.value = e;
   return !Object.keys(e).length;
 };
@@ -63,7 +63,7 @@ const enviar = () => {
       onError: (errors) => {
         snack.value = {
           abierto: true,
-          texto: errors.general || "Revisá los datos de la postulación.",
+          texto: errors.general || "Revise los datos de la postulación.",
           error: true,
         };
       },
@@ -79,26 +79,26 @@ const ESTADOS = {
     icono: Hourglass,
     pill: "pill-amarillo",
     titulo: "Postulación en revisión",
-    texto: "Bienestar está revisando tu postulación. Te avisaremos cuando haya respuesta.",
+    texto: "Bienestar está revisando su postulación. Le avisaremos cuando haya respuesta.",
   },
   APROBADO: {
     icono: BadgeCheck,
     pill: "pill-verde",
-    titulo: "¡Ya sos tutor!",
+    titulo: "¡Ya es tutor!",
     texto:
-      "Tu postulación fue aprobada. Publicá tus horarios para que los estudiantes puedan reservar.",
+      "Su postulación fue aprobada. Publique sus horarios para que los estudiantes puedan reservar.",
   },
   INACTIVO: {
     icono: UserRoundX,
     pill: "pill-gris",
     titulo: "Perfil de tutor inactivo",
-    texto: "Tu perfil de tutor está inactivo. Comunicate con Bienestar.",
+    texto: "Su perfil de tutor está inactivo. Comuníquese con Bienestar.",
   },
   RECHAZADO: {
     icono: CircleX,
     pill: "pill-rojo",
     titulo: "Postulación rechazada",
-    texto: "Podés corregirla y volver a postularte.",
+    texto: "Puede corregirla y volver a postularse.",
   },
 };
 const NOMBRE_PILL = {
@@ -112,6 +112,11 @@ const estado = computed(() => postulacion.value?.estado);
 const info = computed(() => ESTADOS[estado.value]);
 // Con PENDIENTE / APROBADO / INACTIVO la API responde 409: se oculta el formulario. Rechazada puede volver a postular.
 const puedePostular = computed(() => !postulacion.value || estado.value === "RECHAZADO");
+// Al volver con el botón Atrás, Inertia muestra la página guardada en el historial.
+// Si estaba en revisión, se pide el estado actual por si ya la aprobaron.
+onMounted(() => {
+  if (estado.value === "PENDIENTE") router.reload({ only: ["postulacion"] });
+});
 import BotonMarca from "@/components/magnus/BotonMarca.vue";
 import CampoMarca from "@/components/magnus/CampoMarca.vue";
 import Aviso from "@/components/magnus/Aviso.vue";
@@ -126,7 +131,7 @@ import SelectorMaterias from "@/components/magnus/SelectorMaterias.vue";
   <div>
     <BandaMarca
       title="Postularme como tutor"
-      subtitle="Compartí lo que sabés con tu carrera."
+      subtitle="Comparta lo que sabe con su carrera."
       back="/estudiante/mis-tutorias"
       corto
     />
@@ -135,9 +140,9 @@ import SelectorMaterias from "@/components/magnus/SelectorMaterias.vue";
       <div class="mb-6 flex items-center gap-6">
         <Mascota tipo="libros" class="w-28 shrink-0" />
         <div>
-          <h2 class="text-xl font-extrabold">Lo que sabés puede ayudar a alguien más.</h2>
+          <h2 class="text-xl font-extrabold">Lo que usted sabe puede ayudar a alguien más.</h2>
           <p class="mt-2 text-sm text-muted-foreground">
-            Postulate y compartí tus conocimientos con tu comunidad.
+            Postúlese y comparta sus conocimientos con su comunidad.
           </p>
         </div>
       </div>
@@ -164,20 +169,20 @@ import SelectorMaterias from "@/components/magnus/SelectorMaterias.vue";
       <!-- Formulario -->
       <div v-if="puedePostular" class="tarjeta mt-4 p-6">
         <div class="info-suave mb-4">
-          Solo podés postularte en materias de tu carrera ({{ MI_CARRERA }}). Bienestar revisa cada
+          Solo puede postularse en materias de su carrera ({{ MI_CARRERA }}). Bienestar revisa cada
           postulación antes de aprobarla.
         </div>
 
-        <h2 class="titulo-seccion mb-2">¿En qué materias podés ayudar?</h2>
+        <h2 class="titulo-seccion mb-2">¿En qué materias puede ayudar?</h2>
         <SelectorMaterias v-model:seleccionadas="seleccionadas" :lista="materiasCarrera" :máximo="LIMITES.materias" />
         <p v-if="errores.materias" role="alert" class="campo-error mt-2">{{ errores.materias }}</p>
 
-        <h2 class="titulo-seccion mt-6 mb-2">Sobre vos</h2>
+        <h2 class="titulo-seccion mt-6 mb-2">Sobre usted</h2>
         <CampoMarca
           textarea
           v-model="bio"
           label="Presentación (opcional)"
-          placeholder="Contá tu experiencia y cómo explicás."
+          placeholder="Cuente su experiencia y cómo explica."
           rows="3"
           :maxlength="LIMITES.bio"
         />
