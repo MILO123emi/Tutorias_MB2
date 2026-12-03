@@ -1,5 +1,5 @@
 <script setup>
-import { useForm, usePage } from "@inertiajs/vue3";
+import { useForm, usePage, router } from "@inertiajs/vue3";
 import BandaMarca from "@/components/magnus/BandaMarca.vue";
 import BotonMarca from "@/components/magnus/BotonMarca.vue";
 import CampoMarca from "@/components/magnus/CampoMarca.vue";
@@ -9,6 +9,8 @@ import PaginacionPanel from "@/components/PaginacionPanel.vue";
 
 defineProps({ administradores: Object, campus: Array });
 const page = usePage();
+function cambiarEstado(persona, activar) { router.visit(`/api/v1/admin/admins/${persona.id}${activar ? '/activar' : ''}`, { method: activar ? 'post' : 'delete', preserveScroll: true, onSuccess: () => router.reload({ only: ['administradores'] }) }); }
+function desactivar(persona) { if (window.confirm('Ya no va a poder entrar. Podés activarlo de nuevo.')) cambiarEstado(persona, false); }
 const roles = [
   { value: "ADMIN", title: "Administrador" },
 ];
@@ -45,8 +47,13 @@ function crear() {
       <article v-for="persona in administradores.data" :key="persona.id" class="tarjeta min-w-0 break-words p-5">
         <h2 class="titulo-seccion">{{ persona.name }}</h2>
         <p>{{ persona.email }}</p>
-        <p>{{ persona.rol === "ADMIN" ? "Administrador" : "Observador" }}</p>
+        <p>{{ persona.rol === "ADMIN" ? "Administrador" : "Validador" }}</p>
         <p>{{ persona.campus?.nombre || "Todos los campus" }}</p>
+        <p>{{ persona.activo ? "Activo" : "Inactivo" }}</p>
+        <div v-if="page.props.rol?.es_admin_principal && !persona.es_admin_principal" class="mt-3 flex gap-2">
+          <BotonMarca v-if="persona.activo" class="mt-3" variante="peligro" @click="desactivar(persona)">Desactivar</BotonMarca>
+          <BotonMarca v-else class="mt-3" variante="contorno" @click="cambiarEstado(persona, true)">Activar</BotonMarca>
+        </div>
       </article>
     </section>
     <EmptyState v-else mascota="pulgar" texto="Todavía no hay administradores." />

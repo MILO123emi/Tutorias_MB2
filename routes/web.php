@@ -75,6 +75,9 @@ Route::middleware(['auth', 'cuenta.activa', 'cuenta.aprobada'])->group(function 
         Route::post('/validadores/{user}/restablecer-clave', [GestionPanelController::class, 'restablecerClave'])->whereNumber('user')->name('admin.validadores.restablecer-clave');
         Route::get('/administradores', [GestionPanelController::class, 'administradores'])->name('admin.administradores');
         Route::post('/administradores', [GestionPanelController::class, 'crear'])->name('admin.administradores.crear');
+        Route::get('/ediciones-perfil', [AdminController::class, 'edicionesPerfil'])->name('admin.ediciones-perfil');
+        Route::post('/ediciones-perfil/{solicitud}/aprobar', [AdminController::class, 'aprobarEdicionPerfil'])->whereNumber('solicitud')->name('admin.ediciones-perfil.aprobar');
+        Route::post('/ediciones-perfil/{solicitud}/rechazar', [AdminController::class, 'rechazarEdicionPerfil'])->whereNumber('solicitud')->name('admin.ediciones-perfil.rechazar');
     });
     Route::get('/dashboard', function (Request $request) {
         $user = $request->user();
