@@ -33,6 +33,7 @@ class UserResource extends JsonResource
             'numero_cuenta' => $request->user()?->id === $this->id || $request->user()?->esAdmin() || $request->user()?->esValidador() ? $this->numero_cuenta : null,
             'es_validador' => $this->esValidador(),
             'es_admin_principal' => (bool) $this->es_admin_principal,
+            'revision_solicitada_at' => $this->revision_solicitada_at?->toIso8601String(),
         ];
     }
 }

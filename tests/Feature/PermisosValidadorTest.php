@@ -25,6 +25,23 @@ test('validador solo entra a cuentas y fotos del panel', function () {
     $this->getJson('/api/v1/auth/yo')->assertOk()->assertJsonPath('usuario.es_validador', true);
 });
 
+test('el validador puede rechazar una foto de su campus', function () {
+    $validador = User::factory()->validador()->create();
+    $foto = SolicitudFoto::factory()->create(['user_id' => User::factory()->create(['campus_id' => $validador->campus_id])->id]);
+    Sanctum::actingAs($validador);
+
+    $this->postJson("/api/v1/admin/fotos/{$foto->id}/rechazar", ['motivo' => 'La foto no muestra la cara.'])->assertOk();
+    expect($foto->fresh()->estado)->toBe('RECHAZADA');
+});
+
+test('la bandeja de cuentas trae la fecha de solicitud', function () {
+    $validador = User::factory()->validador()->create();
+    User::factory()->pendiente()->create(['campus_id' => $validador->campus_id, 'revision_solicitada_at' => now()]);
+    Sanctum::actingAs($validador);
+
+    $this->getJson('/api/v1/admin/cuentas')->assertOk()->assertJsonStructure(['data' => [['revision_solicitada_at']]]);
+});
+
 test('un validador desactivado recibe CUENTA_SUSPENDIDA', function () {
     $validador = User::factory()->validador()->suspendido()->create();
     Sanctum::actingAs($validador);
