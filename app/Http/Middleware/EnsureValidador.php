@@ -11,7 +11,7 @@ class EnsureValidador
     public function handle(Request $request, Closure $next): Response
     {
         $u = $request->user();
-        abort_unless($u && ($u->esAdmin() || $u->esValidador()), 403, 'Necesitas permisos de validador.');
+        abort_unless($u && ($u->esAdmin() || $u->esValidador()), 403, 'Necesitás permisos de validador.');
 
         return $next($request);
     }

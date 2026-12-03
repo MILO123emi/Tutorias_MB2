@@ -1,4 +1,4 @@
-# Despliegue de TutorU en el servidor local
+# Despliegue de Magnus Academy en el servidor local
 
 Borrador. Sin probar en un servidor Linux.
 
@@ -98,9 +98,9 @@ En Supervisor configurá un programa con `directory=/srv/ApiBuena`, `command=/us
 
 ## 6. Conectá el teléfono
 
-Conectá el teléfono a la misma red y probá `http://IP-DEL-SERVIDOR/up` desde su navegador. Para la [tarea 5.29 de Emiliano](#tarea-529--base_url-de-la-app), usá la dirección con la barra final.
+Conectá el teléfono a la misma red y probá `http://IP-DEL-SERVIDOR/up` desde su navegador. Para la [BASE_URL de la app](#base_url-de-la-app), usá la dirección con la barra final.
 
-### Tarea 5.29 · BASE_URL de la app
+### BASE_URL de la app
 
 Configurá `BASE_URL=http://IP-DEL-SERVIDOR/api/v1/` en la compilación rc1. Si Apache usa un puerto distinto de 80, agregalo después de la IP. La IP también tiene que coincidir con la que configuraste para las fotos en `APP_URL`.
 

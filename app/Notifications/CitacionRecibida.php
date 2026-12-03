@@ -18,7 +18,7 @@ class CitacionRecibida extends Notification
     {
         return [
             'citacion_id' => $this->citacion->id,
-            'titulo' => 'Tienes una citación',
+            'titulo' => 'Tenés una citación',
             'mensaje' => $this->citacion->mensaje,
             'fecha_cita' => $this->citacion->fecha_cita?->toIso8601String(),
         ];

@@ -1,6 +1,6 @@
-# TutorU
+# Magnus Academy
 
-TutorU conecta a estudiantes con tutores becados de su carrera para solicitar y dar tutorías. Incluye una API REST para la aplicación móvil y una aplicación web construida con Laravel, Inertia y Vue.
+Magnus Academy conecta a estudiantes con tutores becados de su carrera para solicitar y dar tutorías. Incluye una API REST para la aplicación móvil y una aplicación web construida con Laravel, Inertia y Vue.
 
 ## Requisitos
 
