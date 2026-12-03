@@ -7,8 +7,8 @@ use App\Http\Requests\ActualizarPasswordRequest;
 use App\Http\Requests\ActualizarPerfilRequest;
 use App\Http\Requests\SolicitarEdicionPerfilRequest;
 use App\Http\Requests\SubirFotoRequest;
-use App\Http\Resources\SolicitudFotoResource;
 use App\Http\Resources\SolicitudEdicionPerfilResource;
+use App\Http\Resources\SolicitudFotoResource;
 use App\Http\Resources\UserResource;
 use App\Services\EdicionPerfilService;
 use App\Services\PerfilService;
@@ -75,7 +75,7 @@ class PerfilController extends Controller
         }
 
         return response()->json([
-            'message' => 'Tu nueva foto quedó pendiente de aprobación.',
+            'message' => 'Su nueva foto quedó pendiente de aprobación.',
             'solicitud' => new SolicitudFotoResource($resultado['solicitud']),
         ], 202);
     }
@@ -97,4 +97,3 @@ class PerfilController extends Controller
         return response()->json(['message' => 'Foto quitada.']);
     }
 }
-

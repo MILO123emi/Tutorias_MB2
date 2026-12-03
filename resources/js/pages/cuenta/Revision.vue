@@ -86,11 +86,11 @@ onBeforeUnmount(liberarFoto);
     <div>
         <Head title="Estado de cuenta" />
         <BandaMarca
-            :title="rechazada ? 'Tu cuenta necesita correcciones' : 'Tu cuenta está en revisión'"
+            :title="rechazada ? 'Su cuenta necesita correcciones' : 'Su cuenta está en revisión'"
             :subtitle="
                 rechazada
-                    ? 'Corregí los datos indicados y reenviá tu solicitud.'
-                    : 'Te vamos a avisar cuando revisemos tus datos.'
+                    ? 'Corrija los datos indicados y reenvíe su solicitud.'
+                    : 'Le avisaremos cuando revisemos sus datos.'
             "
         />
         <section class="contenedor pagina pt-6">
@@ -99,7 +99,7 @@ onBeforeUnmount(liberarFoto);
                     <span class="chip">{{ rechazada ? "Rechazada" : "Pendiente" }}</span>
                     <h2 class="titulo-seccion">{{ usuario.name }}</h2>
                     <p v-if="!rechazada">
-                        Tu campus está revisando tu cuenta. Por ahora, esperá la respuesta antes de
+                        Su campus está revisando su cuenta. Por ahora, espere la respuesta antes de
                         reservar tutorías.
                     </p>
                     <p v-if="fecha && !rechazada" class="text-sm text-muted-foreground">
@@ -113,7 +113,7 @@ onBeforeUnmount(liberarFoto);
                         <p>
                             {{
                                 validacion?.motivo ||
-                                "Revisá tus datos antes de reenviar la solicitud."
+                                "Revise sus datos antes de reenviar la solicitud."
                             }}
                         </p>
                     </div>
@@ -126,7 +126,7 @@ onBeforeUnmount(liberarFoto);
                     class="tarjeta min-w-0 space-y-5 p-5 sm:p-7"
                     @submit.prevent="enviar"
                 >
-                    <h2 class="titulo-seccion">Corregí tu solicitud</h2>
+                    <h2 class="titulo-seccion">Corrija su solicitud</h2>
                     <CampoMarca
                         v-model="form.name"
                         label="Nombre completo"
@@ -154,14 +154,14 @@ onBeforeUnmount(liberarFoto);
                         pattern="[0-9]{13}"
                         minlength="13"
                         maxlength="13"
-                        hint="Ingresá los 13 dígitos, sin espacios ni guiones."
+                        hint="Ingrese los 13 dígitos, sin espacios ni guiones."
                         :error-messages="form.errors.numero_cuenta"
                     />
                     <CampoMarca
                         label="Foto de perfil"
                         type="file"
                         accept="image/jpeg,image/png,image/webp"
-                        hint="JPG, PNG o WebP. Máximo 4 MB. Si no elegís otra, conservás tu foto actual."
+                        hint="JPG, PNG o WebP. Máximo 4 MB. Si no elige otra, se conserva su foto actual."
                         :error-messages="form.errors.foto"
                         @change="seleccionarFoto"
                     />
@@ -172,7 +172,7 @@ onBeforeUnmount(liberarFoto);
                             :nombre="usuario.name"
                         />
                         <figcaption class="text-sm text-muted-foreground">
-                            {{ vistaPrevia ? "Vista previa de tu nueva foto" : "Tu foto actual" }}
+                            {{ vistaPrevia ? "Vista previa de su nueva foto" : "Su foto actual" }}
                         </figcaption>
                     </figure>
                     <BotonMarca

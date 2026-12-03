@@ -35,9 +35,9 @@ class ValidacionCuentaService
     {
         return DB::transaction(function () use ($actor, $usuario, $resultado, $categoria, $motivo) {
             $usuario = User::whereKey($usuario->id)->lockForUpdate()->firstOrFail();
-            abort_if($actor->id === $usuario->id, 403, 'No podés revisar tu propia cuenta.');
+            abort_if($actor->id === $usuario->id, 403, 'No puede revisar su propia cuenta.');
             abort_unless($usuario->estado_cuenta === 'PENDIENTE', 409, 'Esta cuenta ya fue revisada.');
-            abort_if(in_array($usuario->rol, ['ADMIN', 'VALIDADOR'], true), 403, 'No podés revisar esta cuenta.');
+            abort_if(in_array($usuario->rol, ['ADMIN', 'VALIDADOR'], true), 403, 'No puede revisar esta cuenta.');
             abort_unless($this->alcance->mismoCampus($actor, $usuario), 404);
             ValidacionCuenta::create(['user_id' => $usuario->id, 'resultado' => $resultado, 'categoria_motivo' => $categoria, 'motivo' => $motivo, 'revisado_por' => $actor->id]);
             $usuario->forceFill(['estado_cuenta' => $resultado, 'revision_solicitada_at' => null])->save();

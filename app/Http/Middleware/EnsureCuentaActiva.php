@@ -17,7 +17,7 @@ class EnsureCuentaActiva
     {
         if ($request->user() && ! $request->user()->activo) {
             if ($request->is('api/*')) {
-                return response()->json(['message' => 'Tu cuenta está suspendida. Comunicate con Bienestar.', 'codigo' => 'CUENTA_SUSPENDIDA'], 403);
+                return response()->json(['message' => 'Su cuenta está suspendida. Comuníquese con Bienestar.', 'codigo' => 'CUENTA_SUSPENDIDA'], 403);
             }
 
             Auth::guard('web')->logout();
@@ -25,7 +25,7 @@ class EnsureCuentaActiva
             $request->session()->regenerateToken();
 
             return redirect()->route('login')->withErrors([
-                'email' => 'Tu cuenta está suspendida. Comunicate con Bienestar.',
+                'email' => 'Su cuenta está suspendida. Comuníquese con Bienestar.',
             ]);
         }
 

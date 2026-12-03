@@ -18,7 +18,7 @@ class TutoriaReservadaMail extends Mailable implements ShouldQueue
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Tu tutoría está confirmada');
+        return new Envelope(subject: 'Su tutoría está confirmada');
     }
 
     public function content(): Content

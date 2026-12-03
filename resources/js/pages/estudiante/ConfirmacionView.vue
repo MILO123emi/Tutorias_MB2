@@ -26,7 +26,7 @@ import Mascota from "@/components/magnus/Mascota.vue";
 
 <template>
   <div>
-    <BandaMarca title="¡Solicitud enviada!" subtitle="Te avisaremos cuando el tutor responda." />
+    <BandaMarca title="¡Solicitud enviada!" subtitle="Le avisaremos cuando el tutor responda." />
     <div class="contenedor contenido-flotante mx-auto max-w-xl pb-12">
       <div class="tarjeta p-6 text-center">
         <Mascota tipo="pulgar" />

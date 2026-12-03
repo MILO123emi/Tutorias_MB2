@@ -11,7 +11,7 @@ class EsperaCodigoException extends Exception
 {
     public function __construct(public int $segundos)
     {
-        parent::__construct("Espera {$segundos} segundos antes de pedir otro código.");
+        parent::__construct("Espere {$segundos} segundos antes de pedir otro código.");
     }
 
     public function render(): JsonResponse

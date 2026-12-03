@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <body style="font-family: Arial, sans-serif; color: #222;">
-    <h2>Tu tutoría está confirmada</h2>
+    <h2>Su tutoría está confirmada</h2>
     <p>Hola, {{ $tutoria->estudiante->name }}.</p>
     <p>Reservaste una tutoría con {{ $tutoria->tutor->name }}.</p>
     <ul>
@@ -15,7 +15,7 @@
         @endif
     </ul>
     @if ($tutoria->modalidad === 'PRESENCIAL')
-        <p>Acuerda el punto de encuentro con tu tutor por un medio externo.</p>
+        <p>Acuerde el punto de encuentro con su tutor por un medio externo.</p>
     @endif
     <p>Teléfono del tutor: {{ $tutoria->tutor->telefono }}</p>
 </body>

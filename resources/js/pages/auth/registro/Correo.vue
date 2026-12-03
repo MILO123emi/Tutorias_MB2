@@ -10,7 +10,7 @@ import { Spinner } from "@/components/ui/spinner";
 defineOptions({
   layout: {
     title: "Crear una cuenta",
-    description: "Ingresá tu correo institucional para empezar",
+    description: "Ingrese su correo institucional para empezar",
   },
 });
 </script>
@@ -47,8 +47,8 @@ defineOptions({
       </div>
 
       <div class="text-center text-sm text-muted-foreground">
-        ¿Ya tenés una cuenta?
-        <TextLink href="/login" class="underline underline-offset-4"> Iniciá sesión </TextLink>
+        ¿Ya tiene una cuenta?
+        <TextLink href="/login" class="underline underline-offset-4"> Inicie sesión </TextLink>
       </div>
     </Form>
   </div>

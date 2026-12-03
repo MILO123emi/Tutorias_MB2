@@ -24,7 +24,7 @@ class EdicionPerfilService
         return DB::transaction(function () use ($usuario, $datos): SolicitudEdicionPerfil {
             $usuario = User::whereKey($usuario->id)->lockForUpdate()->firstOrFail();
             abort_unless($usuario->rol === 'ESTUDIANTE', 403);
-            abort_if($usuario->edicionesPerfil()->where('estado', 'PENDIENTE')->exists(), 409, 'Ya tenés una solicitud de edición pendiente.');
+            abort_if($usuario->edicionesPerfil()->where('estado', 'PENDIENTE')->exists(), 409, 'Ya tiene una solicitud de edición pendiente.');
 
             $cambios = [];
             foreach (self::CAMPOS as $campo) {
@@ -92,7 +92,7 @@ class EdicionPerfilService
         return DB::transaction(function () use ($admin, $solicitud): SolicitudEdicionPerfil {
             $solicitud = SolicitudEdicionPerfil::whereKey($solicitud->id)->lockForUpdate()->firstOrFail();
             abort_unless($admin->esAdmin(), 403);
-            abort_if($solicitud->user_id === $admin->id, 403, 'No podés revisar tu propia solicitud.');
+            abort_if($solicitud->user_id === $admin->id, 403, 'No puede revisar su propia solicitud.');
             abort_unless($admin->esAdminPrincipal() || ($solicitud->campus_id !== null && $solicitud->campus_id === $admin->campus_id), 404);
             abort_unless($solicitud->estado === 'PENDIENTE', 409, 'Esta solicitud ya fue revisada.');
 
@@ -132,7 +132,7 @@ class EdicionPerfilService
         return DB::transaction(function () use ($admin, $solicitud, $motivo): SolicitudEdicionPerfil {
             $solicitud = SolicitudEdicionPerfil::whereKey($solicitud->id)->lockForUpdate()->firstOrFail();
             abort_unless($admin->esAdmin(), 403);
-            abort_if($solicitud->user_id === $admin->id, 403, 'No podés revisar tu propia solicitud.');
+            abort_if($solicitud->user_id === $admin->id, 403, 'No puede revisar su propia solicitud.');
             abort_unless($admin->esAdminPrincipal() || ($solicitud->campus_id !== null && $solicitud->campus_id === $admin->campus_id), 404);
             abort_unless($solicitud->estado === 'PENDIENTE', 409, 'Esta solicitud ya fue revisada.');
 

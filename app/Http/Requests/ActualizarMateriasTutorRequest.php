@@ -22,6 +22,6 @@ class ActualizarMateriasTutorRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['materias.*.exists' => 'Solo podés elegir materias de tu carrera.'];
+        return ['materias.*.exists' => 'Solo puede elegir materias de su carrera.'];
     }
 }

@@ -38,7 +38,7 @@ import DialogoMarca from "@/components/magnus/DialogoMarca.vue";
   <DialogoMarca
     :model-value="modelValue"
     :titulo="titulo"
-    descripcion="Publicá este bloque para que puedan solicitarte una tutoría."
+    descripcion="Publique este bloque para que puedan solicitarle una tutoría."
     @update:model-value="emit('update:modelValue', $event)"
     ><fieldset>
       <legend class="mb-3 text-sm font-bold">Modalidad</legend>
@@ -67,8 +67,8 @@ import DialogoMarca from "@/components/magnus/DialogoMarca.vue";
       :label="virtual ? 'Enlace de la reunión (opcional)' : 'Aula o lugar (opcional)'"
       :hint="
         virtual
-          ? 'Si lo dejás vacío se usa el enlace de tu perfil.'
-          : 'Si lo dejás vacío se usa el lugar de tu perfil.'
+          ? 'Si lo deja vacío, se usa el enlace de su perfil.'
+          : 'Si lo deja vacío, se usa el lugar de su perfil.'
       "
     />
     <div class="acciones-dialogo">

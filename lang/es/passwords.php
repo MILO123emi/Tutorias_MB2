@@ -1,9 +1,9 @@
 <?php
 
 return [
-    'reset' => 'Tu contraseña fue restablecida.',
-    'sent' => 'Te enviamos el enlace para restablecer tu contraseña.',
-    'throttled' => 'Espera un momento antes de volver a intentarlo.',
+    'reset' => 'Su contraseña fue restablecida.',
+    'sent' => 'Le enviamos el enlace para restablecer su contraseña.',
+    'throttled' => 'Espere un momento antes de volver a intentarlo.',
     'token' => 'El enlace para restablecer la contraseña no es válido.',
     'user' => 'No encontramos una cuenta con ese correo.',
 ];

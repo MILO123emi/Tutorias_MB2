@@ -52,7 +52,7 @@ const textos = computed(() =>
       }
     : {
         titulo: "Reportar inasistencia",
-        mensaje: "Contá qué pasó. Bienestar revisará el reporte.",
+        mensaje: "Cuente qué pasó. Bienestar revisará el reporte.",
         boton: "Enviar reporte",
       },
 );
@@ -100,7 +100,7 @@ import CargaLista from "@/components/magnus/CargaLista.vue";
   <div>
     <BandaMarca
       title="Mis tutorías"
-      subtitle="Seguí tus tutorías y calificá las que ya tuviste."
+      subtitle="Siga sus tutorías y califique las que ya recibió."
       brand
     >
       <div class="tab-bar max-w-lg" style="--tabs: 2">
@@ -139,8 +139,8 @@ import CargaLista from "@/components/magnus/CargaLista.vue";
           v-if="!lista.length"
           :texto="
             tab === 'proximas'
-              ? 'No tenés tutorías próximas.'
-              : 'Todavía no tenés tutorías en el historial.'
+              ? 'No tiene tutorías próximas.'
+              : 'Todavía no tiene tutorías en el historial.'
           "
           :accion="tab === 'proximas' ? 'Buscar un tutor' : undefined"
           @accion="router.visit('/estudiante/explorar')"
@@ -156,9 +156,9 @@ import CargaLista from "@/components/magnus/CargaLista.vue";
       >
         <GraduationCap size="32" />
         <div style="flex: 1; min-width: 0">
-          <div class="text-base font-bold">¿Querés dar tutorías?</div>
+          <div class="text-base font-bold">¿Desea dar tutorías?</div>
           <div class="text-xs text-muted-foreground mt-1">
-            Postulate como tutor y ayudá a otros estudiantes de tu carrera.
+            Postúlese como tutor y ayude a otros estudiantes de su carrera.
           </div>
         </div>
         <ChevronRight size="22" />

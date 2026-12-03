@@ -51,7 +51,7 @@ class FortifyServiceProvider extends ServiceProvider
 
             if (! $user->activo) {
                 throw ValidationException::withMessages([
-                    Fortify::username() => 'Tu cuenta está suspendida. Comunicate con Bienestar.',
+                    Fortify::username() => 'Su cuenta está suspendida. Comuníquese con Bienestar.',
                 ]);
             }
 

@@ -12,7 +12,7 @@ import { email } from "@/routes/password";
 defineOptions({
   layout: {
     title: "Recuperar contraseña",
-    description: "Te enviaremos un enlace para recuperar tu acceso.",
+    description: "Le enviaremos un enlace para recuperar su acceso.",
   },
 });
 
@@ -39,7 +39,7 @@ defineProps<{
             name="email"
             autocomplete="off"
             v-focus
-            placeholder="tu.correo@unicah.edu"
+            placeholder="nombre.apellido@unicah.edu"
           />
           <InputError :message="errors.email" />
         </div>

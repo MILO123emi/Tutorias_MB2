@@ -26,7 +26,7 @@ defineOptions({
       <Heading
         variant="small"
         title="Apariencia"
-        description="Elegí el tema que te resulte más cómodo."
+        description="Elija el tema que le resulte más cómodo."
       />
       <AppearanceTabs />
     </div>

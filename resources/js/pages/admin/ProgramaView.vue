@@ -18,7 +18,7 @@ const seriesEstados = computed(() => (props.comparacion?.estados ?? []).map((est
 
 <template>
   <div>
-    <BandaMarca title="Programa" subtitle="Consultá el comportamiento global y compará los campus." />
+    <BandaMarca title="Programa" subtitle="Consulte el comportamiento global y compare los campus." />
     <section class="contenedor pagina space-y-8 pt-6">
       <nav class="flex flex-wrap gap-3" aria-label="Secciones del programa">
         <a class="chip" href="#todo-programa">Todo el programa</a>
@@ -35,7 +35,7 @@ const seriesEstados = computed(() => (props.comparacion?.estados ?? []).map((est
       </section>
 
       <section id="por-campus" class="space-y-4 scroll-mt-8" aria-labelledby="titulo-comparacion">
-        <div><h2 id="titulo-comparacion" class="titulo-seccion">Por campus</h2><p class="text-sm text-muted-foreground">Compará tutorías, no realizadas y calificaciones.</p></div>
+        <div><h2 id="titulo-comparacion" class="titulo-seccion">Por campus</h2><p class="text-sm text-muted-foreground">Compare tutorías, no realizadas y calificaciones.</p></div>
         <div class="grid gap-4 lg:grid-cols-2">
           <GraficaPanel titulo="Tutorías por campus y estado" aria-label="Comparación de tutorías agrupadas por campus y estado" tipo="agrupadas" :datos="comparacion?.tutorias ?? []" :series="seriesEstados" />
           <GraficaPanel titulo="Tasa de tutorías no realizadas por campus" aria-label="Tasa porcentual de tutorías no realizadas por campus" sufijo="%" tipo="horizontal" :datos="comparacion?.noRealizadas ?? []" />

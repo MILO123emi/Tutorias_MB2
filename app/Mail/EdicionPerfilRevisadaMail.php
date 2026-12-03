@@ -16,8 +16,8 @@ class EdicionPerfilRevisadaMail extends Mailable
     {
         $aprobada = $this->estado === 'APROBADA';
         $contenido = $aprobada
-            ? 'Los cambios que pediste en tu perfil fueron aprobados.'
-            : 'Los cambios que pediste en tu perfil fueron rechazados. Motivo: '.e($this->motivo ?? '');
+            ? 'Los cambios que solicitó en su perfil fueron aprobados.'
+            : 'Los cambios que solicitó en su perfil fueron rechazados. Motivo: '.e($this->motivo ?? '');
 
         return $this->subject($aprobada ? 'Cambios de perfil aprobados' : 'Cambios de perfil rechazados')
             ->html('<p>'.$contenido.'</p>');
