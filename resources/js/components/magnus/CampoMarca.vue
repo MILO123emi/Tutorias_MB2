@@ -28,6 +28,13 @@ const id = useId();
       :aria-invalid="!!errorMessages"
       :aria-describedby="errorMessages || hint ? `${id}-ayuda` : undefined"
       @input="emit('update:modelValue', ($event.target as HTMLTextAreaElement).value)"
+    /><input
+      v-else-if="$attrs.type === 'file'"
+      :id="id"
+      v-bind="$attrs"
+      class="campo-control w-full min-w-0"
+      :aria-invalid="!!errorMessages"
+      :aria-describedby="errorMessages || hint ? `${id}-ayuda` : undefined"
     /><Input
       v-else
       :id="id"
