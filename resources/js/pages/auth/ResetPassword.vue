@@ -37,7 +37,7 @@ const inputEmail = ref(props.email);
     >
       <div class="grid gap-5">
         <div class="grid gap-2">
-          <Label for="email">Email</Label>
+          <Label for="email">Correo</Label>
           <Input
             id="email"
             type="email"
