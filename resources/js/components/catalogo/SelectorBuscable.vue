@@ -13,7 +13,7 @@ import {
 } from "reka-ui";
 import { Label } from "@/components/ui/label";
 
-// Selector con buscador para listas largas (carreras y facultades): escribir filtra las opciones.
+// Selector con buscador para listas largas (carreras): escribir filtra las opciones.
 const props = defineProps({
     modelValue: [Number, String],
     label: String,

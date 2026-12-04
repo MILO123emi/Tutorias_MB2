@@ -17,8 +17,12 @@ const props = defineProps({
 });
 const emit = defineEmits(["elegir"]);
 
-// Las clases traen carrera y facultad; las facultades, no.
-const detalle = (fila) => [fila.carrera?.nombre, fila.facultad?.nombre].filter(Boolean).join(" · ");
+// Las clases traen su carrera; las carreras traen cuántas clases tienen.
+const detalle = (fila) => {
+    if (fila.carrera) return fila.carrera.nombre;
+    if (typeof fila.materias_count === "number") return `${fila.materias_count} ${fila.materias_count === 1 ? "clase" : "clases"}`;
+    return "";
+};
 
 const texto = ref("");
 const pagina = ref(1);

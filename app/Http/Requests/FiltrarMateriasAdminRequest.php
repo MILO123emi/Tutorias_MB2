@@ -11,7 +11,6 @@ class FiltrarMateriasAdminRequest extends FormRequest
     {
         return [
             'buscar' => ['nullable', 'string', 'max:120'],
-            'facultad_id' => ['nullable', 'integer'],
             'carrera_id' => ['nullable', 'integer'],
             'page' => ['sometimes', 'integer', 'min:1'],
         ];

@@ -28,7 +28,6 @@ class GuardarMateriaAdminRequest extends FormRequest
                 Rule::unique('materias', 'nombre')->where('carrera_id', $this->input('carrera_id'))->ignore($actual),
             ],
             'carrera_id' => ['required', 'integer', 'exists:carreras,id'],
-            'facultad_id' => ['required', 'integer', 'exists:facultades,id'],
         ];
     }
 
@@ -44,8 +43,6 @@ class GuardarMateriaAdminRequest extends FormRequest
             'nombre.max' => 'El nombre puede tener hasta 120 caracteres.',
             'carrera_id.required' => 'Elija la carrera.',
             'carrera_id.exists' => 'Elija una carrera de la lista.',
-            'facultad_id.required' => 'Elija la facultad.',
-            'facultad_id.exists' => 'Elija una facultad de la lista.',
         ];
     }
 }

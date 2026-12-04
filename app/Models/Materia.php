@@ -18,16 +18,11 @@ class Materia extends Model
 
     protected $table = 'materias';
 
-    protected $fillable = ['codigo', 'nombre', 'carrera_id', 'facultad_id'];
+    protected $fillable = ['codigo', 'nombre', 'carrera_id'];
 
     public function carrera(): BelongsTo
     {
         return $this->belongsTo(Carrera::class);
-    }
-
-    public function facultad(): BelongsTo
-    {
-        return $this->belongsTo(Facultad::class);
     }
 
     public function tutorias(): HasMany

@@ -8,23 +8,22 @@ import FormularioCatalogo from "./FormularioCatalogo.vue";
 import ListaCatalogo from "./ListaCatalogo.vue";
 import TarjetaDesplegable from "./TarjetaDesplegable.vue";
 
-// Un bloque del catálogo (Clases o Facultades) con sus cuatro tarjetas: Crear, Editar, Eliminar y Consultar.
+// Un bloque del catálogo (Clases o Carreras) con sus cuatro tarjetas: Crear, Editar, Eliminar y Consultar.
 const props = defineProps({
-    tipo: { type: String, required: true }, // "clase" | "facultad"
+    tipo: { type: String, required: true }, // "clase" | "carrera"
     carreras: { type: Array, default: () => [] },
-    facultades: { type: Array, default: () => [] },
 });
 const page = usePage();
 const esClase = computed(() => props.tipo === "clase");
 const textos = computed(() =>
     esClase.value
         ? { titulo: "Clases", uno: "la clase", url: "/admin/catalogo/clases", buscar: "Buscar clase por nombre o código" }
-        : { titulo: "Facultades", uno: "la facultad", url: "/admin/catalogo/facultades", buscar: "Buscar facultad por nombre o código" },
+        : { titulo: "Carreras", uno: "la carrera", url: "/admin/catalogo/carreras", buscar: "Buscar carrera por nombre o código" },
 );
 const tarjetas = computed(() => [
-    { id: "crear", titulo: "Crear", icono: Plus, descripcion: esClase.value ? "Agregue una clase nueva." : "Agregue una facultad nueva." },
+    { id: "crear", titulo: "Crear", icono: Plus, descripcion: esClase.value ? "Agregue una clase nueva." : "Agregue una carrera nueva." },
     { id: "editar", titulo: "Editar", icono: Pencil, descripcion: "Busque y cambie sus datos." },
-    { id: "eliminar", titulo: "Eliminar", icono: Trash2, descripcion: "Solo si nadie la usa." },
+    { id: "eliminar", titulo: "Eliminar", icono: Trash2, descripcion: esClase.value ? "Solo si nadie la usa." : "Solo si no tiene clases ni estudiantes." },
     { id: "consultar", titulo: "Consultar", icono: Eye, descripcion: "Busque y revise el catálogo." },
 ]);
 
@@ -84,7 +83,6 @@ const errorGeneral = computed(() => (intentoEliminar.value ? page.props.errors?.
                     v-if="tarjeta.id === 'crear'"
                     :tipo="tipo"
                     :carreras="carreras"
-                    :facultades="facultades"
                     @guardado="version++"
                 />
 
@@ -94,7 +92,6 @@ const errorGeneral = computed(() => (intentoEliminar.value ? page.props.errors?.
                         :tipo="tipo"
                         :modelo="aEditar"
                         :carreras="carreras"
-                        :facultades="facultades"
                         @guardado="guardado"
                     />
                     <BotonMarca v-if="aEditar" class="mt-3" variante="contorno" @click="aEditar = null">
@@ -129,7 +126,7 @@ const errorGeneral = computed(() => (intentoEliminar.value ? page.props.errors?.
 
         <DialogoMarca
             v-model="confirmacionAbierta"
-            :titulo="esClase ? 'Eliminar clase' : 'Eliminar facultad'"
+            :titulo="esClase ? 'Eliminar clase' : 'Eliminar carrera'"
             :descripcion="`¿Desea eliminar ${textos.uno} ${aEliminar?.nombre ?? ''}? Esta acción no se puede deshacer.`"
         >
             <div class="acciones-dialogo">

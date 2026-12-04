@@ -14,6 +14,7 @@ class CarreraResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'codigo' => $this->codigo,
             'nombre' => $this->nombre,
             'facultad' => $this->facultad,
         ];

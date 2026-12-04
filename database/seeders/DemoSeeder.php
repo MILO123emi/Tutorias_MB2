@@ -8,7 +8,6 @@ use App\Models\Carrera;
 use App\Models\Citacion;
 use App\Models\Disponibilidad;
 use App\Models\Evaluacion;
-use App\Models\Facultad;
 use App\Models\Materia;
 use App\Models\PerfilTutor;
 use App\Models\SolicitudEdicionPerfil;
@@ -26,7 +25,8 @@ use RuntimeException;
 /**
  * Datos de demostración: pocos, fijos y repetibles.
  * Uso en una base vacía: php artisan migrate:fresh --seed --seeder=DemoSeeder
- * No carga las 561 materias reales; usa 10 clases de ejemplo con código inventado.
+ * No carga las 561 materias reales; usa 10 clases de ejemplo con código inventado, cada una
+ * ligada a una carrera que también recibe un código inventado.
  */
 class DemoSeeder extends Seeder
 {
@@ -38,26 +38,28 @@ class DemoSeeder extends Seeder
         'rosa' => 'Santa Rosa de Lima',
     ];
 
-    /** Código => nombre. Los códigos son inventados y fijos para poder repetir el seeder. */
-    private const FACULTADES = [
-        'FCS-482' => 'Ciencias Sociales',
-        'FIN-210' => 'Ingeniería',
-        'FCEA-130' => 'Ciencias Económicas y Administrativas',
-        'FCSA-330' => 'Ciencias de la Salud',
+    /** Nombre de la carrera => código. Los códigos son inventados y fijos para poder repetir el seeder. */
+    private const CARRERAS = [
+        'Psicología' => 'PSI',
+        'Ingeniería en Ciencias de la Computación' => 'ING-SIS',
+        'Ingeniería Civil' => 'ING-CIV',
+        'Administración de Empresas' => 'ADM-EMP',
+        'Finanzas' => 'FIN',
+        'Enfermería' => 'ENF',
     ];
 
-    /** Código => [nombre, carrera, código de la facultad]. */
+    /** Código => [nombre, carrera]. */
     private const CLASES = [
-        'ESG1-ES101' => ['Español', 'Psicología', 'FCS-482'],
-        'ESG1-FL101' => ['Filosofía', 'Psicología', 'FCS-482'],
-        'ESG1-SO101' => ['Sociología', 'Psicología', 'FCS-482'],
-        'ESG1-MT101' => ['Matemáticas', 'Ingeniería en Ciencias de la Computación', 'FIN-210'],
-        'ESG1-PR101' => ['Programación', 'Ingeniería en Ciencias de la Computación', 'FIN-210'],
-        'ESG1-FS101' => ['Física', 'Ingeniería Civil', 'FIN-210'],
-        'ESG1-IN101' => ['Inglés', 'Administración de Empresas', 'FCEA-130'],
-        'ESG1-CT101' => ['Contabilidad', 'Administración de Empresas', 'FCEA-130'],
-        'ESG1-ET101' => ['Estadística', 'Finanzas', 'FCEA-130'],
-        'ESG1-QM101' => ['Química', 'Enfermería', 'FCSA-330'],
+        'ESG1-ES101' => ['Español', 'Psicología'],
+        'ESG1-FL101' => ['Filosofía', 'Psicología'],
+        'ESG1-SO101' => ['Sociología', 'Psicología'],
+        'ESG1-MT101' => ['Matemáticas', 'Ingeniería en Ciencias de la Computación'],
+        'ESG1-PR101' => ['Programación', 'Ingeniería en Ciencias de la Computación'],
+        'ESG1-FS101' => ['Física', 'Ingeniería Civil'],
+        'ESG1-IN101' => ['Inglés', 'Administración de Empresas'],
+        'ESG1-CT101' => ['Contabilidad', 'Administración de Empresas'],
+        'ESG1-ET101' => ['Estadística', 'Finanzas'],
+        'ESG1-QM101' => ['Química', 'Enfermería'],
     ];
 
     /** Sede, correo, nombre, carrera, clases, promedio, calificaciones, presentación. */
@@ -187,20 +189,19 @@ class DemoSeeder extends Seeder
             }])->all());
     }
 
-    /** Facultades y clases de ejemplo. Si la clase ya existe en esa carrera, solo se le pone el código. */
+    /** Códigos de carrera y clases de ejemplo. Si la clase ya existe en esa carrera, solo se le pone el código. */
     private function catalogo(): void
     {
-        $facultades = [];
-        foreach (self::FACULTADES as $codigo => $nombre) {
-            $facultades[$codigo] = Facultad::updateOrCreate(['codigo' => $codigo], ['nombre' => $nombre]);
-        }
         foreach (Carrera::all() as $carrera) {
+            if (isset(self::CARRERAS[$carrera->nombre])) {
+                $carrera->update(['codigo' => self::CARRERAS[$carrera->nombre]]);
+            }
             $this->carreras[$carrera->nombre] = $carrera;
         }
-        foreach (self::CLASES as $codigo => [$nombre, $carrera, $facultad]) {
+        foreach (self::CLASES as $codigo => [$nombre, $carrera]) {
             $this->clases[$codigo] = Materia::updateOrCreate(
                 ['nombre' => $nombre, 'carrera_id' => $this->carreras[$carrera]->id],
-                ['codigo' => $codigo, 'facultad_id' => $facultades[$facultad]->id],
+                ['codigo' => $codigo],
             );
         }
     }

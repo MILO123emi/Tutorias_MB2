@@ -15,7 +15,7 @@ use Illuminate\Http\Response;
 
 class MateriaAdminController extends Controller
 {
-    // GET /api/v1/admin/materias?buscar=&facultad_id=&carrera_id=&page=
+    // GET /api/v1/admin/materias?buscar=&carrera_id=&page=
     public function index(FiltrarMateriasAdminRequest $request, CatalogoService $catalogo): AnonymousResourceCollection
     {
         return MateriaAdminResource::collection($catalogo->materias($request->validated()));

@@ -5,7 +5,7 @@ namespace App\Http\Resources;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-class FacultadResource extends JsonResource
+class CarreraAdminResource extends JsonResource
 {
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
@@ -14,7 +14,9 @@ class FacultadResource extends JsonResource
             'id' => $this->id,
             'codigo' => $this->codigo,
             'nombre' => $this->nombre,
-            'materias_count' => (int) ($this->materias_count ?? $this->materias()->count()),
+            'materias_count' => (int) ($this->materias_count ?? 0),
+            // Una carrera con clases o con estudiantes no se puede borrar.
+            'en_uso' => (int) ($this->materias_count ?? 0) > 0 || (bool) $this->users_exists,
         ];
     }
 }

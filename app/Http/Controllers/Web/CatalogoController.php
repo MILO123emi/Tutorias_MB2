@@ -3,14 +3,13 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\FiltrarFacultadesRequest;
+use App\Http\Requests\FiltrarCarrerasRequest;
 use App\Http\Requests\FiltrarMateriasAdminRequest;
-use App\Http\Requests\GuardarFacultadRequest;
+use App\Http\Requests\GuardarCarreraRequest;
 use App\Http\Requests\GuardarMateriaAdminRequest;
-use App\Http\Resources\FacultadResource;
+use App\Http\Resources\CarreraAdminResource;
 use App\Http\Resources\MateriaAdminResource;
 use App\Models\Carrera;
-use App\Models\Facultad;
 use App\Models\Materia;
 use App\Services\CatalogoService;
 use Closure;
@@ -27,8 +26,7 @@ class CatalogoController extends Controller
     public function index(): Response
     {
         return Inertia::render('admin/CatalogoView', [
-            'carreras' => Carrera::orderBy('nombre')->get(['id', 'nombre']),
-            'facultades' => Facultad::orderBy('nombre')->get(['id', 'codigo', 'nombre']),
+            'carreras' => Carrera::orderBy('nombre')->get(['id', 'codigo', 'nombre']),
         ]);
     }
 
@@ -37,9 +35,9 @@ class CatalogoController extends Controller
         return MateriaAdminResource::collection($catalogo->materias($request->validated()));
     }
 
-    public function facultades(FiltrarFacultadesRequest $request, CatalogoService $catalogo): AnonymousResourceCollection
+    public function carreras(FiltrarCarrerasRequest $request, CatalogoService $catalogo): AnonymousResourceCollection
     {
-        return FacultadResource::collection($catalogo->facultades($request->validated()));
+        return CarreraAdminResource::collection($catalogo->carreras($request->validated()));
     }
 
     public function crearClase(GuardarMateriaAdminRequest $request, CatalogoService $catalogo): RedirectResponse
@@ -57,19 +55,19 @@ class CatalogoController extends Controller
         return $this->accion(fn () => $catalogo->eliminarMateria($request->user(), $materia), 'La clase se eliminó.');
     }
 
-    public function crearFacultad(GuardarFacultadRequest $request, CatalogoService $catalogo): RedirectResponse
+    public function crearCarrera(GuardarCarreraRequest $request, CatalogoService $catalogo): RedirectResponse
     {
-        return $this->accion(fn () => $catalogo->crearFacultad($request->user(), $request->validated()), 'La facultad se creó correctamente.');
+        return $this->accion(fn () => $catalogo->crearCarrera($request->user(), $request->validated()), 'La carrera se creó correctamente.');
     }
 
-    public function editarFacultad(GuardarFacultadRequest $request, Facultad $facultad, CatalogoService $catalogo): RedirectResponse
+    public function editarCarrera(GuardarCarreraRequest $request, Carrera $carrera, CatalogoService $catalogo): RedirectResponse
     {
-        return $this->accion(fn () => $catalogo->editarFacultad($request->user(), $facultad, $request->validated()), 'La facultad se guardó correctamente.');
+        return $this->accion(fn () => $catalogo->editarCarrera($request->user(), $carrera, $request->validated()), 'La carrera se guardó correctamente.');
     }
 
-    public function eliminarFacultad(Request $request, Facultad $facultad, CatalogoService $catalogo): RedirectResponse
+    public function eliminarCarrera(Request $request, Carrera $carrera, CatalogoService $catalogo): RedirectResponse
     {
-        return $this->accion(fn () => $catalogo->eliminarFacultad($request->user(), $facultad), 'La facultad se eliminó.');
+        return $this->accion(fn () => $catalogo->eliminarCarrera($request->user(), $carrera), 'La carrera se eliminó.');
     }
 
     /** Si el elemento está en uso (409), el aviso vuelve en la misma página. */

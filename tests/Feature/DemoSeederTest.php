@@ -1,7 +1,7 @@
 <?php
 
 use App\Models\Campus;
-use App\Models\Facultad;
+use App\Models\Carrera;
 use App\Models\Materia;
 use App\Models\PerfilTutor;
 use App\Models\Sugerencia;
@@ -51,7 +51,7 @@ function tutoresDemo()
 }
 
 test('cargar la demo dos veces conserva los conteos aunque cambie la semana', function () {
-    $tablas = ['users', 'facultades', 'materias', 'perfil_tutor', 'tutor_materias', 'disponibilidad', 'tutorias', 'evaluaciones', 'tutorias_no_realizadas', 'citaciones', 'solicitudes_foto', 'solicitudes_edicion_perfil', 'validaciones_cuenta', 'sugerencias', 'bitacora'];
+    $tablas = ['users', 'carreras', 'materias', 'perfil_tutor', 'tutor_materias', 'disponibilidad', 'tutorias', 'evaluaciones', 'tutorias_no_realizadas', 'citaciones', 'solicitudes_foto', 'solicitudes_edicion_perfil', 'validaciones_cuenta', 'sugerencias', 'bitacora'];
     $conteos = fn () => array_map(fn ($tabla) => DB::table($tabla)->count(), $tablas);
     sembrarDemo($this);
     $primera = $conteos();
@@ -62,17 +62,17 @@ test('cargar la demo dos veces conserva los conteos aunque cambie la semana', fu
     Storage::disk('public')->assertExists('fotos/demo-cuenta.png');
 });
 
-test('la demo trae 4 facultades y 10 clases con código, carrera y facultad, sin las 561 materias reales', function () {
+test('la demo trae 10 clases con código y carrera, y las carreras que usa con código, sin las 561 materias reales', function () {
     sembrarDemo($this);
 
-    expect(Facultad::count())->toBe(4)
-        ->and(Materia::count())->toBe(10)
-        ->and(Materia::whereNull('codigo')->orWhereNull('facultad_id')->count())->toBe(0);
-    foreach (Materia::with(['carrera', 'facultad'])->get() as $clase) {
-        expect($clase->codigo)->toMatch('/^[A-Z0-9]+-[A-Z0-9]+$/')->and($clase->carrera)->not->toBeNull()->and($clase->facultad)->not->toBeNull();
+    expect(Materia::count())->toBe(10)
+        ->and(Materia::whereNull('codigo')->orWhereNull('carrera_id')->count())->toBe(0);
+    foreach (Materia::with('carrera')->get() as $clase) {
+        expect($clase->codigo)->toMatch('/^[A-Z0-9]+-[A-Z0-9]+$/')->and($clase->carrera)->not->toBeNull()->and($clase->carrera->codigo)->not->toBeNull();
     }
     $this->assertDatabaseHas('materias', ['codigo' => 'ESG1-ES101', 'nombre' => 'Español']);
-    $this->assertDatabaseHas('facultades', ['codigo' => 'FCS-482', 'nombre' => 'Ciencias Sociales']);
+    $this->assertDatabaseHas('carreras', ['codigo' => 'ING-SIS', 'nombre' => 'Ingeniería en Ciencias de la Computación']);
+    expect(Schema::hasTable('facultades'))->toBeFalse();
 });
 
 test('la demo no duplica clases si el catálogo real ya estaba cargado', function () {
@@ -151,7 +151,7 @@ test('sin clave de demostración no hay cuentas ni archivos demo', function () {
     $conteo = User::count();
     sembrarDemo($this, '');
     $this->assertDatabaseCount('users', $conteo);
-    $this->assertDatabaseCount('facultades', 0);
+    expect(Carrera::whereNotNull('codigo')->count())->toBe(0);
     Storage::disk('public')->assertMissing('fotos/demo-cuenta.png');
 });
 

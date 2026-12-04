@@ -1,9 +1,9 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Admin\BitacoraAdminController;
+use App\Http\Controllers\Api\V1\Admin\CarreraAdminController;
 use App\Http\Controllers\Api\V1\Admin\CitacionAdminController;
 use App\Http\Controllers\Api\V1\Admin\CuentaAdminController;
-use App\Http\Controllers\Api\V1\Admin\FacultadAdminController;
 use App\Http\Controllers\Api\V1\Admin\FotoAdminController;
 use App\Http\Controllers\Api\V1\Admin\MateriaAdminController;
 use App\Http\Controllers\Api\V1\Admin\NoRealizadaAdminController;
@@ -182,11 +182,11 @@ Route::prefix('v1')->group(function () {
         Route::get('campus', [PanelGestionController::class, 'campus']);
         Route::post('campus', [PanelGestionController::class, 'crearCampus']);
         Route::put('campus/{campus}', [PanelGestionController::class, 'actualizarCampus'])->whereNumber('campus');
-        // Catálogo de clases y facultades (solo admin principal).
-        Route::get('facultades', [FacultadAdminController::class, 'index']);
-        Route::post('facultades', [FacultadAdminController::class, 'store']);
-        Route::put('facultades/{facultad}', [FacultadAdminController::class, 'update'])->whereNumber('facultad');
-        Route::delete('facultades/{facultad}', [FacultadAdminController::class, 'destroy'])->whereNumber('facultad');
+        // Catálogo de clases y carreras (solo admin principal).
+        Route::get('carreras', [CarreraAdminController::class, 'index']);
+        Route::post('carreras', [CarreraAdminController::class, 'store']);
+        Route::put('carreras/{carrera}', [CarreraAdminController::class, 'update'])->whereNumber('carrera');
+        Route::delete('carreras/{carrera}', [CarreraAdminController::class, 'destroy'])->whereNumber('carrera');
         Route::get('materias', [MateriaAdminController::class, 'index']);
         Route::post('materias', [MateriaAdminController::class, 'store']);
         Route::put('materias/{materia}', [MateriaAdminController::class, 'update'])->whereNumber('materia');
