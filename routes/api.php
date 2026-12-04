@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\Admin\PanelGestionController;
 use App\Http\Controllers\Api\V1\Admin\PostulacionAdminController;
 use App\Http\Controllers\Api\V1\Admin\ResumenController;
 use App\Http\Controllers\Api\V1\Admin\SugerenciaAdminController;
+use App\Http\Controllers\Api\V1\Admin\UsuarioAdminController;
 use App\Http\Controllers\Api\V1\AgendaController;
 use App\Http\Controllers\Api\V1\BloqueController;
 use App\Http\Controllers\Api\V1\CampusController;
@@ -174,6 +175,8 @@ Route::prefix('v1')->group(function () {
             Route::delete('validadores/{user}', [PanelGestionController::class, 'quitar'])->whereNumber('user');
             Route::post('validadores/{user}/activar', [PanelGestionController::class, 'activar'])->whereNumber('user');
             Route::post('validadores/{user}/restablecer-clave', [PanelGestionController::class, 'restablecerClave'])->whereNumber('user');
+            Route::get('usuarios', [UsuarioAdminController::class, 'index']);
+            Route::get('usuarios/{user}/tutorias-completadas', [UsuarioAdminController::class, 'tutoriasCompletadas'])->whereNumber('user');
             Route::get('admins', [PanelGestionController::class, 'admins']);
             Route::post('admins', [PanelGestionController::class, 'crearAdmin']);
         });

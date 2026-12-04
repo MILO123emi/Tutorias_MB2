@@ -9,6 +9,7 @@ use App\Http\Controllers\Web\CuentaController;
 use App\Http\Controllers\Web\EstudianteController;
 use App\Http\Controllers\Web\GestionPanelController;
 use App\Http\Controllers\Web\TutorController as WebTutorController;
+use App\Http\Controllers\Web\UsuariosController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -66,6 +67,8 @@ Route::middleware(['auth', 'cuenta.activa', 'cuenta.aprobada'])->group(function 
         Route::post('/buzon/{sugerencia}/tomar', [BuzonController::class, 'tomar'])->whereNumber('sugerencia')->name('admin.buzon.tomar');
         Route::post('/buzon/{sugerencia}/responder', [BuzonController::class, 'responder'])->whereNumber('sugerencia')->name('admin.buzon.responder');
         Route::get('/bitacora', [AdminController::class, 'bitacora'])->name('admin.bitacora');
+        Route::get('/usuarios', [UsuariosController::class, 'index'])->name('admin.usuarios');
+        Route::get('/usuarios/{user}/tutorias-completadas', [UsuariosController::class, 'tutoriasCompletadas'])->whereNumber('user')->name('admin.usuarios.tutorias-completadas');
     });
 
     Route::middleware('validador')->prefix('admin')->group(function () {
