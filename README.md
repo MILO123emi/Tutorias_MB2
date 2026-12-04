@@ -40,7 +40,7 @@ En otra terminal ejecutá `php artisan queue:work --tries=3`. Para probar tambi�
 
 También podés levantar todo junto con `composer run dev` (servidor, cola, Vite y logs). Si cambiás algo de `DB_*` en el `.env`, cerralo y volvé a abrirlo: el servidor no toma la base nueva hasta reiniciar.
 
-`DemoSeeder` carga todo con un solo comando sobre una base vacía: campus, carreras, parámetros, el admin principal del `.env`, 4 facultades, 10 clases de ejemplo (con códigos inventados como `ESG1-ES101`), 10 tutores en 4 campus, un admin por campus y 10 estudiantes. **No carga las 561 materias reales**; para eso se usa `php artisan migrate:fresh --seed` (`DatabaseSeeder`), que no cambia. Si ya tenía `tutorias_demo` de antes, repita `migrate:fresh --seed --seeder=DemoSeeder`: las migraciones recientes cambian los roles y la base vieja no sirve para probar. Volver a correr solo `php artisan db:seed --class=DemoSeeder` no duplica nada y renueva las fechas de las tutorías.
+`DemoSeeder` carga todo con un solo comando sobre una base vacía: campus, carreras, parámetros, el admin principal del `.env`, 10 clases de ejemplo (con códigos inventados como `ESG1-ES101`) ligadas a 6 carreras que reciben un código inventado (como `ING-SIS`), 10 tutores en 4 campus, un admin por campus y 10 estudiantes. **No carga las 561 materias reales**; para eso se usa `php artisan migrate:fresh --seed` (`DatabaseSeeder`), que no cambia. Si ya tenía `tutorias_demo` de antes, repita `migrate:fresh --seed --seeder=DemoSeeder`: las migraciones recientes cambian los roles y la base vieja no sirve para probar. Volver a correr solo `php artisan db:seed --class=DemoSeeder` no duplica nada y renueva las fechas de las tutorías.
 
 Abrí `http://127.0.0.1:8000/login`. En el emulador Android, configurá `http://10.0.2.2:8000/api/v1/` como URL base del API. Las cuentas demo entran con la clave de `DEMO_PASSWORD`.
 
@@ -50,7 +50,7 @@ Los correos terminan en `@demo.unicah.edu`. La sesión del navegador es una sola
 
 | Correo | Rol | Campus | Qué probar |
 |---|---|---|---|
-| `ADMIN_PRINCIPAL_EMAIL` del `.env` | Admin principal | `ADMIN_PRINCIPAL_CAMPUS` (por defecto San Isidro) | Resumen y No realizadas de su campus; Programa con datos globales, comparación y gráficas por sede; Evaluaciones; crear admins o validadores en cualquier sede; desactivar y activar admins (`admin.inactivo.isidro`); revisar ediciones de perfil de todas las sedes. Entra con `ADMIN_PRINCIPAL_PASSWORD` |
+| `ADMIN_PRINCIPAL_EMAIL` del `.env` | Admin principal | `ADMIN_PRINCIPAL_CAMPUS` (por defecto San Isidro) | Todas las pantallas operativas (resumen, cuentas, postulaciones, fotos, ediciones de perfil, no realizadas, evaluaciones, bitácora, buzón, validadores, citaciones y usuarios) solo con su campus; Programa con datos globales, comparación y gráficas por sede; administradores de todos los campus (crear en cualquier sede, desactivar y activar, `admin.inactivo.isidro`); catálogo de clases y carreras; gestión de campus. Entra con `ADMIN_PRINCIPAL_PASSWORD` |
 | `admin.isidro` | Admin | San Isidro | Gráficas de Resumen y No realizadas, Evaluaciones, citar y marcar revisado, postulación pendiente, crear y desactivar validadores, restablecer su contraseña, cambiar y quitar su foto sin aprobación. Ediciones de perfil: 1 pendiente de `estudiante2.isidro`. No ve botones para desactivar admins |
 | `rectora.isidro` | Admin | San Isidro | Segunda admin del campus: ve lo mismo que `admin.isidro` |
 | `admin.pedro` | Admin | San Pedro y San Pablo | Que no aparezca nada de San Isidro; Evaluaciones solo de su campus |
@@ -118,7 +118,9 @@ La demostración se carga aparte con `DemoSeeder`. Los correos de esta tabla ter
 | `tutor1.sagrado`, `tutor2.sagrado` | Tutores de Sagrado Corazón de Jesús |
 | `tutor1.rosa`, `tutor2.rosa` | Tutores de Santa Rosa de Lima |
 
-El admin principal es el del `.env` (`ADMIN_PRINCIPAL_EMAIL`). Las 10 clases de ejemplo son Español, Filosofía, Sociología, Matemáticas, Programación, Física, Inglés, Contabilidad, Estadística y Química, repartidas en 4 facultades.
+El admin principal es el del `.env` (`ADMIN_PRINCIPAL_EMAIL`). Las 10 clases de ejemplo son Español, Filosofía, Sociología, Matemáticas, Programación, Física, Inglés, Contabilidad, Estadística y Química, cada una dentro de una carrera. Para probar las horas por tutor de la pantalla Usuarios, `carlos.reyes` (San Isidro) tiene 5 tutorías completadas en 2 clases, `tutor1.pedro` 4, `tutor1.rosa` 2 y `tutor2.sagrado` ninguna.
+
+La **carrera** es el único catálogo académico: tiene un código propio (en mayúsculas y sin espacios, obligatorio al crear o editar) y un nombre. Ya no existen las facultades. Las carreras reales cargadas por `CarreraSeeder` quedan con el código vacío hasta que el admin principal las edite.
 
 ## Pantallas web
 
@@ -126,9 +128,9 @@ El admin principal es el del `.env` (`ADMIN_PRINCIPAL_EMAIL`). Las 10 clases de 
 |---|---|
 | Estudiante | Explorar `/estudiante/explorar`, perfil `/estudiante/tutores/{id}`, solicitar `/estudiante/tutores/{id}/solicitar`, confirmación `/estudiante/tutorias/{id}/confirmacion`, mis tutorías `/estudiante/mis-tutorias`, postulación `/estudiante/postulacion` |
 | Tutor | Lo del estudiante, más agenda `/tutor/agenda`, horarios `/tutor/horarios` y mis materias `/tutor/materias` |
-| Validador | Cuentas `/admin/cuentas`, fotos `/admin/fotos`, perfil `/settings/profile` |
-| Administración | Resumen `/admin`, cuentas `/admin/cuentas`, postulaciones `/admin/postulaciones`, fotos `/admin/fotos`, no realizadas `/admin/no-realizadas`, buzón `/admin/buzon`, bitácora `/admin/bitacora`, validadores `/admin/validadores`, administradores `/admin/administradores` (el admin de campus crea admins de su campus; desactivar y activar es solo del principal) |
-| Admin principal | Además: programa `/admin/programa` y agregar clases `/admin/catalogo` (crear, editar, eliminar y consultar clases y facultades; no se elimina lo que está en uso) |
+| Validador | Cuentas `/admin/cuentas`, fotos `/admin/fotos`, ediciones de perfil `/admin/ediciones-perfil` (solo de su campus) y perfil `/settings/profile` |
+| Administración | Resumen `/admin`, cuentas `/admin/cuentas`, postulaciones `/admin/postulaciones`, fotos `/admin/fotos`, ediciones de perfil `/admin/ediciones-perfil`, no realizadas `/admin/no-realizadas`, buzón `/admin/buzon`, bitácora `/admin/bitacora`, usuarios `/admin/usuarios` (consulta de tutores, con sus tutorías completadas, y de estudiantes de su campus), validadores `/admin/validadores`, administradores `/admin/administradores` (el admin de campus crea admins de su campus; desactivar y activar es solo del principal) |
+| Admin principal | Además: programa `/admin/programa` (todos los campus) y agregar clases `/admin/catalogo` (crear, editar, eliminar y consultar clases y carreras; no se elimina lo que está en uso). En el resto de las pantallas ve solo su campus, como cualquier admin. Puede desactivar su cuenta desde su perfil mientras haya otro principal activo |
 | Todos | Perfil y foto `/settings/profile`. El estudiante y el tutor mandan la foto a revisión; el admin la cambia directo |
 
 La API móvil está bajo `/api/v1`. Sus rutas administrativas y de tutor requieren los permisos del rol correspondiente.

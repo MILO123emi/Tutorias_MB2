@@ -177,6 +177,7 @@ class DemoSeeder extends Seeder
             $this->tutoriaComparacion($estudiantes['pedro'][2], $tutores['tutor1.pedro'], 4);
             $this->tutoriaComparacion($estudiantes['sagrado'][1], $tutores['tutor1.sagrado'], 5);
             $this->tutoriaComparacion($estudiantes['rosa'][2], $tutores['tutor1.rosa'], 3);
+            $this->completadasPorClase($tutores, $estudiantes);
             $this->buzon($estudiantes['isidro'][3], $estudiantes['isidro'][2]);
         });
 
@@ -412,6 +413,38 @@ class DemoSeeder extends Seeder
         ]);
         $this->evento($estudiante, 'ASISTENCIA_CONFIRMADA', 'tutorias', $tutoria->id);
         $this->evento($estudiante, 'TUTORIA_CALIFICADA', 'evaluaciones', $evaluacion->id);
+    }
+
+    /**
+     * Más tutorías COMPLETADA en dos clases por tutor, de tres campus, con totales distintos
+     * (Carlos 5, Lucía 4, Kevin 2). Gabriela Flores, de Sagrado Corazón, queda sin ninguna.
+     * Sirven para revisar las horas por tutor de la pantalla Usuarios.
+     *
+     * @param  array<string, User>  $tutores
+     * @param  array<string, array<int, User>>  $estudiantes
+     */
+    private function completadasPorClase(array $tutores, array $estudiantes): void
+    {
+        $plan = [
+            ['carlos.reyes', $estudiantes['isidro'][3], ['ESG1-PR101' => 2]],
+            ['tutor1.pedro', $estudiantes['pedro'][2], ['ESG1-ES101' => 2, 'ESG1-SO101' => 1]],
+            ['tutor1.rosa', $estudiantes['rosa'][2], ['ESG1-PR101' => 1]],
+        ];
+        foreach ($plan as [$alias, $estudiante, $porClase]) {
+            $tutor = $tutores[$alias];
+            $n = 0;
+            foreach ($porClase as $codigo => $cantidad) {
+                for ($i = 1; $i <= $cantidad; $i++) {
+                    $fecha = today()->subDays(14 + ++$n);
+                    $tutoria = Tutoria::updateOrCreate(['estudiante_id' => $estudiante->id, 'tema' => "Sesión {$i} de {$codigo}"], [
+                        'tutor_id' => $tutor->id, 'materia_id' => $this->clases[$codigo]->id, 'fecha' => $fecha->toDateString(),
+                        'hora_inicio' => 9, 'modalidad' => 'PRESENCIAL', 'lugar_o_enlace' => 'Biblioteca',
+                        'estado' => 'COMPLETADA', 'asistencia_confirmada_at' => $fecha->copy()->setTime(10, 0),
+                    ]);
+                    $this->evento($estudiante, 'ASISTENCIA_CONFIRMADA', 'tutorias', $tutoria->id);
+                }
+            }
+        }
     }
 
     private function evento(User $actor, string $tipo, string $entidad, int $id, bool $atencion = false): void

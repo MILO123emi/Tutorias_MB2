@@ -4,6 +4,7 @@ use App\Models\Campus;
 use App\Models\Carrera;
 use App\Models\Materia;
 use App\Models\PerfilTutor;
+use App\Models\SolicitudEdicionPerfil;
 use App\Models\Sugerencia;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
@@ -138,7 +139,7 @@ test('la demo conserva lo mínimo para probar validación, solicitudes y buzón'
     $this->assertDatabaseHas('validaciones_cuenta', ['user_id' => $rechazada->id, 'resultado' => 'RECHAZADA', 'categoria_motivo' => 'FOTO']);
     $this->assertDatabaseCount('solicitudes_foto', 1);
     $this->assertDatabaseHas('solicitudes_foto', ['estado' => 'PENDIENTE']);
-    $edicion = \App\Models\SolicitudEdicionPerfil::sole();
+    $edicion = SolicitudEdicionPerfil::sole();
     expect($edicion->estado)->toBe('PENDIENTE')->and($edicion->cambios)->toHaveKey('numero_cuenta');
     expect(PerfilTutor::where('estado', 'PENDIENTE')->count())->toBe(2);
 
@@ -214,4 +215,21 @@ test('la demo permite comparar campus y tiene comentarios para Evaluaciones', fu
     expect($principal->campus_id)->toBe(Campus::where('nombre', 'San Isidro')->value('id'));
     expect(Campus::whereHas('users.tutoriasComoEstudiante', fn ($q) => $q->where('estado', 'COMPLETADA'))->count())->toBe(4);
     $this->assertDatabaseHas('evaluaciones', ['comentario' => 'Explicó con ejemplos sencillos.']);
+});
+
+test('la demo trae tutorías completadas en varias clases para tres tutores de campus distintos y un tutor sin ninguna', function () {
+    sembrarDemo($this);
+    $completadas = fn (string $correo) => DB::table('tutorias')->where('estado', 'COMPLETADA')
+        ->where('tutor_id', User::where('email', $correo.'@demo.unicah.edu')->value('id'));
+
+    $conClases = ['carlos.reyes' => 5, 'tutor1.pedro' => 4, 'tutor1.rosa' => 2];
+    foreach ($conClases as $alias => $total) {
+        expect((clone $completadas($alias))->count())->toBe($total)
+            ->and((clone $completadas($alias))->distinct()->count('materia_id'))->toBeGreaterThanOrEqual(2);
+    }
+    expect(User::whereIn('email', array_map(fn ($a) => $a.'@demo.unicah.edu', array_keys($conClases)))->distinct()->count('campus_id'))->toBe(3)
+        ->and($completadas('tutor2.sagrado')->count())->toBe(0);
+    // Las confirmadas, canceladas y no realizadas de un tutor no suman horas.
+    expect(DB::table('tutorias')->where('tutor_id', User::where('email', 'carlos.reyes@demo.unicah.edu')->value('id'))->count())
+        ->toBeGreaterThan($completadas('carlos.reyes')->count());
 });
