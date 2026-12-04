@@ -47,6 +47,10 @@ class AdminResumenService
         $postulaciones = PerfilTutor::where('estado', 'PENDIENTE')->when($campus, fn ($q) => $q->whereHas('user', fn ($u) => $u->where('campus_id', $campus)))->count();
         $fotos = SolicitudFoto::pendientes()->when($campus, fn ($q) => $q->whereHas('user', fn ($u) => $u->where('campus_id', $campus)))->count();
         $cuentas = User::where('rol', 'ESTUDIANTE')->where('estado_cuenta', 'PENDIENTE')->when($campus, fn ($q) => $q->where('campus_id', $campus))->count();
+        $becados = User::query()->where('rol', 'ESTUDIANTE')->where('estado_cuenta', 'APROBADA')->where('activo', true)
+            ->when($campus, fn ($q) => $q->where('campus_id', $campus));
+        $estudiantesRegistrados = (clone $becados)->whereDoesntHave('perfilTutor', fn ($q) => $q->where('estado', 'APROBADO'))->count();
+        $tutoresRegistrados = (clone $becados)->whereHas('perfilTutor', fn ($q) => $q->where('estado', 'APROBADO'))->count();
 
         return [
             'fecha' => $fecha,
@@ -58,6 +62,8 @@ class AdminResumenService
                 'fotos_pendientes' => $fotos,
                 'cuentas_pendientes' => $cuentas,
                 'sugerencias_sin_responder' => Sugerencia::where('estado', '!=', 'CERRADA')->when($campus, fn ($q) => $q->where('campus_id', $campus))->count(),
+                'estudiantes_registrados' => $estudiantesRegistrados,
+                'tutores_registrados' => $tutoresRegistrados,
                 // La pestaña Aprobaciones de la app junta cuentas, fotos y postulaciones.
                 'aprobaciones_pendientes' => $cuentas + $postulaciones + $fotos,
             ],

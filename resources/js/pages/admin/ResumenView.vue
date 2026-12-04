@@ -7,7 +7,7 @@ import { computed } from "vue";
 const props = defineProps({ fecha: String, contadores: Object, tutorias: Object, graficas: Object, campus: Array, campusId: Number });
 const page = usePage();
 const tituloCampus = computed(() => page.props.auth?.user?.campus?.nombre ? `Campus ${page.props.auth.user.campus.nombre}, de un vistazo` : "Resumen del programa");
-import { GraduationCap, Image, ClipboardList, History, CalendarDays, MessageSquareText } from "@lucide/vue";
+import { GraduationCap, Image, ClipboardList, History, CalendarDays, MessageSquareText, UsersRound } from "@lucide/vue";
 const iconos = [GraduationCap, Image, ClipboardList, History, MessageSquareText];
 const listas = [
   ["postulaciones_pendientes", "Postulaciones pendientes", "/admin/postulaciones"],
@@ -34,6 +34,20 @@ import EstadoVacio from "@/components/magnus/EstadoVacio.vue";
         <GraficaPanel titulo="5 materias con más tutorías" aria-label="Cinco materias con más tutorías" tipo="horizontal" :datos="graficas?.materias ?? []" />
       </section>
       <section class="kpi-grid" aria-label="Resumen de actividad">
+        <SpotlightCard data-enter>
+          <div class="flex h-full flex-col p-5">
+            <GraduationCap class="kpi-icono mb-4" :size="24" aria-hidden="true" />
+            <p class="min-h-10 text-xs font-bold text-muted-foreground">Estudiantes registrados</p>
+            <ContadorAnimado :valor="Number(contadores?.estudiantes_registrados ?? 0)" />
+          </div>
+        </SpotlightCard>
+        <SpotlightCard data-enter>
+          <div class="flex h-full flex-col p-5">
+            <UsersRound class="kpi-icono mb-4" :size="24" aria-hidden="true" />
+            <p class="min-h-10 text-xs font-bold text-muted-foreground">Tutores registrados</p>
+            <ContadorAnimado :valor="Number(contadores?.tutores_registrados ?? 0)" />
+          </div>
+        </SpotlightCard>
         <SpotlightCard
           v-for="([key, label, url], index) in listas"
           :key="key"
