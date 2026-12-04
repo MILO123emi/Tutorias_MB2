@@ -75,6 +75,9 @@ Route::middleware(['auth', 'cuenta.activa', 'cuenta.aprobada'])->group(function 
         Route::get('/fotos', [AdminController::class, 'fotos'])->name('admin.fotos');
         Route::post('/fotos/{solicitud}/aprobar', [AdminController::class, 'aprobarFoto'])->whereNumber('solicitud')->name('admin.fotos.aprobar');
         Route::post('/fotos/{solicitud}/rechazar', [AdminController::class, 'rechazarFoto'])->whereNumber('solicitud')->name('admin.fotos.rechazar');
+        Route::get('/ediciones-perfil', [AdminController::class, 'edicionesPerfil'])->name('admin.ediciones-perfil');
+        Route::post('/ediciones-perfil/{solicitud}/aprobar', [AdminController::class, 'aprobarEdicionPerfil'])->whereNumber('solicitud')->name('admin.ediciones-perfil.aprobar');
+        Route::post('/ediciones-perfil/{solicitud}/rechazar', [AdminController::class, 'rechazarEdicionPerfil'])->whereNumber('solicitud')->name('admin.ediciones-perfil.rechazar');
     });
 
     Route::middleware('admin')->prefix('admin')->group(function () {
@@ -99,9 +102,6 @@ Route::middleware(['auth', 'cuenta.activa', 'cuenta.aprobada'])->group(function 
             Route::put('/carreras/{carrera}', [CatalogoController::class, 'editarCarrera'])->whereNumber('carrera')->name('admin.catalogo.carreras.editar');
             Route::delete('/carreras/{carrera}', [CatalogoController::class, 'eliminarCarrera'])->whereNumber('carrera')->name('admin.catalogo.carreras.eliminar');
         });
-        Route::get('/ediciones-perfil', [AdminController::class, 'edicionesPerfil'])->name('admin.ediciones-perfil');
-        Route::post('/ediciones-perfil/{solicitud}/aprobar', [AdminController::class, 'aprobarEdicionPerfil'])->whereNumber('solicitud')->name('admin.ediciones-perfil.aprobar');
-        Route::post('/ediciones-perfil/{solicitud}/rechazar', [AdminController::class, 'rechazarEdicionPerfil'])->whereNumber('solicitud')->name('admin.ediciones-perfil.rechazar');
     });
     Route::get('/dashboard', function (Request $request) {
         $user = $request->user();

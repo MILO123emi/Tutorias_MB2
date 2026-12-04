@@ -42,6 +42,7 @@ const items = computed(() => {
     return [
       { label: "Cuentas", href: "/admin/cuentas", icon: ClipboardList },
       { label: "Fotos", href: "/admin/fotos", icon: Image },
+      { label: "Ediciones de perfil", href: "/admin/ediciones-perfil", icon: Settings },
       { label: "Perfil", href: "/settings/profile", icon: Settings },
     ];
   if (user.value.rol === "ADMIN" || rol.value?.es_admin)

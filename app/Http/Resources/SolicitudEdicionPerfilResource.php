@@ -33,4 +33,3 @@ class SolicitudEdicionPerfilResource extends JsonResource
         ];
     }
 }
-

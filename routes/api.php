@@ -143,6 +143,10 @@ Route::prefix('v1')->group(function () {
         Route::get('fotos', [FotoAdminController::class, 'index']);
         Route::post('fotos/{solicitud}/aprobar', [FotoAdminController::class, 'aprobar'])->whereNumber('solicitud');
         Route::post('fotos/{solicitud}/rechazar', [FotoAdminController::class, 'rechazar'])->whereNumber('solicitud');
+        // Las ediciones de perfil también las revisa el validador, solo de su campus.
+        Route::get('ediciones-perfil', [PanelGestionController::class, 'edicionesPerfil']);
+        Route::post('ediciones-perfil/{solicitud}/aprobar', [PanelGestionController::class, 'aprobarEdicionPerfil'])->whereNumber('solicitud');
+        Route::post('ediciones-perfil/{solicitud}/rechazar', [PanelGestionController::class, 'rechazarEdicionPerfil'])->whereNumber('solicitud');
     });
 
     Route::middleware(['auth:sanctum', 'cuenta.activa', 'cuenta.aprobada', 'admin'])->prefix('admin')->group(function () {
@@ -172,9 +176,6 @@ Route::prefix('v1')->group(function () {
             Route::post('validadores/{user}/restablecer-clave', [PanelGestionController::class, 'restablecerClave'])->whereNumber('user');
             Route::get('admins', [PanelGestionController::class, 'admins']);
             Route::post('admins', [PanelGestionController::class, 'crearAdmin']);
-            Route::get('ediciones-perfil', [PanelGestionController::class, 'edicionesPerfil']);
-            Route::post('ediciones-perfil/{solicitud}/aprobar', [PanelGestionController::class, 'aprobarEdicionPerfil'])->whereNumber('solicitud');
-            Route::post('ediciones-perfil/{solicitud}/rechazar', [PanelGestionController::class, 'rechazarEdicionPerfil'])->whereNumber('solicitud');
         });
     Route::middleware(['auth:sanctum', 'cuenta.activa', 'cuenta.aprobada', 'admin.principal'])->prefix('admin')->group(function () {
         Route::delete('admins/{user}', [PanelGestionController::class, 'desactivarAdmin'])->whereNumber('user');

@@ -1,11 +1,12 @@
 <?php
 
-use App\Models\User;
-use App\Models\Carrera;
+use App\Mail\EdicionPerfilRevisadaMail;
 use App\Models\Campus;
+use App\Models\Carrera;
 use App\Models\Materia;
 use App\Models\PerfilTutor;
-use App\Mail\EdicionPerfilRevisadaMail;
+use App\Models\SolicitudEdicionPerfil;
+use App\Models\User;
 use Illuminate\Support\Facades\Mail;
 use Laravel\Sanctum\Sanctum;
 
@@ -54,14 +55,13 @@ test('una solicitud guarda solo los cambios y no permite una segunda pendiente',
         'motivo' => 'El nombre de mi cuenta está incorrecto.',
     ])->assertCreated();
 
-    file_put_contents(storage_path('logs/debug-edicion.json'), json_encode($respuesta->json(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
     $respuesta->assertJsonPath('solicitud.estado', 'PENDIENTE')
         ->assertJsonPath('solicitud.campus_id', $campusViejo)
         ->assertJsonPath('solicitud.cambios.name.antes', $estudiante->name)
         ->assertJsonPath('solicitud.cambios.name.despues', 'Nombre corregido')
         ->assertJsonPath('solicitud.cambios.carrera_id.despues', $carreraNueva->id);
     $solicitudId = $respuesta->json('solicitud.id');
-    $solicitud = \App\Models\SolicitudEdicionPerfil::findOrFail($solicitudId);
+    $solicitud = SolicitudEdicionPerfil::findOrFail($solicitudId);
     expect(array_keys($solicitud->cambios))->toEqualCanonicalizing(['name', 'numero_cuenta', 'carrera_id']);
     $this->assertDatabaseHas('bitacora', [
         'actor_id' => $estudiante->id,
@@ -199,7 +199,8 @@ test('el alcance de campus y los permisos de admin se aplican a ediciones', func
 
     $validador = User::factory()->validador()->create(['campus_id' => $campusOrigen->id]);
     Sanctum::actingAs($validador);
-    $this->getJson('/api/v1/admin/ediciones-perfil')->assertForbidden();
+    // D6: el validador revisa ediciones de su campus (ver EdicionesPerfilValidadorTest), pero no solicita las suyas.
+    $this->getJson('/api/v1/admin/ediciones-perfil')->assertOk();
     $this->getJson('/api/v1/perfil/ediciones')->assertForbidden();
 });
 
@@ -241,4 +242,3 @@ test('la web no permite editar el correo del estudiante', function () {
 
     expect($estudiante->fresh()->email)->not->toBe('otro@unicah.edu');
 });
-

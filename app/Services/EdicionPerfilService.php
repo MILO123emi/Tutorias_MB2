@@ -76,7 +76,7 @@ class EdicionPerfilService
     /** @param array<string, mixed> $filtros */
     public function pendientesAdmin(User $admin, array $filtros = [])
     {
-        abort_unless($admin->esAdmin(), 403);
+        abort_unless($admin->esAdmin() || $admin->esValidador(), 403);
         $estado = $filtros['estado'] ?? 'PENDIENTE';
         $campusId = $admin->campus_id;
 
@@ -92,7 +92,7 @@ class EdicionPerfilService
     {
         return DB::transaction(function () use ($admin, $solicitud): SolicitudEdicionPerfil {
             $solicitud = SolicitudEdicionPerfil::whereKey($solicitud->id)->lockForUpdate()->firstOrFail();
-            abort_unless($admin->esAdmin(), 403);
+            abort_unless($admin->esAdmin() || $admin->esValidador(), 403);
             abort_if($solicitud->user_id === $admin->id, 403, 'No puede revisar su propia solicitud.');
             abort_unless($solicitud->campus_id !== null && $solicitud->campus_id === $admin->campus_id, 404);
             abort_unless($solicitud->estado === 'PENDIENTE', 409, 'Esta solicitud ya fue revisada.');
@@ -133,7 +133,7 @@ class EdicionPerfilService
     {
         return DB::transaction(function () use ($admin, $solicitud, $motivo): SolicitudEdicionPerfil {
             $solicitud = SolicitudEdicionPerfil::whereKey($solicitud->id)->lockForUpdate()->firstOrFail();
-            abort_unless($admin->esAdmin(), 403);
+            abort_unless($admin->esAdmin() || $admin->esValidador(), 403);
             abort_if($solicitud->user_id === $admin->id, 403, 'No puede revisar su propia solicitud.');
             abort_unless($solicitud->campus_id !== null && $solicitud->campus_id === $admin->campus_id, 404);
             abort_unless($solicitud->estado === 'PENDIENTE', 409, 'Esta solicitud ya fue revisada.');
