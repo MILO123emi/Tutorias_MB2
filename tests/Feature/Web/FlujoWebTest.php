@@ -54,7 +54,7 @@ test('estudiante consulta perfil real y sus bloques para solicitar', function ()
     $tutor->materias()->attach($materia);
     $fecha = now()->addDays(2);
     while ($fecha->isSunday()) {
-        $fecha->addDay();
+        $fecha = $fecha->addDay();
     }
     Disponibilidad::create(['tutor_id' => $tutor->id, 'dia_semana' => $fecha->isoWeekday(), 'hora_inicio' => 20, 'modalidad' => 'VIRTUAL']);
 
@@ -82,7 +82,7 @@ test('reservar desde web crea la tutoría y abre su confirmación', function () 
     $tutor->materias()->attach($materia);
     $fecha = now()->addDays(2);
     while ($fecha->isSunday()) {
-        $fecha->addDay();
+        $fecha = $fecha->addDay();
     }
     $tutor->disponibilidad()->create(['dia_semana' => $fecha->isoWeekday(), 'hora_inicio' => 20, 'modalidad' => 'PRESENCIAL', 'lugar_o_enlace' => 'Biblioteca']);
 

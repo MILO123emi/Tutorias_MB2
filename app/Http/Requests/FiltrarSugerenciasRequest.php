@@ -19,7 +19,7 @@ class FiltrarSugerenciasRequest extends FormRequest
         return [
             'estado' => ['sometimes', Rule::in(Sugerencia::ESTADOS)],
             'tipo' => ['nullable', Rule::in(Sugerencia::TIPOS)],
-            'campus_id' => [$this->user()->esAdminPrincipal() ? 'nullable' : 'prohibited', 'integer', 'exists:campus,id'],
+            'campus_id' => [$this->user()->esAdminPrincipal() ? 'nullable' : 'prohibited', 'nullable', 'integer', 'exists:campus,id'],
             'page' => ['sometimes', 'integer', 'min:1'],
         ];
     }
