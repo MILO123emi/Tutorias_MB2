@@ -8,6 +8,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class PanelGestionService
@@ -83,11 +84,23 @@ class PanelGestionService
         });
     }
 
-    /** "Eliminar cuenta" del perfil: la cuenta queda inactiva y no se borra ningún dato. */
+    /**
+     * "Eliminar cuenta" del perfil: la cuenta queda inactiva y no se borra ningún dato.
+     * El último administrador principal activo no puede desactivarse: nadie más podría gestionar el sistema.
+     */
     public function desactivarCuentaPropia(User $usuario): void
     {
-        abort_if($usuario->esAdminPrincipal(), 403, 'No se puede eliminar la cuenta de un administrador principal.');
         DB::transaction(function () use ($usuario): void {
+            if ($usuario->esAdminPrincipal()) {
+                // Se bloquean los demás principales para que dos no se desactiven a la vez.
+                $relevos = User::where('rol', 'ADMIN')->where('es_admin_principal', true)->where('activo', true)
+                    ->where('id', '!=', $usuario->id)->lockForUpdate()->pluck('id');
+                if ($relevos->isEmpty()) {
+                    throw ValidationException::withMessages([
+                        'cuenta' => 'No puede desactivar su cuenta: es el único administrador principal activo.',
+                    ]);
+                }
+            }
             $usuario->forceFill(['activo' => false])->save();
             $this->cerrarSesiones($usuario);
             $this->bitacora->registrar($usuario, 'CUENTA_DESACTIVADA', 'users', $usuario->id,

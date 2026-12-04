@@ -68,6 +68,7 @@ const passwordInput = useTemplateRef("passwordInput");
                   placeholder="Contraseña"
                 />
                 <InputError :message="errors.password" />
+                <InputError :message="errors.cuenta" />
               </div>
 
               <DialogFooter class="gap-2">

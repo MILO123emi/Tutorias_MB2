@@ -82,12 +82,11 @@ class ProfileController extends Controller
     public function destroy(ProfileDeleteRequest $request, PanelGestionService $gestion): RedirectResponse
     {
         $user = $request->user();
-        abort_if($user->esAdminPrincipal(), 403, 'No se puede eliminar la cuenta de un administrador principal.');
+
+        // No se borran datos: la cuenta queda inactiva. Si la regla la rechaza, la sesión sigue abierta.
+        $gestion->desactivarCuentaPropia($user);
 
         Auth::logout();
-
-        // No se borran datos: la cuenta queda inactiva y el admin principal puede activarla.
-        $gestion->desactivarCuentaPropia($user);
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

@@ -147,6 +147,6 @@ const carreraNombre = computed(() => user.value.carrera?.nombre || props.carrera
       </form>
     </section>
 
-    <DeleteUser v-if="user.rol === 'ADMIN' && !user.es_admin_principal" />
+    <DeleteUser v-if="user.rol === 'ADMIN'" />
   </div>
 </template>

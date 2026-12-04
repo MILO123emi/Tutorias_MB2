@@ -78,15 +78,73 @@ test('correct password must be provided to delete account', function () {
     expect($user->fresh())->not->toBeNull();
 });
 
-test('el administrador principal no puede eliminar su cuenta', function (array $datos) {
+const MENSAJE_UNICO_PRINCIPAL = 'No puede desactivar su cuenta: es el único administrador principal activo.';
+
+test('un principal desactiva su cuenta si hay otro principal activo', function () {
+    $principal = User::factory()->adminPrincipal()->create();
+    $otro = User::factory()->adminPrincipal()->create();
+    $token = $principal->createToken('movil');
+
+    $this->actingAs($principal)->delete(route('profile.destroy'), ['password' => 'password'])
+        ->assertSessionHasNoErrors()->assertRedirect(route('home'));
+
+    $this->assertGuest();
+    expect($principal->fresh()->activo)->toBeFalse()
+        ->and($otro->fresh()->activo)->toBeTrue()
+        ->and($principal->tokens()->count())->toBe(0);
+    $this->assertDatabaseHas('bitacora', ['tipo_evento' => 'CUENTA_DESACTIVADA', 'entidad_id' => $principal->id]);
+});
+
+test('el único principal activo no puede desactivar su cuenta', function () {
     $principal = User::factory()->adminPrincipal()->create();
 
-    $this->actingAs($principal)->delete(route('profile.destroy'), $datos)->assertForbidden();
+    $this->actingAs($principal)->from(route('profile.edit'))->delete(route('profile.destroy'), ['password' => 'password'])
+        ->assertRedirect(route('profile.edit'))
+        ->assertSessionHasErrors(['cuenta' => MENSAJE_UNICO_PRINCIPAL]);
 
     $this->assertAuthenticatedAs($principal);
-    expect($principal->fresh())->not->toBeNull();
+    expect($principal->fresh()->activo)->toBeTrue();
+    $this->assertDatabaseMissing('bitacora', ['tipo_evento' => 'CUENTA_DESACTIVADA', 'entidad_id' => $principal->id]);
+});
+
+test('otro principal inactivo o un admin de campus no cuentan como relevo', function () {
+    $principal = User::factory()->adminPrincipal()->create();
+    User::factory()->adminPrincipal()->suspendido()->create();
+    User::factory()->admin()->create();
+    User::factory()->validador()->create();
+
+    $this->actingAs($principal)->from(route('profile.edit'))->delete(route('profile.destroy'), ['password' => 'password'])
+        ->assertSessionHasErrors(['cuenta' => MENSAJE_UNICO_PRINCIPAL]);
+
+    expect($principal->fresh()->activo)->toBeTrue();
+});
+
+test('el principal que rechazan sigue pidiendo la contraseña correcta', function (array $datos) {
+    $principal = User::factory()->adminPrincipal()->create();
+    User::factory()->adminPrincipal()->create();
+
+    $this->actingAs($principal)->from(route('profile.edit'))->delete(route('profile.destroy'), $datos)
+        ->assertSessionHasErrors('password');
+
+    $this->assertAuthenticatedAs($principal);
+    expect($principal->fresh()->activo)->toBeTrue();
 })->with([
-    'contraseña correcta' => [['password' => 'password']],
     'contraseña incorrecta' => [['password' => 'incorrecta']],
     'sin contraseña' => [[]],
 ]);
+
+test('un admin de campus desactiva su cuenta como siempre', function () {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)->delete(route('profile.destroy'), ['password' => 'password'])
+        ->assertSessionHasNoErrors()->assertRedirect(route('home'));
+
+    expect($admin->fresh()->activo)->toBeFalse();
+});
+
+test('el perfil del principal ofrece desactivar la cuenta', function () {
+    $principal = User::factory()->adminPrincipal()->create();
+
+    $this->actingAs($principal)->get(route('profile.edit'))->assertOk()
+        ->assertInertia(fn ($page) => $page->where('auth.user.es_admin_principal', true)->where('auth.user.rol', 'ADMIN'));
+});

@@ -12,7 +12,7 @@ class ProfileDeleteRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return $this->user() !== null && ! $this->user()->esAdminPrincipal();
+        return $this->user() !== null;
     }
 
     /**
