@@ -113,7 +113,7 @@ class PerfilService
     /** @return LengthAwarePaginator<int, SolicitudFoto> */
     public function fotosPendientes(?User $actor = null): LengthAwarePaginator
     {
-        return SolicitudFoto::pendientes()->when($actor && ! $actor->esAdminPrincipal(), fn ($q) => $q->whereHas('user', fn ($u) => $u->where('campus_id', $actor->campus_id)))->with('user.perfilTutor')
+        return SolicitudFoto::pendientes()->when($actor, fn ($q) => $q->whereHas('user', fn ($u) => $u->where('campus_id', $actor->campus_id)))->with('user.perfilTutor')
             ->orderBy('created_at')->orderBy('id')->paginate(15);
     }
 
@@ -125,7 +125,7 @@ class PerfilService
             $usuario = User::whereKey($solicitud->user_id)->lockForUpdate()->firstOrFail();
             abort_if($usuario->id === $admin->id, 403, 'No puede revisar su propia foto.');
             abort_if($admin->esValidador() && in_array($usuario->rol, ['ADMIN', 'VALIDADOR'], true), 403, 'No puede revisar esta foto.');
-            abort_unless($admin->esAdminPrincipal() || $usuario->campus_id === $admin->campus_id, 404);
+            abort_unless($usuario->campus_id === $admin->campus_id, 404);
             $usuario->forceFill(['foto_url' => $solicitud->foto_nueva_url])->save();
             $solicitud->forceFill(['estado' => 'APROBADA', 'revisado_por' => $admin->id])->save();
 
@@ -156,7 +156,7 @@ class PerfilService
             $usuario = User::whereKey($solicitud->user_id)->lockForUpdate()->firstOrFail();
             abort_if($usuario->id === $admin->id, 403, 'No puede revisar su propia foto.');
             abort_if($admin->esValidador() && in_array($usuario->rol, ['ADMIN', 'VALIDADOR'], true), 403, 'No puede revisar esta foto.');
-            abort_unless($admin->esAdminPrincipal() || $usuario->campus_id === $admin->campus_id, 404);
+            abort_unless($usuario->campus_id === $admin->campus_id, 404);
             $solicitud->forceFill([
                 'estado' => 'RECHAZADA', 'motivo_rechazo' => $motivo, 'revisado_por' => $admin->id,
             ])->save();

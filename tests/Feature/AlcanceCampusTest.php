@@ -27,19 +27,18 @@ test('admin de campus no ve postulaciones, fotos, no realizadas ni bitácora de 
     $this->getJson('/api/v1/admin/bitacora')->assertOk()->assertJsonMissing(['tipo_evento' => 'EVENTO_OTRO_CAMPUS']);
 });
 
-test('admin principal ve todas las sedes y puede filtrar la bandeja de cuentas por campus', function () {
-    $principal = User::factory()->adminPrincipal()->create();
+test('admin principal ve solo la bandeja de cuentas de su campus y no puede cambiarla con campus_id', function () {
     $sanIsidro = Campus::where('nombre', 'San Isidro')->firstOrFail();
+    $principal = User::factory()->adminPrincipal()->create(['campus_id' => $sanIsidro->id]);
     $sanPedro = Campus::where('nombre', 'San Pedro y San Pablo')->firstOrFail();
     $cuentaA = User::factory()->pendiente()->create(['campus_id' => $sanIsidro->id]);
     $cuentaB = User::factory()->pendiente()->create(['campus_id' => $sanPedro->id]);
     Sanctum::actingAs($principal);
 
-    $this->getJson('/api/v1/admin/cuentas')->assertOk()->assertJsonFragment(['id' => $cuentaA->id])->assertJsonFragment(['id' => $cuentaB->id]);
-    $filtradas = $this->getJson("/api/v1/admin/cuentas?campus_id={$sanPedro->id}")->assertOk()->json('data');
-    $ids = collect($filtradas)->pluck('id')->all();
-    expect($ids)->toBe([$cuentaB->id]);
-    expect($ids)->not->toContain($cuentaA->id);
+    $propias = collect($this->getJson('/api/v1/admin/cuentas')->assertOk()->json('data'))->pluck('id')->all();
+    expect($propias)->toBe([$cuentaA->id]);
+    $pedidas = collect($this->getJson("/api/v1/admin/cuentas?campus_id={$sanPedro->id}")->assertOk()->json('data'))->pluck('id')->all();
+    expect($pedidas)->toBe([$cuentaA->id])->not->toContain($cuentaB->id);
 });
 
 test('admin de campus no puede marcar como revisada una no realizada de otra sede', function () {

@@ -12,7 +12,7 @@ import PaginacionPanel from "@/components/PaginacionPanel.vue";
 import UserAvatar from "@/components/UserAvatar.vue";
 import { ESTADOS, nombreCategoria } from "@/lib/buzon";
 
-const props = defineProps({ sugerencias: Object, estado: String, tipo: String, campusId: Number, campus: Array });
+const props = defineProps({ sugerencias: Object, estado: String, tipo: String });
 const page = usePage();
 const estados = [
   { value: "ABIERTA", title: "Nuevas" },
@@ -30,7 +30,7 @@ const citar = ref({ abierto: false, citado: null, tutoriaId: null });
 let botonOrigen;
 
 function filtrar(cambios) {
-  const filtros = { estado: props.estado, tipo: props.tipo, campus_id: props.campusId, ...cambios };
+  const filtros = { estado: props.estado, tipo: props.tipo, ...cambios };
   router.get("/admin/buzon", Object.fromEntries(Object.entries(filtros).filter(([, v]) => v)), { preserveScroll: true });
 }
 
@@ -84,7 +84,6 @@ const fecha = (iso) => new Date(iso).toLocaleString("es-HN", { timeZone: "Americ
       </nav>
       <div class="flex flex-wrap gap-3">
         <SelectMarca label="Tipo" :items="tipos" clearable todos="Todos los tipos" :model-value="tipo" @update:model-value="filtrar({ tipo: $event })" />
-        <SelectMarca v-if="page.props.rol?.es_admin_principal" label="Campus" :items="campus" item-title="nombre" item-value="id" clearable todos="Todos los campus" :model-value="campusId" @update:model-value="filtrar({ campus_id: $event })" />
       </div>
     </div>
     <p v-if="page.props.errors?.general" role="alert" class="campo-error mb-4">{{ page.props.errors.general }}</p>

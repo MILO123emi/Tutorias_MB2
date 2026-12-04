@@ -5,12 +5,11 @@ import BandaMarca from "@/components/magnus/BandaMarca.vue";
 import BotonMarca from "@/components/magnus/BotonMarca.vue";
 import CampoMarca from "@/components/magnus/CampoMarca.vue";
 import DialogoMarca from "@/components/magnus/DialogoMarca.vue";
-import SelectMarca from "@/components/magnus/SelectMarca.vue";
 import EmptyState from "@/components/EmptyState.vue";
 import PaginacionPanel from "@/components/PaginacionPanel.vue";
 import UserAvatar from "@/components/UserAvatar.vue";
 
-const props = defineProps({ solicitudes: Object, estado: String, campusId: Number, campus: Array, carreras: Array });
+const props = defineProps({ solicitudes: Object, estado: String, campus: Array, carreras: Array });
 const page = usePage();
 const seleccionada = ref(null);
 const form = useForm({ motivo: "" });
@@ -21,8 +20,8 @@ const estados = [
 ];
 let botonRechazo;
 
-function filtrar(estado, campusId) {
-  router.get("/admin/ediciones-perfil", { estado, ...(campusId ? { campus_id: campusId } : {}) }, { preserveScroll: true });
+function filtrar(estado) {
+  router.get("/admin/ediciones-perfil", { estado }, { preserveScroll: true });
 }
 
 function nombreCampo(campo) {
@@ -67,10 +66,9 @@ function rechazar() {
   <section class="contenedor pagina pt-6">
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
       <p class="m-0 font-semibold" aria-live="polite">Pendientes: {{ estado === "PENDIENTE" ? solicitudes.meta?.total || 0 : "—" }}</p>
-      <SelectMarca v-if="page.props.rol?.es_admin_principal" label="Campus" :items="campus" item-title="nombre" item-value="id" clearable todos="Todos los campus" :model-value="campusId" @update:model-value="filtrar(estado, $event)" />
     </div>
     <nav aria-label="Estado de solicitud" class="mb-4 flex flex-wrap gap-2">
-      <BotonMarca v-for="tab in estados" :key="tab.value" :aria-pressed="tab.value === estado" :variante="tab.value === estado ? 'primario' : 'contorno'" @click="filtrar(tab.value, campusId)">
+      <BotonMarca v-for="tab in estados" :key="tab.value" :aria-pressed="tab.value === estado" :variante="tab.value === estado ? 'primario' : 'contorno'" @click="filtrar(tab.value)">
         {{ tab.title }}
       </BotonMarca>
     </nav>

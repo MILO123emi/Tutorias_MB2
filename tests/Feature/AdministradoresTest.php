@@ -6,7 +6,6 @@ use App\Models\User;
 use App\Services\PanelGestionService;
 use Illuminate\Support\Arr;
 use Laravel\Sanctum\Sanctum;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 
 function datosAdminCampus(string $rol, int $campusId): array
 {

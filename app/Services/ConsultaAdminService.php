@@ -14,9 +14,9 @@ use Illuminate\Support\Facades\DB;
 class ConsultaAdminService
 {
     /** @return array{tipos: array<int, array{nombre: string, total: int}>, semanales: array<int, array{semana: string, total: int}>} */
-    public function graficasNoRealizadas(User $actor, ?int $campusId = null): array
+    public function graficasNoRealizadas(User $actor): array
     {
-        $campusId = $actor->esAdminPrincipal() ? $campusId : $actor->campus_id;
+        $campusId = $actor->campus_id;
         $base = TutoriaNoRealizada::query()->whereHas('tutoria', fn (Builder $q) => $q
             ->when($campusId, fn (Builder $t) => $t->whereHas('estudiante', fn (Builder $u) => $u->where('campus_id', $campusId))));
         $tipos = (clone $base)->select('tipo', DB::raw('count(*) as total'))->groupBy('tipo')->orderBy('tipo')->get()
@@ -84,7 +84,7 @@ class ConsultaAdminService
      */
     public function resumenNoRealizadas(array $filtros, ?User $actor = null): array
     {
-        $campusId = $this->campusNoRealizadas($filtros, $actor);
+        $campusId = $actor?->campus_id;
         $porTipo = TutoriaNoRealizada::query()
             ->whereHas('tutoria', fn (Builder $q) => $q
                 ->when($campusId, fn (Builder $t) => $t->whereHas('estudiante', fn (Builder $u) => $u->where('campus_id', $campusId)))
@@ -108,7 +108,7 @@ class ConsultaAdminService
     {
         // Igual que el listado: un admin de campus solo atiende casos de su campus.
         $item->loadMissing('tutoria.estudiante');
-        abort_unless($admin->esAdminPrincipal() || $item->tutoria?->estudiante?->campus_id === $admin->campus_id, 404);
+        abort_unless($item->tutoria?->estudiante?->campus_id === $admin->campus_id, 404);
 
         if ($item->revisado_at !== null) {
             return;
@@ -139,7 +139,7 @@ class ConsultaAdminService
      * @return LengthAwarePaginator<int, TutoriaNoRealizada> */
     public function noRealizadas(array $filtros, bool $filtroRevisado, bool $revisado, ?User $actor = null): LengthAwarePaginator
     {
-        $campusId = $this->campusNoRealizadas($filtros, $actor);
+        $campusId = $actor?->campus_id;
 
         return TutoriaNoRealizada::query()
             ->with(['tutoria.materia', 'tutoria.tutor', 'tutoria.estudiante', 'reportador', 'revisor'])
@@ -156,26 +156,12 @@ class ConsultaAdminService
             ->latest()->orderByDesc('id')->paginate(15)->withQueryString();
     }
 
-    private function campusNoRealizadas(array $filtros, ?User $actor): ?int
-    {
-        if (! $actor) {
-            return null;
-        }
-        if (! $actor->esAdminPrincipal()) {
-            return $actor->campus_id;
-        }
-
-        $seleccion = $filtros['campus_id'] ?? $actor->campus_id;
-
-        return $seleccion === 'todos' || $seleccion === null ? null : (int) $seleccion;
-    }
-
     /** @param array<string, mixed> $filtros
      * @return LengthAwarePaginator<int, Bitacora> */
     public function bitacora(array $filtros, bool $requiereAtencionSet, bool $requiereAtencion, bool $pendientes, ?User $actor = null): LengthAwarePaginator
     {
         return Bitacora::query()->with(['actor', 'revisor'])
-            ->when($actor && ! $actor->esAdminPrincipal(), fn (Builder $q) => $q->whereHas('actor', fn (Builder $u) => $u->where('campus_id', $actor->campus_id)))
+            ->when($actor, fn (Builder $q) => $q->whereHas('actor', fn (Builder $u) => $u->where('campus_id', $actor->campus_id)))
             ->when($filtros['tipo_evento'] ?? null, fn (Builder $q, string $tipo) => $q->where('tipo_evento', $tipo))
             ->when($filtros['actor_id'] ?? null, fn (Builder $q, int $id) => $q->where('actor_id', $id))
             ->when($filtros['usuario'] ?? null, fn (Builder $q, string $nombre) => $q->whereHas('actor', fn (Builder $a) => $a->where('name', 'like', "%{$nombre}%")))

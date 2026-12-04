@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref, watch } from "vue";
+import { reactive, ref } from "vue";
 import { router } from "@inertiajs/vue3";
 import BandaMarca from "@/components/magnus/BandaMarca.vue";
 import GraficaPanel from "@/components/magnus/GraficaPanel.vue";
@@ -13,7 +13,7 @@ import EmptyState from "../../components/EmptyState.vue";
 import CitarDialog from "../../components/CitarDialog.vue";
 import PaginacionPanel from "@/components/PaginacionPanel.vue";
 
-const props = defineProps({ noRealizadas: Object, resumen: Object, filtros: Object, graficas: Object, campus: Array, campusId: Number });
+const props = defineProps({ noRealizadas: Object, resumen: Object, filtros: Object, graficas: Object });
 
 const GRUPOS = [
   { valor: "", texto: "Todas" },
@@ -35,18 +35,7 @@ const form = reactive({
   revisado: props.filtros?.revisado ?? "",
   desde: props.filtros?.desde ?? "",
   hasta: props.filtros?.hasta ?? "",
-  // Las opciones del selector usan id como texto; "todos" es la vista de todos los campus.
-  campus_id: props.campus?.length ? (props.campusId == null ? "todos" : String(props.campusId)) : "",
 });
-const campusOpciones = [
-  { nombre: "Todos los campus", id: "todos" },
-  ...(props.campus ?? []).map((sede) => ({ ...sede, id: String(sede.id) })),
-];
-const tituloSeccion = computed(() => !props.campus?.length
-  ? "Tutorías no realizadas"
-  : props.campusId === null || props.campusId === undefined
-    ? "Tutorías no realizadas · Todos los campus"
-    : `Tutorías no realizadas · Campus ${props.campus.find((sede) => sede.id === props.campusId)?.nombre ?? "seleccionado"}`);
 
 const filtrar = () =>
   router.get(
@@ -54,11 +43,6 @@ const filtrar = () =>
     Object.fromEntries(Object.entries(form).filter(([, value]) => value !== "")),
     { preserveState: true, preserveScroll: true },
   );
-
-// Cambiar de campus recarga las gráficas y los casos.
-watch(() => form.campus_id, (nuevo, anterior) => {
-  if (nuevo && nuevo !== anterior) filtrar();
-});
 
 const elegirGrupo = (valor) => {
   form.grupo = valor;
@@ -93,13 +77,12 @@ const abrirCitacion = (item) => {
 <template>
   <div>
     <BandaMarca
-      :title="tituloSeccion"
+       title="Tutorías no realizadas"
       subtitle="Consulte cancelaciones, ausencias y vencimientos."
       back="/admin"
     />
     <section class="contenedor pagina pt-6">
       <section class="grid gap-4 pb-6 lg:grid-cols-2" aria-label="Gráficas de tutorías no realizadas">
-        <SelectMarca v-if="campus?.length" v-model="form.campus_id" label="Campus de las gráficas y los casos" :items="campusOpciones" item-title="nombre" item-value="id" />
         <GraficaPanel titulo="Tutorías no realizadas por tipo" aria-label="Tutorías no realizadas agrupadas por tipo" tipo="dona" :datos="graficas?.tipos ?? []" />
         <GraficaPanel titulo="Tutorías no realizadas por semana · últimas 8 semanas" aria-label="Tutorías no realizadas por semana en las últimas ocho semanas" tipo="barra" :datos="graficas?.semanales ?? []" />
       </section>

@@ -78,13 +78,13 @@ class EdicionPerfilService
     {
         abort_unless($admin->esAdmin(), 403);
         $estado = $filtros['estado'] ?? 'PENDIENTE';
-        $campusId = $admin->esAdminPrincipal() ? ($filtros['campus_id'] ?? null) : $admin->campus_id;
+        $campusId = $admin->campus_id;
 
         return SolicitudEdicionPerfil::query()
             ->with(['user.campus', 'user.carrera'])
             ->where('estado', $estado)
             ->when($campusId, fn ($query) => $query->where('campus_id', $campusId))
-            ->when(! $admin->esAdminPrincipal(), fn ($query) => $query->whereNotNull('campus_id'))
+            ->whereNotNull('campus_id')
             ->orderBy('created_at')->orderBy('id')->paginate(15)->withQueryString();
     }
 
@@ -94,7 +94,7 @@ class EdicionPerfilService
             $solicitud = SolicitudEdicionPerfil::whereKey($solicitud->id)->lockForUpdate()->firstOrFail();
             abort_unless($admin->esAdmin(), 403);
             abort_if($solicitud->user_id === $admin->id, 403, 'No puede revisar su propia solicitud.');
-            abort_unless($admin->esAdminPrincipal() || ($solicitud->campus_id !== null && $solicitud->campus_id === $admin->campus_id), 404);
+            abort_unless($solicitud->campus_id !== null && $solicitud->campus_id === $admin->campus_id, 404);
             abort_unless($solicitud->estado === 'PENDIENTE', 409, 'Esta solicitud ya fue revisada.');
 
             $usuario = User::whereKey($solicitud->user_id)->lockForUpdate()->firstOrFail();
@@ -135,7 +135,7 @@ class EdicionPerfilService
             $solicitud = SolicitudEdicionPerfil::whereKey($solicitud->id)->lockForUpdate()->firstOrFail();
             abort_unless($admin->esAdmin(), 403);
             abort_if($solicitud->user_id === $admin->id, 403, 'No puede revisar su propia solicitud.');
-            abort_unless($admin->esAdminPrincipal() || ($solicitud->campus_id !== null && $solicitud->campus_id === $admin->campus_id), 404);
+            abort_unless($solicitud->campus_id !== null && $solicitud->campus_id === $admin->campus_id, 404);
             abort_unless($solicitud->estado === 'PENDIENTE', 409, 'Esta solicitud ya fue revisada.');
 
             $usuario = User::whereKey($solicitud->user_id)->lockForUpdate()->firstOrFail();

@@ -20,7 +20,7 @@ class CitacionService
     {
         return DB::transaction(function () use ($admin, $datos): Citacion {
             $citado = User::findOrFail($datos['user_id']);
-            abort_unless($admin->esAdminPrincipal() || $citado->campus_id === $admin->campus_id, 404);
+            abort_unless($citado->campus_id === $admin->campus_id, 404);
             // Las citaciones llaman a Bienestar a estudiantes y tutores, no al personal.
             if ($citado->rol !== 'ESTUDIANTE') {
                 throw ValidationException::withMessages(['user_id' => 'Solo se puede citar a estudiantes y tutores.']);

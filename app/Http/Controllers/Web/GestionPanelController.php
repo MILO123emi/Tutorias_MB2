@@ -31,13 +31,10 @@ class GestionPanelController extends Controller
             'campus_id' => 'nullable|integer|exists:campus,id',
         ]);
         $estado = $actor->esAdmin() ? ($datos['estado'] ?? 'PENDIENTE') : 'PENDIENTE';
-        $campusId = $actor->esAdminPrincipal() ? $request->integer('campus_id') ?: null : null;
 
         return Inertia::render('admin/CuentasView', [
-            'cuentas' => CuentaBandejaResource::collection($service->bandeja($actor, $estado, $campusId)->paginate(15)->withQueryString()),
+            'cuentas' => CuentaBandejaResource::collection($service->bandeja($actor, $estado, null)->paginate(15)->withQueryString()),
             'estado' => $estado,
-            'campusId' => $campusId,
-            'campus' => $actor->esAdminPrincipal() ? $this->campus() : [],
         ]);
     }
 

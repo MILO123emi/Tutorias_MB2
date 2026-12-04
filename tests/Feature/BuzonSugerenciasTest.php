@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Campus;
+use App\Models\PerfilTutor;
 use App\Models\Sugerencia;
 use App\Models\Tutoria;
 use App\Models\User;
@@ -101,16 +102,18 @@ test('el admin de campus ve y atiende solo las de su campus', function () {
     expect($ajena->fresh()->estado)->toBe('ABIERTA');
 });
 
-test('el admin principal ve todos los campus y filtra por campus y tipo', function () {
-    $principal = User::factory()->adminPrincipal()->create();
+test('el admin principal ve solo su campus, ignora campus_id y filtra por tipo', function () {
+    $principal = User::factory()->adminPrincipal()->create(['campus_id' => Campus::where('nombre', 'San Isidro')->value('id')]);
     $sanPedro = Campus::where('nombre', 'San Pedro y San Pablo')->firstOrFail();
     $local = Sugerencia::factory()->create(['tipo' => 'QUEJA']);
     $otra = Sugerencia::factory()->create(['tipo' => 'SUGERENCIA', 'autor_id' => User::factory()->create(['campus_id' => $sanPedro->id])->id]);
     Sanctum::actingAs($principal);
 
-    $this->getJson('/api/v1/admin/sugerencias')->assertOk()->assertJsonCount(2, 'data');
+    $this->getJson('/api/v1/admin/sugerencias')->assertOk()
+        ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $local->id);
     $this->getJson("/api/v1/admin/sugerencias?campus_id={$sanPedro->id}")->assertOk()
-        ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $otra->id);
+        ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $local->id);
+    expect($otra->campus_id)->toBe($sanPedro->id);
     $this->getJson('/api/v1/admin/sugerencias?tipo=QUEJA')->assertOk()
         ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $local->id);
 });
@@ -162,7 +165,7 @@ test('el estudiante usa el buzón desde la web y el admin lo responde', function
 
 test('un tutor aprobado envía una queja por API y web ligada a su tutoría', function () {
     $tutor = User::factory()->create();
-    \App\Models\PerfilTutor::factory()->aprobado()->for($tutor)->create();
+    PerfilTutor::factory()->aprobado()->for($tutor)->create();
     $tutoria = Tutoria::factory()->create(['tutor_id' => $tutor->id]);
     Sanctum::actingAs($tutor);
 
@@ -201,7 +204,7 @@ test('una cuenta pendiente o inactiva no puede enviar una sugerencia', function 
 test('el tutor mencionado no ve la queja ligada a la tutoría ajena', function () {
     $estudiante = User::factory()->create();
     $tutor = User::factory()->create();
-    \App\Models\PerfilTutor::factory()->aprobado()->for($tutor)->create();
+    PerfilTutor::factory()->aprobado()->for($tutor)->create();
     $tutoria = Tutoria::factory()->create(['estudiante_id' => $estudiante->id, 'tutor_id' => $tutor->id]);
     $sugerencia = Sugerencia::factory()->create([
         'autor_id' => $estudiante->id,
@@ -245,12 +248,12 @@ test('campus_id vacío se ignora y un admin de campus no puede filtrar otro camp
     $this->getJson("/api/v1/admin/sugerencias?campus_id={$otroCampus->id}")->assertUnprocessable();
 });
 
-test('la bandeja web manda campusId como entero y como null si no hay filtro', function () {
+test('la bandeja web no manda selector de campus al principal', function () {
     $principal = User::factory()->adminPrincipal()->create();
     $sanPedro = Campus::where('nombre', 'San Pedro y San Pablo')->firstOrFail();
 
     $this->actingAs($principal)->get("/admin/buzon?campus_id={$sanPedro->id}")
-        ->assertInertia(fn ($page) => $page->component('admin/BuzonView')->where('campusId', $sanPedro->id));
+        ->assertInertia(fn ($page) => $page->component('admin/BuzonView')->missing('campusId')->missing('campus'));
     $this->actingAs($principal)->get('/admin/buzon')
-        ->assertInertia(fn ($page) => $page->where('campusId', null));
+        ->assertInertia(fn ($page) => $page->missing('campusId')->missing('campus'));
 });

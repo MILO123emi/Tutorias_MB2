@@ -84,7 +84,7 @@ test('Programa muestra datos de todos los campus y rechaza al admin de campus', 
     $this->actingAs(User::factory()->admin()->create())->get('/admin/programa')->assertForbidden();
 });
 
-test('No realizadas del principal usa su campus por defecto', function () {
+test('No realizadas del principal usa siempre su campus', function () {
     $sanIsidro = Campus::where('nombre', 'San Isidro')->firstOrFail();
     $otroCampus = Campus::where('nombre', 'San Pedro y San Pablo')->firstOrFail();
     $principal = User::factory()->adminPrincipal()->create(['campus_id' => $sanIsidro->id]);
@@ -95,14 +95,15 @@ test('No realizadas del principal usa su campus por defecto', function () {
 
     $this->actingAs($principal)->get('/admin/no-realizadas')->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('admin/NoRealizadasView')
-            ->where('campusId', $sanIsidro->id)->where('resumen.total', 1));
+            ->missing('campusId')->where('resumen.total', 1));
 
+    // Pedir otro campus, o todos, no cambia nada: el principal trabaja con el suyo.
     $this->get('/admin/no-realizadas?campus_id='.$otroCampus->id)->assertInertia(fn (Assert $page) => $page
-        ->where('campusId', $otroCampus->id)->where('resumen.total', 1));
+        ->missing('campusId')->missing('campus')->where('resumen.total', 1));
     $this->get('/admin/no-realizadas?campus_id=todos')->assertInertia(fn (Assert $page) => $page
-        ->where('campusId', null)->where('resumen.total', 2));
+        ->where('resumen.total', 1));
     Sanctum::actingAs($principal);
-    $this->getJson('/api/v1/admin/no-realizadas?campus_id=todos')->assertOk()->assertJsonCount(2, 'data');
+    $this->getJson('/api/v1/admin/no-realizadas?campus_id=todos')->assertOk()->assertJsonCount(1, 'data');
 });
 
 test('la comparación por campus conserva los totales por estado y omite campus sin tutorías', function () {

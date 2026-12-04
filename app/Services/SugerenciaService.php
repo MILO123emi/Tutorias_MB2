@@ -90,15 +90,13 @@ class SugerenciaService
     {
         abort_unless($admin->esAdmin(), 403);
         $estado = $filtros['estado'] ?? 'ABIERTA';
-        $campusId = $admin->esAdminPrincipal() ? ($filtros['campus_id'] ?? null) : $admin->campus_id;
 
         return Sugerencia::query()
             ->with(['autor.campus', 'autor.carrera', 'atendidaPor', 'tutoria.materia', 'tutoria.tutor', 'tutoria.estudiante'])
             ->where('estado', $estado)
             ->when($filtros['tipo'] ?? null, fn ($q, $tipo) => $q->where('tipo', $tipo))
-            // Un admin de campus solo ve el suyo, aunque le falte el campus por un dato mal cargado.
-            ->when($admin->esAdminPrincipal() && $campusId, fn ($q) => $q->where('campus_id', $campusId))
-            ->when(! $admin->esAdminPrincipal(), fn ($q) => $q->whereNotNull('campus_id')->where('campus_id', $admin->campus_id))
+            // Todo admin ve solo su campus, aunque le falte el campus por un dato mal cargado.
+            ->whereNotNull('campus_id')->where('campus_id', $admin->campus_id)
             // Las pendientes, de la más vieja a la más nueva; las cerradas, al revés.
             ->when($estado === 'CERRADA',
                 fn ($q) => $q->orderByDesc('atendida_at')->orderByDesc('id'),
@@ -146,7 +144,7 @@ class SugerenciaService
         abort_unless($admin->esAdmin(), 403);
         $sugerencia = Sugerencia::whereKey($sugerencia->id)->lockForUpdate()->firstOrFail();
         // Un admin de campus no ve ni atiende lo de otro campus.
-        abort_unless($admin->esAdminPrincipal() || ($sugerencia->campus_id !== null && $sugerencia->campus_id === $admin->campus_id), 404);
+        abort_unless($sugerencia->campus_id !== null && $sugerencia->campus_id === $admin->campus_id, 404);
 
         return $sugerencia;
     }

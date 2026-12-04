@@ -42,8 +42,9 @@ class AdminController extends Controller
 {
     public function resumen(Request $request, AdminResumenService $service): InertiaResponse
     {
-        $campusId = $request->user()->esAdminPrincipal() ? $request->user()->campus_id : null;
-        $data = $service->resumen($request->user(), $campusId);
+        // Todo admin, también el principal, ve el resumen de su campus.
+        $campusId = $request->user()->campus_id;
+        $data = $service->resumen($request->user());
 
         return Inertia::render('admin/ResumenView', ['fecha' => $data['fecha'], 'contadores' => $data['contadores'], 'tutorias' => TutoriaResource::collection($data['tutorias_hoy']), 'graficas' => $service->graficas($request->user(), $campusId), 'campusId' => $campusId]);
     }
@@ -111,12 +112,7 @@ class AdminController extends Controller
     public function noRealizadas(FiltrarNoRealizadasRequest $request, ConsultaAdminService $consultas): InertiaResponse
     {
         $filtros = $request->validated();
-        $campusId = null;
-        if ($request->user()->esAdminPrincipal()) {
-            $seleccion = $filtros['campus_id'] ?? $request->user()->campus_id ?? Campus::where('nombre', 'San Isidro')->value('id');
-            $campusId = $seleccion === 'todos' ? null : (int) $seleccion;
-            $filtros['campus_id'] = $seleccion === 'todos' ? 'todos' : $campusId;
-        }
+        unset($filtros['campus_id']);
 
         return Inertia::render('admin/NoRealizadasView', [
             'noRealizadas' => TutoriaNoRealizadaResource::collection($consultas->noRealizadas(
@@ -124,9 +120,7 @@ class AdminController extends Controller
             )),
             'resumen' => $consultas->resumenNoRealizadas($filtros, $request->user()),
             'filtros' => $filtros,
-            'graficas' => $consultas->graficasNoRealizadas($request->user(), $campusId),
-            'campusId' => $campusId,
-            'campus' => $request->user()->esAdminPrincipal() ? Campus::orderBy('nombre')->get(['id', 'nombre']) : [],
+            'graficas' => $consultas->graficasNoRealizadas($request->user()),
         ]);
     }
 
@@ -171,8 +165,8 @@ class AdminController extends Controller
         return Inertia::render('admin/EdicionesPerfilView', [
             'solicitudes' => SolicitudEdicionPerfilResource::collection($ediciones->pendientesAdmin($request->user(), $request->validated())),
             'estado' => $request->validated('estado') ?? 'PENDIENTE',
-            'campusId' => $request->validated('campus_id'),
-            'campus' => $request->user()->esAdminPrincipal() ? Campus::orderBy('nombre')->get(['id', 'nombre']) : [],
+            // Solo para mostrar el nombre del campus en un cambio de campus.
+            'campus' => Campus::orderBy('nombre')->get(['id', 'nombre']),
             'carreras' => Carrera::orderBy('nombre')->get(['id', 'nombre']),
         ]);
     }

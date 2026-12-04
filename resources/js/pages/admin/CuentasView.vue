@@ -12,7 +12,7 @@ import CargaLista from "@/components/magnus/CargaLista.vue";
 import PaginacionPanel from "@/components/PaginacionPanel.vue";
 import UserAvatar from "@/components/UserAvatar.vue";
 
-const props = defineProps({ cuentas: Object, estado: String, campus: Array, campusId: Number });
+const props = defineProps({ cuentas: Object, estado: String });
 const page = usePage();
 const estados = [
     { value: "PENDIENTE", title: "Pendientes" },
@@ -35,10 +35,10 @@ const fecha = new Intl.DateTimeFormat("es-HN", {
     timeStyle: "short",
     timeZone: "America/Tegucigalpa",
 });
-function filtrar(estado, campusId) {
+function filtrar(estado) {
     router.get(
         "/admin/cuentas",
-        { estado, ...(campusId ? { campus_id: campusId } : {}) },
+        { estado },
         { preserveScroll: true },
     );
 }
@@ -94,22 +94,11 @@ function rechazar() {
                     :key="tab.value"
                     :aria-pressed="tab.value === estado"
                     :variante="tab.value === estado ? 'primario' : 'contorno'"
-                    @click="filtrar(tab.value, campusId)"
+                    @click="filtrar(tab.value)"
                 >
                     {{ tab.title }}
                 </BotonMarca>
             </nav>
-            <div v-if="page.props.rol?.es_admin_principal" class="mb-4 max-w-sm">
-                <SelectMarca
-                    label="Campus"
-                    :items="campus"
-                    item-title="nombre"
-                    item-value="id"
-                    clearable todos="Todos los campus"
-                    :model-value="campusId"
-                    @update:model-value="filtrar(estado, $event)"
-                />
-            </div>
             <p v-if="page.props.errors?.general" role="alert" class="campo-error mb-4">
                 {{ page.props.errors.general }}
             </p>

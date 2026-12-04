@@ -37,7 +37,7 @@ test('el resumen API cuenta estudiantes y tutores aprobados y activos', function
         ->assertJsonPath('data.contadores.tutores_registrados', 1);
 });
 
-test('el resumen API respeta campus y el principal recibe el total global', function () {
+test('el resumen API respeta el campus, también para el principal', function () {
     $sanIsidro = Campus::where('nombre', 'San Isidro')->firstOrFail();
     $sanPedro = Campus::where('nombre', 'San Pedro y San Pablo')->firstOrFail();
     crearBecadoContador($sanIsidro->id);
@@ -55,10 +55,11 @@ test('el resumen API respeta campus y el principal recibe el total global', func
         ->assertJsonPath('data.contadores.estudiantes_registrados', 1)
         ->assertJsonPath('data.contadores.tutores_registrados', 1);
 
+    // El principal ve su campus; el total del programa está en la pantalla Programa.
     Sanctum::actingAs(User::factory()->adminPrincipal()->create(['campus_id' => $sanIsidro->id]));
-    $this->getJson('/api/v1/admin/resumen')->assertOk()
-        ->assertJsonPath('data.contadores.estudiantes_registrados', 2)
-        ->assertJsonPath('data.contadores.tutores_registrados', 2);
+    $this->getJson('/api/v1/admin/resumen?campus_id='.$sanPedro->id)->assertOk()
+        ->assertJsonPath('data.contadores.estudiantes_registrados', 1)
+        ->assertJsonPath('data.contadores.tutores_registrados', 1);
 });
 
 test('Resumen web usa el campus propio y Programa suma todos los campus', function () {

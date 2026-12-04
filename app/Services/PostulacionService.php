@@ -74,7 +74,7 @@ class PostulacionService
     /** @return LengthAwarePaginator<int, PerfilTutor> */
     public function pendientes(?User $admin = null): LengthAwarePaginator
     {
-        return PerfilTutor::where('estado', 'PENDIENTE')->when($admin && ! $admin->esAdminPrincipal(), fn ($q) => $q->whereHas('user', fn ($u) => $u->where('campus_id', $admin->campus_id)))
+        return PerfilTutor::where('estado', 'PENDIENTE')->when($admin, fn ($q) => $q->whereHas('user', fn ($u) => $u->where('campus_id', $admin->campus_id)))
             ->with(['user.carrera', 'user.materias'])
             ->orderBy('created_at')->orderBy('id')->paginate(15);
     }
@@ -86,7 +86,7 @@ class PostulacionService
             $perfil = PerfilTutor::whereKey($perfil->id)->lockForUpdate()->firstOrFail();
             abort_unless($perfil->estado === 'PENDIENTE', 409, 'Esta postulación ya fue revisada.');
             $usuario = User::whereKey($perfil->user_id)->lockForUpdate()->firstOrFail();
-            abort_unless($admin->esAdminPrincipal() || $usuario->campus_id === $admin->campus_id, 404);
+            abort_unless($usuario->campus_id === $admin->campus_id, 404);
             abort_if(! $usuario->activo, 409, 'La cuenta del postulante está suspendida.');
 
             if ($materias !== null) {
@@ -116,7 +116,7 @@ class PostulacionService
             $perfil = PerfilTutor::whereKey($perfil->id)->lockForUpdate()->firstOrFail();
             abort_unless($perfil->estado === 'PENDIENTE', 409, 'Esta postulación ya fue revisada.');
             $usuario = User::whereKey($perfil->user_id)->lockForUpdate()->firstOrFail();
-            abort_unless($admin->esAdminPrincipal() || $usuario->campus_id === $admin->campus_id, 404);
+            abort_unless($usuario->campus_id === $admin->campus_id, 404);
             abort_if(! $usuario->activo, 409, 'La cuenta del postulante está suspendida.');
 
             $perfil->forceFill([

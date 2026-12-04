@@ -7,7 +7,6 @@ use App\Http\Requests\CrearSugerenciaRequest;
 use App\Http\Requests\FiltrarSugerenciasRequest;
 use App\Http\Requests\ResponderSugerenciaRequest;
 use App\Http\Resources\SugerenciaResource;
-use App\Models\Campus;
 use App\Models\Sugerencia;
 use App\Models\Tutoria;
 use App\Services\SugerenciaService;
@@ -47,8 +46,6 @@ class BuzonController extends Controller
             'sugerencias' => SugerenciaResource::collection($buzon->bandeja($request->user(), $request->validated())),
             'estado' => $request->validated('estado') ?? 'ABIERTA',
             'tipo' => $request->validated('tipo'),
-            'campusId' => $request->integer('campus_id') ?: null,
-            'campus' => $request->user()->esAdminPrincipal() ? Campus::orderBy('nombre')->get(['id', 'nombre']) : [],
         ]);
     }
 

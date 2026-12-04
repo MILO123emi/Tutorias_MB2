@@ -9,7 +9,8 @@ class AlcanceCampusService
 {
     public function campusDe(User $actor, ?int $pedido): ?int
     {
-        return $actor->esAdminPrincipal() ? $pedido : $actor->campus_id;
+        // Todo admin, también el principal, trabaja solo con su campus; el campus que pidan se ignora.
+        return $actor->campus_id;
     }
 
     public function filtrarUsuarios(Builder $q, User $actor, ?int $pedido, string $columna = 'campus_id'): Builder
@@ -21,6 +22,6 @@ class AlcanceCampusService
 
     public function mismoCampus(User $actor, User $objetivo): bool
     {
-        return $actor->esAdminPrincipal() || $actor->campus_id === $objetivo->campus_id;
+        return $actor->campus_id === $objetivo->campus_id;
     }
 }

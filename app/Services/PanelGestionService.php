@@ -17,7 +17,7 @@ class PanelGestionService
     public function validadores(User $admin): LengthAwarePaginator
     {
         return User::where('rol', 'VALIDADOR')->with('campus')
-            ->when(! $admin->esAdminPrincipal(), fn ($q) => $q->where('campus_id', $admin->campus_id))
+            ->where('campus_id', $admin->campus_id)
             ->paginate(15);
     }
 
@@ -105,7 +105,7 @@ class PanelGestionService
 
     private function enAlcance(User $admin, User $usuario): bool
     {
-        return $admin->esAdminPrincipal() || $usuario->campus_id === $admin->campus_id;
+        return $usuario->campus_id === $admin->campus_id;
     }
 
     public function crearPersonal(User $actor, array $d, string $rol): User
