@@ -57,7 +57,7 @@ const items = computed(() => {
       { label: "Buzón", href: "/admin/buzon", icon: MessageSquareText },
       { label: "Bitácora", href: "/admin/bitacora", icon: History },
       { label: "Validadores", href: "/admin/validadores", icon: ClipboardList },
-      ...(user.value.es_admin_principal ? [{ label: "Administradores", href: "/admin/administradores", icon: Settings }] : []),
+      { label: "Administradores", href: "/admin/administradores", icon: Settings },
     ];
   return [
     ...(rol.value?.es_tutor

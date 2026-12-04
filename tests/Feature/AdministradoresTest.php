@@ -1,8 +1,10 @@
 <?php
 
+use App\Models\Bitacora;
 use App\Models\Campus;
 use App\Models\User;
 use App\Services\PanelGestionService;
+use Illuminate\Support\Arr;
 use Laravel\Sanctum\Sanctum;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -18,29 +20,65 @@ function datosAdminCampus(string $rol, int $campusId): array
     ];
 }
 
-test('admin de campus recibe 403 al consultar o crear administradores', function () {
+test('el admin de campus lista solo los administradores de su campus', function () {
     $admin = User::factory()->admin()->create();
-    $datos = datosAdminCampus('ADMIN', $admin->campus_id);
+    $propio = User::factory()->admin()->create(['campus_id' => $admin->campus_id]);
+    $ajeno = User::factory()->admin()->create(['campus_id' => Campus::whereKeyNot($admin->campus_id)->value('id')]);
+    Sanctum::actingAs($admin);
+
+    $ids = collect($this->getJson('/api/v1/admin/admins')->assertOk()->json('data'))->pluck('id');
+    expect($ids)->toContain($admin->id, $propio->id)->not->toContain($ajeno->id);
+});
+
+test('el admin de campus crea admins solo en su campus y nunca principales', function () {
+    $admin = User::factory()->admin()->create();
+    $otroCampus = Campus::whereKeyNot($admin->campus_id)->firstOrFail();
+    Sanctum::actingAs($admin);
+
+    // Aunque mande otro campus, el nuevo queda en el campus de quien lo crea.
+    $datos = datosAdminCampus('ADMIN', $otroCampus->id);
+    $this->postJson('/api/v1/admin/admins', $datos)
+        ->assertCreated()->assertJsonPath('usuario.campus.id', $admin->campus_id)
+        ->assertJsonPath('usuario.es_admin_principal', false);
+    $this->assertDatabaseHas('users', ['email' => $datos['email'], 'rol' => 'ADMIN', 'campus_id' => $admin->campus_id, 'es_admin_principal' => false]);
+    expect(Bitacora::where(['tipo_evento' => 'ADMIN_CREADO', 'actor_id' => $admin->id])->exists())->toBeTrue();
+
+    // Sin campus_id también vale.
+    $sinCampus = Arr::except(datosAdminCampus('ADMIN', 0), 'campus_id');
+    $this->postJson('/api/v1/admin/admins', $sinCampus)->assertCreated()->assertJsonPath('usuario.campus.id', $admin->campus_id);
+
+    // `false` se acepta; `true` se rechaza.
+    $this->postJson('/api/v1/admin/admins', [...datosAdminCampus('ADMIN', $admin->campus_id), 'es_admin_principal' => false])->assertCreated();
+    $principal = [...datosAdminCampus('ADMIN', $admin->campus_id), 'es_admin_principal' => true];
+    $this->postJson('/api/v1/admin/admins', $principal)->assertUnprocessable()->assertJsonValidationErrors('es_admin_principal');
+    $this->assertDatabaseMissing('users', ['email' => $principal['email']]);
+});
+
+test('el admin de campus no desactiva ni activa administradores', function () {
+    $admin = User::factory()->admin()->create();
+    $otro = User::factory()->admin()->create(['campus_id' => $admin->campus_id]);
+    Sanctum::actingAs($admin);
+
+    $this->deleteJson("/api/v1/admin/admins/{$otro->id}")->assertForbidden();
+    $this->postJson("/api/v1/admin/admins/{$otro->id}/activar")->assertForbidden();
+    expect($otro->fresh()->activo)->toBeTrue();
+});
+
+test('el servicio fuerza el campus propio y rechaza principales de un admin de campus', function () {
+    $admin = User::factory()->admin()->create();
+    $otroCampus = Campus::whereKeyNot($admin->campus_id)->firstOrFail();
+
+    $nuevo = app(PanelGestionService::class)->crearPersonal($admin, [...datosAdminCampus('ADMIN', $otroCampus->id), 'es_admin_principal' => true], 'ADMIN');
+
+    expect($nuevo->campus_id)->toBe($admin->campus_id)->and($nuevo->es_admin_principal)->toBeFalse();
+});
+
+test('una cuenta inactiva no lista ni crea administradores', function () {
+    $admin = User::factory()->admin()->create(['activo' => false]);
     Sanctum::actingAs($admin);
 
     $this->getJson('/api/v1/admin/admins')->assertForbidden();
-    $this->postJson('/api/v1/admin/admins', $datos)->assertForbidden();
-
-    $this->assertDatabaseMissing('users', ['email' => $datos['email']]);
-});
-
-test('el servicio impide que un admin de campus cree administradores', function () {
-    $admin = User::factory()->admin()->create();
-    $datos = datosAdminCampus('ADMIN', $admin->campus_id);
-
-    try {
-        app(PanelGestionService::class)->crearPersonal($admin, $datos, 'ADMIN');
-        $this->fail('La creación debía devolver 403.');
-    } catch (HttpException $e) {
-        expect($e->getStatusCode())->toBe(403);
-    }
-
-    $this->assertDatabaseMissing('users', ['email' => $datos['email']]);
+    $this->postJson('/api/v1/admin/admins', datosAdminCampus('ADMIN', $admin->campus_id))->assertForbidden();
 });
 
 test('el principal puede crear un admin en cualquier campus', function () {
@@ -73,15 +111,16 @@ test('solo un admin principal crea otro admin principal', function () {
     $nuevo = User::where('es_admin_principal', true)->whereKeyNot($principal->id)->sole();
     expect($nuevo->esAdminPrincipal())->toBeTrue()->and($nuevo->campus_id)->toBe($campus->id);
 
-    // Un admin de campus no llega a la ruta: es solo del principal.
+    // Un admin de campus entra a la ruta, pero no puede nombrar a un principal.
     Sanctum::actingAs(User::factory()->admin()->create());
     $this->postJson('/api/v1/admin/admins', [...datosAdminCampus('ADMIN', $campus->id), 'email' => 'otro@example.test', 'es_admin_principal' => true])
-        ->assertForbidden();
+        ->assertUnprocessable();
 });
 
 test('validador no administra cuentas de personal y solo el principal consulta el catalogo de campus', function () {
     Sanctum::actingAs(User::factory()->validador()->create());
     $this->getJson('/api/v1/admin/admins')->assertForbidden();
+    $this->postJson('/api/v1/admin/admins', datosAdminCampus('ADMIN', 1))->assertForbidden();
     $this->getJson('/api/v1/admin/campus')->assertForbidden();
 
     Sanctum::actingAs(User::factory()->admin()->create());

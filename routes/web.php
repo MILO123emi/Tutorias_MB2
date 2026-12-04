@@ -82,8 +82,8 @@ Route::middleware(['auth', 'cuenta.activa', 'cuenta.aprobada'])->group(function 
         Route::delete('/validadores/{user}', [GestionPanelController::class, 'quitar'])->whereNumber('user')->name('admin.validadores.quitar');
         Route::post('/validadores/{user}/activar', [GestionPanelController::class, 'activar'])->whereNumber('user')->name('admin.validadores.activar');
         Route::post('/validadores/{user}/restablecer-clave', [GestionPanelController::class, 'restablecerClave'])->whereNumber('user')->name('admin.validadores.restablecer-clave');
-        Route::get('/administradores', [GestionPanelController::class, 'administradores'])->middleware('admin.principal')->name('admin.administradores');
-        Route::post('/administradores', [GestionPanelController::class, 'crear'])->middleware('admin.principal')->name('admin.administradores.crear');
+        Route::get('/administradores', [GestionPanelController::class, 'administradores'])->name('admin.administradores');
+        Route::post('/administradores', [GestionPanelController::class, 'crear'])->name('admin.administradores.crear');
         Route::delete('/administradores/{user}', [GestionPanelController::class, 'desactivarAdmin'])->middleware('admin.principal')->whereNumber('user')->name('admin.administradores.desactivar');
         Route::post('/administradores/{user}/activar', [GestionPanelController::class, 'activarAdmin'])->middleware('admin.principal')->whereNumber('user')->name('admin.administradores.activar');
         Route::get('/ediciones-perfil', [AdminController::class, 'edicionesPerfil'])->name('admin.ediciones-perfil');

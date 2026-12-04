@@ -31,7 +31,7 @@ test('admin crea y desactiva validadores de su campus', function () {
     expect($validadora->refresh()->activo)->toBeFalse();
 });
 
-test('solo el principal puede consultar y crear administradores', function () {
+test('el principal consulta y crea administradores en cualquier campus', function () {
     $admin = User::factory()->admin()->create();
     $principal = User::factory()->adminPrincipal()->create();
     $otroCampus = Campus::whereKeyNot($admin->campus_id)->firstOrFail();
@@ -44,16 +44,45 @@ test('solo el principal puede consultar y crear administradores', function () {
         'campus_id' => $otroCampus->id,
     ];
 
-    $this->actingAs($admin)->get('/admin/administradores')->assertForbidden();
-    $this->post('/admin/administradores', $datos)->assertForbidden();
-    $this->assertDatabaseMissing('users', ['email' => $datos['email']]);
-
     $this->actingAs($principal)->get('/admin/administradores')->assertInertia(
         fn (Assert $page) => $page->where('rol.es_admin_principal', true)->has('campus', Campus::count()),
     );
-    $this->post('/admin/administradores', array_replace($datos, ['email' => 'admin-web@example.test', 'rol' => 'ADMIN']))
-        ->assertRedirect()->assertSessionHasNoErrors();
-    $this->assertDatabaseHas('users', ['email' => 'admin-web@example.test', 'rol' => 'ADMIN', 'campus_id' => $otroCampus->id]);
+    $this->post('/admin/administradores', $datos)->assertRedirect()->assertSessionHasNoErrors();
+    $this->assertDatabaseHas('users', ['email' => $datos['email'], 'rol' => 'ADMIN', 'campus_id' => $otroCampus->id]);
+});
+
+test('el admin de campus consulta y crea administradores solo de su campus', function () {
+    $admin = User::factory()->admin()->create();
+    $ajeno = User::factory()->admin()->create(['campus_id' => Campus::whereKeyNot($admin->campus_id)->value('id')]);
+    $otroCampus = Campus::whereKeyNot($admin->campus_id)->firstOrFail();
+    $datos = [
+        'name' => 'Admin de mi campus',
+        'email' => 'admin-campus-web@example.test',
+        'password' => 'clave-de-prueba',
+        'password_confirmation' => 'clave-de-prueba',
+        'rol' => 'ADMIN',
+        'campus_id' => null,
+    ];
+
+    $this->actingAs($admin)->get('/admin/administradores')->assertOk()->assertInertia(
+        fn (Assert $page) => $page->component('admin/AdministradoresView')
+            ->where('rol.es_admin_principal', false)->where('campus', [])
+            ->where('administradores.data', fn ($filas) => collect($filas)->pluck('id')->contains($admin->id) && ! collect($filas)->pluck('id')->contains($ajeno->id)),
+    );
+    $this->from('/admin/administradores')->post('/admin/administradores', $datos)
+        ->assertRedirect('/admin/administradores')->assertSessionHasNoErrors();
+    $this->assertDatabaseHas('users', ['email' => $datos['email'], 'rol' => 'ADMIN', 'campus_id' => $admin->campus_id, 'es_admin_principal' => false]);
+
+    $this->post('/admin/administradores', [...$datos, 'email' => 'otro-campus-web@example.test', 'campus_id' => $otroCampus->id])->assertRedirect();
+    $this->assertDatabaseHas('users', ['email' => 'otro-campus-web@example.test', 'campus_id' => $admin->campus_id]);
+
+    $this->post('/admin/administradores', [...$datos, 'email' => 'principal-web@example.test', 'es_admin_principal' => true])
+        ->assertSessionHasErrors('es_admin_principal');
+    $this->assertDatabaseMissing('users', ['email' => 'principal-web@example.test']);
+});
+
+test('una cuenta inactiva no entra a administradores en la web', function () {
+    $this->actingAs(User::factory()->admin()->create(['activo' => false]))->get('/admin/administradores')->assertRedirect();
 });
 
 test('el principal desactiva y activa un administrador desde la web', function () {

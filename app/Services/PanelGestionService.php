@@ -110,7 +110,7 @@ class PanelGestionService
 
     public function crearPersonal(User $actor, array $d, string $rol): User
     {
-        abort_unless($actor->esAdmin() && ($actor->esAdminPrincipal() || $rol === 'VALIDADOR'), 403);
+        abort_unless($actor->esAdmin(), 403);
         abort_unless(in_array($rol, ['ADMIN', 'VALIDADOR'], true), 403);
 
         // Los validadores quedan en el campus de quien los crea; los admins, en el campus elegido.

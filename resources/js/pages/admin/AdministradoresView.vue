@@ -14,7 +14,9 @@ import PaginacionPanel from "@/components/PaginacionPanel.vue";
 
 defineProps({ administradores: Object, campus: Array });
 const page = usePage();
-// Solo el admin principal ve esta pantalla, así que puede nombrar a otro principal.
+// El principal elige campus y tipo. El admin de campus crea solo admins de su campus.
+const esPrincipal = computed(() => !!page.props.rol?.es_admin_principal);
+const campusPropio = computed(() => page.props.auth?.user?.campus?.nombre);
 const tipos = [
     { value: "CAMPUS", title: "Administrador de campus" },
     { value: "PRINCIPAL", title: "Administrador principal" },
@@ -29,8 +31,9 @@ const form = useForm({
     campus_id: null,
 });
 function crear() {
-    form.transform(({ tipo, ...datos }) => ({ ...datos, es_admin_principal: tipo === "PRINCIPAL" }))
-        .post("/admin/administradores", {
+    form.transform(({ tipo, ...datos }) =>
+        esPrincipal.value ? { ...datos, es_admin_principal: tipo === "PRINCIPAL" } : { ...datos, campus_id: null },
+    ).post("/admin/administradores", {
         preserveScroll: true,
         onSuccess: () => form.reset(),
         onError: () => form.reset("password", "password_confirmation"),
@@ -94,13 +97,14 @@ function cambiarEstado(persona, activar) {
                         minlength="8"
                     />
                     <SelectMarca
+                        v-if="esPrincipal"
                         v-model="form.tipo"
                         label="Tipo de administrador"
                         :items="tipos"
                         :error-messages="form.errors.es_admin_principal || form.errors.rol"
                     />
                     <SelectMarca
-                        v-if="page.props.rol?.es_admin_principal"
+                        v-if="esPrincipal"
                         v-model="form.campus_id"
                         label="Campus (obligatorio)"
                         :items="campus"
@@ -109,7 +113,10 @@ function cambiarEstado(persona, activar) {
                         :error-messages="form.errors.campus_id"
                     />
                 </div>
-                <p v-if="form.tipo === 'PRINCIPAL'" class="info-suave text-sm">
+                <p v-if="!esPrincipal && campusPropio" class="info-suave text-sm">
+                    El nuevo administrador quedará en su campus: {{ campusPropio }}.
+                </p>
+                <p v-if="esPrincipal && form.tipo === 'PRINCIPAL'" class="info-suave text-sm">
                     Un administrador principal ve todo el programa y puede crear y desactivar
                     administradores.
                 </p>
@@ -138,7 +145,7 @@ function cambiarEstado(persona, activar) {
                             <span class="chip">{{ persona.activo ? "Activo" : "Inactivo" }}</span>
                         </div>
                         <div
-                            v-if="page.props.rol?.es_admin_principal && !persona.es_admin_principal"
+                            v-if="esPrincipal && !persona.es_admin_principal"
                             class="mt-4 flex gap-2"
                         >
                             <BotonMarca

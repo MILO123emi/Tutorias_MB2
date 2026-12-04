@@ -168,8 +168,8 @@ Route::prefix('v1')->group(function () {
             Route::delete('validadores/{user}', [PanelGestionController::class, 'quitar'])->whereNumber('user');
             Route::post('validadores/{user}/activar', [PanelGestionController::class, 'activar'])->whereNumber('user');
             Route::post('validadores/{user}/restablecer-clave', [PanelGestionController::class, 'restablecerClave'])->whereNumber('user');
-            Route::get('admins', [PanelGestionController::class, 'admins'])->middleware('admin.principal');
-            Route::post('admins', [PanelGestionController::class, 'crearAdmin'])->middleware('admin.principal');
+            Route::get('admins', [PanelGestionController::class, 'admins']);
+            Route::post('admins', [PanelGestionController::class, 'crearAdmin']);
             Route::get('ediciones-perfil', [PanelGestionController::class, 'edicionesPerfil']);
             Route::post('ediciones-perfil/{solicitud}/aprobar', [PanelGestionController::class, 'aprobarEdicionPerfil'])->whereNumber('solicitud');
             Route::post('ediciones-perfil/{solicitud}/rechazar', [PanelGestionController::class, 'rechazarEdicionPerfil'])->whereNumber('solicitud');

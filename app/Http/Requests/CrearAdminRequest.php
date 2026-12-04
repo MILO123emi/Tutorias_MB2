@@ -15,8 +15,9 @@ class CrearAdminRequest extends FormRequest
             'password' => ['required', 'confirmed', Password::defaults()],
             'rol' => 'required|in:ADMIN',
             'campus_id' => [$this->user()->esAdminPrincipal() ? 'required' : 'nullable', 'exists:campus,id'],
-            // Solo un admin principal puede nombrar a otro principal.
-            'es_admin_principal' => [$this->user()->esAdminPrincipal() ? 'sometimes' : 'prohibited', 'boolean'],
+            // Solo un admin principal puede nombrar a otro principal. El admin de campus puede
+            // mandar `false`, pero `true` se rechaza (`prohibited` también rechazaría `false`).
+            'es_admin_principal' => $this->user()->esAdminPrincipal() ? ['sometimes', 'boolean'] : ['sometimes', 'nullable', 'declined'],
         ];
     }
 
