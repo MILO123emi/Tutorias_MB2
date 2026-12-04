@@ -30,9 +30,8 @@ Para la instalación en el servidor, consultá el [borrador de la guía de despl
 ```powershell
 php artisan config:clear
 php artisan tinker --execute="echo DB::connection()->getDatabaseName();"
-php artisan migrate:fresh --seed
+php artisan migrate:fresh --seed --seeder=DemoSeeder
 php artisan storage:link
-php artisan db:seed --class=DemoSeeder
 npm run build
 php artisan serve --host=0.0.0.0 --port=8000
 ```
@@ -41,7 +40,7 @@ En otra terminal ejecutá `php artisan queue:work --tries=3`. Para probar tambi�
 
 También podés levantar todo junto con `composer run dev` (servidor, cola, Vite y logs). Si cambiás algo de `DB_*` en el `.env`, cerralo y volvé a abrirlo: el servidor no toma la base nueva hasta reiniciar.
 
-Si ya tenías `tutorias_demo` de antes, repetí `migrate:fresh --seed` y `db:seed --class=DemoSeeder`. Las migraciones del 02/12 cambian los roles y la base vieja no sirve para probar al validador.
+`DemoSeeder` carga todo con un solo comando sobre una base vacía: campus, carreras, parámetros, el admin principal del `.env`, 4 facultades, 10 clases de ejemplo (con códigos inventados como `ESG1-ES101`), 10 tutores en 4 campus, un admin por campus y 10 estudiantes. **No carga las 561 materias reales**; para eso se usa `php artisan migrate:fresh --seed` (`DatabaseSeeder`), que no cambia. Si ya tenía `tutorias_demo` de antes, repita `migrate:fresh --seed --seeder=DemoSeeder`: las migraciones recientes cambian los roles y la base vieja no sirve para probar. Volver a correr solo `php artisan db:seed --class=DemoSeeder` no duplica nada y renueva las fechas de las tutorías.
 
 Abrí `http://127.0.0.1:8000/login`. En el emulador Android, configurá `http://10.0.2.2:8000/api/v1/` como URL base del API. Las cuentas demo entran con la clave de `DEMO_PASSWORD`.
 
@@ -106,17 +105,20 @@ La demostración se carga aparte con `DemoSeeder`. Los correos de esta tabla ter
 
 | Correo (parte antes de @) | Rol y campus |
 |---|---|
-| `admin.isidro`, `admin.pedro` | Administración de San Isidro y San Pedro y San Pablo, respectivamente |
-| `rectora.isidro` | Segunda administradora de San Isidro |
+| `admin.isidro`, `admin.pedro`, `admin.sagrado`, `admin.rosa` | Un admin de campus en San Isidro, San Pedro y San Pablo, Sagrado Corazón de Jesús y Santa Rosa de Lima |
 | `validador.isidro`, `validador.pedro` | Validación de San Isidro y San Pedro y San Pablo, respectivamente |
 | `validador.inactivo.isidro` | Validador desactivado de San Isidro |
 | `admin.inactivo.isidro` | Admin desactivado de San Isidro |
-| `estudiante1.isidro` a `estudiante6.isidro` | Estudiantes aprobados de San Isidro (el primero tiene postulación pendiente) |
-| `estudiante1.pedro` a `estudiante3.pedro` | Estudiantes aprobados de San Pedro y San Pablo (el primero tiene postulación pendiente) |
-| `pendiente1.isidro` a `pendiente3.isidro`, `pendiente1.pedro` a `pendiente2.pedro` | Estudiantes pendientes |
+| `estudiante1.isidro` a `estudiante3.isidro`, `estudiante1.pedro` a `estudiante3.pedro` | Estudiantes aprobados (el primero de San Isidro y el primero de San Pedro tienen postulación a tutor pendiente) |
+| `estudiante1.sagrado`, `estudiante2.sagrado`, `estudiante1.rosa`, `estudiante2.rosa` | Estudiantes aprobados de Sagrado Corazón de Jesús y de Santa Rosa de Lima |
+| `pendiente1.isidro`, `pendiente1.pedro` | Estudiantes pendientes de validar |
 | `rechazada.isidro` | Estudiante rechazado de San Isidro |
-| `ana.martinez`, `carlos.reyes`, `maria.lopez`, `jose.mejia`, `daniela.banegas`, `luis.castillo`, `gabriela.flores`, `kevin.hernandez`, `valeria.zelaya` | Tutores de San Isidro |
-| `tutor1.pedro`, `tutor2.pedro` | Tutores de San Pedro y San Pablo |
+| `ana.martinez`, `carlos.reyes`, `maria.lopez` | Tutores de San Isidro (`ana.martinez` y `carlos.reyes` tienen tutorías de ejemplo) |
+| `tutor1.pedro`, `tutor2.pedro`, `tutor3.pedro` | Tutores de San Pedro y San Pablo |
+| `tutor1.sagrado`, `tutor2.sagrado` | Tutores de Sagrado Corazón de Jesús |
+| `tutor1.rosa`, `tutor2.rosa` | Tutores de Santa Rosa de Lima |
+
+El admin principal es el del `.env` (`ADMIN_PRINCIPAL_EMAIL`). Las 10 clases de ejemplo son Español, Filosofía, Sociología, Matemáticas, Programación, Física, Inglés, Contabilidad, Estadística y Química, repartidas en 4 facultades.
 
 ## Pantallas web
 
@@ -125,7 +127,8 @@ La demostración se carga aparte con `DemoSeeder`. Los correos de esta tabla ter
 | Estudiante | Explorar `/estudiante/explorar`, perfil `/estudiante/tutores/{id}`, solicitar `/estudiante/tutores/{id}/solicitar`, confirmación `/estudiante/tutorias/{id}/confirmacion`, mis tutorías `/estudiante/mis-tutorias`, postulación `/estudiante/postulacion` |
 | Tutor | Lo del estudiante, más agenda `/tutor/agenda`, horarios `/tutor/horarios` y mis materias `/tutor/materias` |
 | Validador | Cuentas `/admin/cuentas`, fotos `/admin/fotos`, perfil `/settings/profile` |
-| Administración | Resumen `/admin`, cuentas `/admin/cuentas`, postulaciones `/admin/postulaciones`, fotos `/admin/fotos`, no realizadas `/admin/no-realizadas`, bitácora `/admin/bitacora`, validadores `/admin/validadores`, administradores `/admin/administradores` |
+| Administración | Resumen `/admin`, cuentas `/admin/cuentas`, postulaciones `/admin/postulaciones`, fotos `/admin/fotos`, no realizadas `/admin/no-realizadas`, buzón `/admin/buzon`, bitácora `/admin/bitacora`, validadores `/admin/validadores`, administradores `/admin/administradores` (el admin de campus crea admins de su campus; desactivar y activar es solo del principal) |
+| Admin principal | Además: programa `/admin/programa` y agregar clases `/admin/catalogo` (crear, editar, eliminar y consultar clases y facultades; no se elimina lo que está en uso) |
 | Todos | Perfil y foto `/settings/profile`. El estudiante y el tutor mandan la foto a revisión; el admin la cambia directo |
 
 La API móvil está bajo `/api/v1`. Sus rutas administrativas y de tutor requieren los permisos del rol correspondiente.
