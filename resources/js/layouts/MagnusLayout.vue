@@ -58,6 +58,7 @@ const items = computed(() => {
       { label: "Bitácora", href: "/admin/bitacora", icon: History },
       { label: "Validadores", href: "/admin/validadores", icon: ClipboardList },
       { label: "Administradores", href: "/admin/administradores", icon: Settings },
+      ...(user.value.es_admin_principal ? [{ label: "Agregar clases", href: "/admin/catalogo", icon: BookOpen }] : []),
     ];
   return [
     ...(rol.value?.es_tutor

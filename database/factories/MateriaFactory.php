@@ -19,6 +19,7 @@ class MateriaFactory extends Factory
     public function definition(): array
     {
         return [
+            'codigo' => null,
             'nombre' => 'Materia '.fake()->unique()->numberBetween(1, 99999),
             'carrera_id' => Carrera::factory(),
         ];

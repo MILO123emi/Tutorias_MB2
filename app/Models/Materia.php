@@ -6,19 +6,33 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** @property string $nombre */
+/**
+ * @property string|null $codigo
+ * @property string $nombre
+ */
 class Materia extends Model
 {
     use HasFactory;
 
     protected $table = 'materias';
 
-    protected $fillable = ['nombre', 'carrera_id'];
+    protected $fillable = ['codigo', 'nombre', 'carrera_id', 'facultad_id'];
 
     public function carrera(): BelongsTo
     {
         return $this->belongsTo(Carrera::class);
+    }
+
+    public function facultad(): BelongsTo
+    {
+        return $this->belongsTo(Facultad::class);
+    }
+
+    public function tutorias(): HasMany
+    {
+        return $this->hasMany(Tutoria::class);
     }
 
     // Tutores que dominan esta materia

@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\RegistroController;
 use App\Http\Controllers\Web\AdminController;
 use App\Http\Controllers\Web\AvisoController;
 use App\Http\Controllers\Web\BuzonController;
+use App\Http\Controllers\Web\CatalogoController;
 use App\Http\Controllers\Web\CuentaController;
 use App\Http\Controllers\Web\EstudianteController;
 use App\Http\Controllers\Web\GestionPanelController;
@@ -86,6 +87,18 @@ Route::middleware(['auth', 'cuenta.activa', 'cuenta.aprobada'])->group(function 
         Route::post('/administradores', [GestionPanelController::class, 'crear'])->name('admin.administradores.crear');
         Route::delete('/administradores/{user}', [GestionPanelController::class, 'desactivarAdmin'])->middleware('admin.principal')->whereNumber('user')->name('admin.administradores.desactivar');
         Route::post('/administradores/{user}/activar', [GestionPanelController::class, 'activarAdmin'])->middleware('admin.principal')->whereNumber('user')->name('admin.administradores.activar');
+        // "Agregar clases": catálogo de clases y facultades, solo del admin principal.
+        Route::middleware('admin.principal')->prefix('catalogo')->group(function () {
+            Route::get('/', [CatalogoController::class, 'index'])->name('admin.catalogo');
+            Route::get('/clases', [CatalogoController::class, 'clases'])->name('admin.catalogo.clases');
+            Route::post('/clases', [CatalogoController::class, 'crearClase'])->name('admin.catalogo.clases.crear');
+            Route::put('/clases/{materia}', [CatalogoController::class, 'editarClase'])->whereNumber('materia')->name('admin.catalogo.clases.editar');
+            Route::delete('/clases/{materia}', [CatalogoController::class, 'eliminarClase'])->whereNumber('materia')->name('admin.catalogo.clases.eliminar');
+            Route::get('/facultades', [CatalogoController::class, 'facultades'])->name('admin.catalogo.facultades');
+            Route::post('/facultades', [CatalogoController::class, 'crearFacultad'])->name('admin.catalogo.facultades.crear');
+            Route::put('/facultades/{facultad}', [CatalogoController::class, 'editarFacultad'])->whereNumber('facultad')->name('admin.catalogo.facultades.editar');
+            Route::delete('/facultades/{facultad}', [CatalogoController::class, 'eliminarFacultad'])->whereNumber('facultad')->name('admin.catalogo.facultades.eliminar');
+        });
         Route::get('/ediciones-perfil', [AdminController::class, 'edicionesPerfil'])->name('admin.ediciones-perfil');
         Route::post('/ediciones-perfil/{solicitud}/aprobar', [AdminController::class, 'aprobarEdicionPerfil'])->whereNumber('solicitud')->name('admin.ediciones-perfil.aprobar');
         Route::post('/ediciones-perfil/{solicitud}/rechazar', [AdminController::class, 'rechazarEdicionPerfil'])->whereNumber('solicitud')->name('admin.ediciones-perfil.rechazar');

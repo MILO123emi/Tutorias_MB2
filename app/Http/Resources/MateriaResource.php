@@ -14,6 +14,7 @@ class MateriaResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'codigo' => $this->codigo,
             'nombre' => $this->nombre,
             'carrera_id' => $this->carrera_id,
         ];
