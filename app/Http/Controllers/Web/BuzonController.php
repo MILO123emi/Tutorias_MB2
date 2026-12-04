@@ -47,7 +47,7 @@ class BuzonController extends Controller
             'sugerencias' => SugerenciaResource::collection($buzon->bandeja($request->user(), $request->validated())),
             'estado' => $request->validated('estado') ?? 'ABIERTA',
             'tipo' => $request->validated('tipo'),
-            'campusId' => $request->validated('campus_id'),
+            'campusId' => $request->integer('campus_id') ?: null,
             'campus' => $request->user()->esAdminPrincipal() ? Campus::orderBy('nombre')->get(['id', 'nombre']) : [],
         ]);
     }

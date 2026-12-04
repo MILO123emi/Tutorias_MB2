@@ -244,3 +244,13 @@ test('campus_id vacío se ignora y un admin de campus no puede filtrar otro camp
     $this->actingAs($admin)->get('/admin/buzon?estado=EN_REVISION&campus_id=')->assertOk();
     $this->getJson("/api/v1/admin/sugerencias?campus_id={$otroCampus->id}")->assertUnprocessable();
 });
+
+test('la bandeja web manda campusId como entero y como null si no hay filtro', function () {
+    $principal = User::factory()->adminPrincipal()->create();
+    $sanPedro = Campus::where('nombre', 'San Pedro y San Pablo')->firstOrFail();
+
+    $this->actingAs($principal)->get("/admin/buzon?campus_id={$sanPedro->id}")
+        ->assertInertia(fn ($page) => $page->component('admin/BuzonView')->where('campusId', $sanPedro->id));
+    $this->actingAs($principal)->get('/admin/buzon')
+        ->assertInertia(fn ($page) => $page->where('campusId', null));
+});
