@@ -32,7 +32,8 @@ const seriesEstados = computed(() => (props.comparacion?.estados ?? []).map((est
         <div><h2 id="titulo-programa" class="titulo-seccion">Todo el programa</h2><p class="text-sm text-muted-foreground">Datos sumados de todos los campus.</p></div>
         <div class="grid gap-4 sm:grid-cols-2">
           <div class="tarjeta p-5">
-            <p class="text-sm font-bold text-muted-foreground">Estudiantes registrados</p>
+            <p class="text-sm font-bold text-muted-foreground">Estudiantes (sin ser tutores)</p>
+            <p class="mt-1 text-xs text-muted-foreground">Los tutores se cuentan aparte.</p>
             <ContadorAnimado :valor="Number(comparacion?.totales?.estudiantes ?? 0)" />
           </div>
           <div class="tarjeta p-5">

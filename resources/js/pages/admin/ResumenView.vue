@@ -37,7 +37,8 @@ import EstadoVacio from "@/components/magnus/EstadoVacio.vue";
         <SpotlightCard data-enter>
           <div class="flex h-full flex-col p-5">
             <GraduationCap class="kpi-icono mb-4" :size="24" aria-hidden="true" />
-            <p class="min-h-10 text-xs font-bold text-muted-foreground">Estudiantes registrados</p>
+            <p class="text-xs font-bold text-muted-foreground">Estudiantes (sin ser tutores)</p>
+            <p class="mt-1 text-xs text-muted-foreground">Los tutores se cuentan aparte.</p>
             <ContadorAnimado :valor="Number(contadores?.estudiantes_registrados ?? 0)" />
           </div>
         </SpotlightCard>

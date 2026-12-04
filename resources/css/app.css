@@ -358,7 +358,16 @@
   color: var(--muted-foreground);
 }
 .estado-vacio .mascota-magnus {
-  width: 150px;
+  /* Las mascotas tienen proporciones distintas: se limita el alto y el ancho para que quepan en el halo. */
+  width: auto;
+  height: auto;
+  max-width: 150px;
+  max-height: 160px;
+}
+/* Edge dibuja su propio ojo y su equis en los campos; la app ya trae el suyo. */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
 }
 .pill {
   display: inline-flex;
@@ -1468,7 +1477,8 @@ button.tarjeta:active {
   height: 112px;
 }
 .vacio-compacto .mascota-magnus {
-  width: 104px;
+  max-width: 92px;
+  max-height: 98px;
 }
 .tutor-explorar > .relative {
   display: flex;
