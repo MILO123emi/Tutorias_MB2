@@ -194,16 +194,16 @@ class DemoSeeder extends Seeder
     private function catalogo(): void
     {
         foreach (Carrera::all() as $carrera) {
-            if (isset(self::CARRERAS[$carrera->nombre])) {
+            if ($carrera->codigo === null && isset(self::CARRERAS[$carrera->nombre])) {
                 $carrera->update(['codigo' => self::CARRERAS[$carrera->nombre]]);
             }
             $this->carreras[$carrera->nombre] = $carrera;
         }
         foreach (self::CLASES as $codigo => [$nombre, $carrera]) {
-            $this->clases[$codigo] = Materia::updateOrCreate(
-                ['nombre' => $nombre, 'carrera_id' => $this->carreras[$carrera]->id],
-                ['codigo' => $codigo],
-            );
+            $materia = Materia::firstOrNew(['nombre' => $nombre, 'carrera_id' => $this->carreras[$carrera]->id]);
+            $materia->codigo ??= $codigo;
+            $materia->save();
+            $this->clases[$codigo] = $materia;
         }
     }
 
@@ -284,14 +284,26 @@ class DemoSeeder extends Seeder
 
     private function cuenta(string $alias, string $nombre, string $sede, Carrera $carrera, string $clave, array $datos = []): User
     {
-        $this->numero++;
+        $correo = "$alias@demo.unicah.edu";
+        // Quien ya existe conserva su número; en bases sembradas con otra versión, uno nuevo toma el siguiente libre.
+        $numeroCuenta = User::where('email', $correo)->value('numero_cuenta') ?? $this->numeroLibre();
 
-        return User::updateOrCreate(['email' => "$alias@demo.unicah.edu"], $datos + [
-            'name' => $nombre, 'password' => $clave, 'numero_cuenta' => sprintf('990000000%04d', $this->numero),
+        return User::updateOrCreate(['email' => $correo], $datos + [
+            'name' => $nombre, 'password' => $clave, 'numero_cuenta' => $numeroCuenta,
             'rol' => 'ESTUDIANTE', 'estado_cuenta' => 'APROBADA',
             'activo' => true, 'email_verified_at' => now(), 'campus_id' => $this->campus[$sede]->id,
             'carrera_id' => $carrera->id, 'revision_solicitada_at' => null,
         ]);
+    }
+
+    private function numeroLibre(): string
+    {
+        do {
+            $this->numero++;
+            $numero = sprintf('990000000%04d', $this->numero);
+        } while (User::where('numero_cuenta', $numero)->exists());
+
+        return $numero;
     }
 
     /** Una sugerencia y una queja (ligada a la tutoría donde el tutor no llegó) en el buzón. */

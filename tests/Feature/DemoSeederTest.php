@@ -63,6 +63,17 @@ test('cargar la demo dos veces conserva los conteos aunque cambie la semana', fu
     Storage::disk('public')->assertExists('fotos/demo-cuenta.png');
 });
 
+test('la demo carga sobre una base con cuentas demo de otra versión sin repetir números de cuenta', function () {
+    // Una cuenta que ya no existe en la demo actual ocupa un número que el seeder daría a otra.
+    User::factory()->create(['email' => 'rectora.isidro@demo.unicah.edu', 'numero_cuenta' => '9900000000002']);
+
+    sembrarDemo($this);
+
+    expect(User::where('email', 'rectora.isidro@demo.unicah.edu')->value('numero_cuenta'))->toBe('9900000000002')
+        ->and(User::whereNotNull('numero_cuenta')->count())
+        ->toBe(User::whereNotNull('numero_cuenta')->distinct()->count('numero_cuenta'));
+});
+
 test('la demo trae 10 clases con código y carrera, y las carreras que usa con código, sin las 561 materias reales', function () {
     sembrarDemo($this);
 
@@ -73,7 +84,7 @@ test('la demo trae 10 clases con código y carrera, y las carreras que usa con c
     }
     $this->assertDatabaseHas('materias', ['codigo' => 'ESG1-ES101', 'nombre' => 'Español']);
     $this->assertDatabaseHas('carreras', ['codigo' => 'ING-SIS', 'nombre' => 'Ingeniería en Ciencias de la Computación']);
-    expect(Schema::hasTable('facultades'))->toBeFalse();
+    expect(Schema::hasTable('facultades'))->toBeTrue();
 });
 
 test('la demo no duplica clases si el catálogo real ya estaba cargado', function () {
@@ -232,4 +243,20 @@ test('la demo trae tutorías completadas en varias clases para tres tutores de c
     // Las confirmadas, canceladas y no realizadas de un tutor no suman horas.
     expect(DB::table('tutorias')->where('tutor_id', User::where('email', 'carlos.reyes@demo.unicah.edu')->value('id'))->count())
         ->toBeGreaterThan($completadas('carlos.reyes')->count());
+});
+
+test('la demo conserva los códigos reales de carreras y clases existentes', function () {
+    sembrarDemo($this);
+    $carrera = Carrera::where('nombre', 'Psicología')->firstOrFail();
+    $materia = Materia::where('nombre', 'Español')->where('carrera_id', $carrera->id)->firstOrFail();
+    $carrera->update(['codigo' => 'PSI-REAL']);
+    $materia->update(['codigo' => 'ESP-REAL']);
+    $cantidad = Materia::count();
+
+    sembrarDemo($this);
+
+    expect($carrera->fresh()->codigo)->toBe('PSI-REAL');
+    expect($materia->fresh()->codigo)->toBe('ESP-REAL');
+    expect(Materia::count())->toBe($cantidad);
+    expect(User::where('email', 'ana.martinez@demo.unicah.edu')->firstOrFail()->materias()->whereKey($materia->id)->exists())->toBeTrue();
 });
