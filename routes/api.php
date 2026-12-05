@@ -72,6 +72,7 @@ Route::prefix('v1')->group(function () {
 
         // Perfil
         Route::get('perfil', [PerfilController::class, 'show']);
+        Route::delete('perfil', [PerfilController::class, 'destroy']);
         Route::put('perfil', [PerfilController::class, 'update']);
         Route::put('perfil/password', [PerfilController::class, 'updatePassword']);
         Route::post('perfil/foto', [PerfilController::class, 'subirFoto']);
@@ -183,6 +184,7 @@ Route::prefix('v1')->group(function () {
     Route::middleware(['auth:sanctum', 'cuenta.activa', 'cuenta.aprobada', 'admin.principal'])->prefix('admin')->group(function () {
         Route::delete('admins/{user}', [PanelGestionController::class, 'desactivarAdmin'])->whereNumber('user');
         Route::post('admins/{user}/activar', [PanelGestionController::class, 'activarAdmin'])->whereNumber('user');
+        Route::get('programa', [ResumenController::class, 'programa']);
         Route::get('campus', [PanelGestionController::class, 'campus']);
         Route::post('campus', [PanelGestionController::class, 'crearCampus']);
         Route::put('campus/{campus}', [PanelGestionController::class, 'actualizarCampus'])->whereNumber('campus');

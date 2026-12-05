@@ -84,7 +84,7 @@ En Windows, abrí el Programador de tareas y creá dos tareas con la cuenta de s
 | Tarea | Desencadenador | Argumentos |
 |---|---|---|
 | Programador de Laravel | Cada minuto, indefinidamente | `artisan schedule:run` |
-| Cola de Laravel | Al iniciar el equipo, con reinicio si falla | `artisan queue:work --tries=3` |
+| Cola de Laravel | Al iniciar el equipo, con reinicio si falla | `artisan queue:work --tries=3 --max-time=3600` |
 
 El programador ejecuta el cierre de tutorías vencidas. La cola procesa el correo de reserva, entre otros trabajos. Verificá el Programador con `php artisan schedule:list` y los trabajos fallidos con `php artisan queue:failed`.
 
@@ -94,7 +94,7 @@ En Linux, seguí la misma instalación con `cp .env.servidor.example .env`. Conf
 * * * * * cd /srv/ApiBuena && /usr/bin/php artisan schedule:run >> /dev/null 2>&1
 ```
 
-En Supervisor configurá un programa con `directory=/srv/ApiBuena`, `command=/usr/bin/php artisan queue:work --tries=3`, `user=www-data` (o el usuario del servicio), `autostart=true` y `autorestart=true`. Aplicá con `supervisorctl reread` y `supervisorctl update`.
+En Supervisor configurá un programa con `directory=/srv/ApiBuena`, `command=/usr/bin/php artisan queue:work --tries=3 --max-time=3600`, `user=www-data` (o el usuario del servicio), `autostart=true` y `autorestart=true`. Aplicá con `supervisorctl reread` y `supervisorctl update`.
 
 ## 6. Conectá el teléfono
 

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, ref } from "vue";
 import { router } from "@inertiajs/vue3";
 import BandaMarca from "@/components/magnus/BandaMarca.vue";
 import EstadoVacio from "@/components/magnus/EstadoVacio.vue";
@@ -7,8 +7,8 @@ import EstadoVacio from "@/components/magnus/EstadoVacio.vue";
 const props = defineProps({ tutores: Object, estudiantes: Object, filtros: Object });
 const tutorAbierto = ref(null);
 const detalle = ref({});
-const cargando = ref(false);
-const errorDetalle = ref("");
+const cargando = ref({});
+const errorDetalle = ref({});
 const filasTutores = computed(() => props.tutores?.data ?? []);
 const filasEstudiantes = computed(() => props.estudiantes?.data ?? []);
 const buscar = (tipo, value) => router.get("/admin/usuarios", {
@@ -23,7 +23,8 @@ const cambiarPagina = (tipo, page) => router.get("/admin/usuarios", {
   page_tutores: tipo === "tutores" ? page : props.tutores?.meta?.current_page,
   page_estudiantes: tipo === "estudiantes" ? page : props.estudiantes?.meta?.current_page,
 }, { preserveState: true, preserveScroll: true });
-let timers = {};
+const timers = {};
+onBeforeUnmount(() => Object.values(timers).forEach(clearTimeout));
 function buscarConEspera(tipo, event) {
   clearTimeout(timers[tipo]);
   const value = event.target.value;
@@ -32,20 +33,19 @@ function buscarConEspera(tipo, event) {
 async function alternar(tutor) {
   if (tutorAbierto.value === tutor.id) { tutorAbierto.value = null; return; }
   tutorAbierto.value = tutor.id;
-  errorDetalle.value = "";
-  if (detalle.value[tutor.id]) return;
+  if (detalle.value[tutor.id] || cargando.value[tutor.id]) return;
   await cargarDetalle(tutor.id);
 }
 async function cargarDetalle(id) {
-  cargando.value = true;
-  errorDetalle.value = "";
+  cargando.value[id] = true;
+  errorDetalle.value[id] = "";
   try {
     const respuesta = await fetch(`/admin/usuarios/${id}/tutorias-completadas`, { headers: { Accept: "application/json", "X-Requested-With": "XMLHttpRequest" } });
     const json = await respuesta.json();
     if (!respuesta.ok) throw new Error(json.message || "No fue posible cargar las tutorías.");
     detalle.value[id] = json.data;
-  } catch (error) { errorDetalle.value = error.message || "No fue posible cargar las tutorías."; }
-  finally { cargando.value = false; }
+  } catch (error) { errorDetalle.value[id] = error.message || "No fue posible cargar las tutorías."; }
+  finally { cargando.value[id] = false; }
 }
 const fecha = (value) => value ? new Intl.DateTimeFormat("es", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`)) : "Sin tutorías completadas";
 const iniciales = (name) => name.split(/\s+/).slice(0, 2).map((parte) => parte[0]).join("").toUpperCase();
@@ -65,14 +65,14 @@ const iniciales = (name) => name.split(/\s+/).slice(0, 2).map((parte) => parte[0
             <button class="flex w-full items-start gap-3 rounded-lg p-2 text-left hover:bg-muted/50" :aria-expanded="tutorAbierto === tutor.id" @click="alternar(tutor)">
               <img v-if="tutor.foto_url" :src="tutor.foto_url" :alt="`Foto de ${tutor.name}`" class="h-11 w-11 rounded-full object-cover" />
               <span v-else class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary/10 font-bold text-primary">{{ iniciales(tutor.name) }}</span>
-              <span class="min-w-0 flex-1"><strong class="block">{{ tutor.name }}</strong><span class="block break-all text-sm text-muted-foreground">{{ tutor.email }}</span><span class="block text-sm">{{ tutor.carrera?.nombre ?? "Sin carrera" }}</span>
+              <span class="min-w-0 flex-1"><strong class="block break-words">{{ tutor.name }}</strong><span class="block break-all text-sm text-muted-foreground">{{ tutor.email }}</span><span class="block text-sm">{{ tutor.carrera?.nombre ?? "Sin carrera" }}</span>
                 <span class="mt-2 inline-flex rounded-full bg-primary/10 px-2 py-1 text-xs font-semibold text-primary">{{ tutor.tutorias_completadas }} completadas</span>
                 <span class="mt-2 flex flex-wrap gap-2"><span v-for="materia in tutor.materias" :key="materia.id" class="inline-flex max-w-full flex-wrap items-baseline gap-1 rounded-full border border-input bg-card px-2 py-1 text-xs text-foreground"><small class="text-[10px] text-muted-foreground">{{ materia.codigo }}</small><span class="break-words">{{ materia.nombre }}</span></span></span>
               </span>
             </button>
             <div v-if="tutorAbierto === tutor.id" class="ml-14 mt-2 rounded-lg bg-muted/40 p-4 text-sm">
-              <p v-if="cargando">Cargando tutorías…</p>
-              <div v-else-if="errorDetalle" class="space-y-2"><p role="alert">{{ errorDetalle }}</p><button class="boton-marca btn-contorno" @click="cargarDetalle(tutor.id)">Reintentar</button></div>
+              <p v-if="cargando[tutor.id]">Cargando tutorías…</p>
+              <div v-else-if="errorDetalle[tutor.id]" class="space-y-2"><p role="alert">{{ errorDetalle[tutor.id] }}</p><button class="boton-marca btn-contorno" @click="cargarDetalle(tutor.id)">Reintentar</button></div>
               <template v-else-if="detalle[tutor.id]"><p><strong>Tutorías completadas:</strong> {{ detalle[tutor.id].completadas }}</p><p><strong>Horas:</strong> {{ detalle[tutor.id].horas }}</p><p><strong>Última:</strong> {{ fecha(detalle[tutor.id].ultima_completada) }}</p>
                 <ul v-if="detalle[tutor.id].por_clase.length" class="mt-3 space-y-1"><li v-for="fila in detalle[tutor.id].por_clase" :key="fila.materia.id">{{ fila.materia.codigo }} · {{ fila.materia.nombre }}: {{ fila.completadas }}</li></ul>
               </template>
@@ -86,7 +86,7 @@ const iniciales = (name) => name.split(/\s+/).slice(0, 2).map((parte) => parte[0
         <label class="sr-only" for="buscar-estudiantes">Buscar estudiantes</label>
         <input id="buscar-estudiantes" class="campo-control" type="search" placeholder="Buscar por nombre o correo" :value="filtros?.buscar_estudiantes" @input="buscarConEspera('estudiantes', $event)" />
         <EstadoVacio v-if="!filasEstudiantes.length" mascota="feliz" texto="No se encontraron estudiantes." />
-        <div v-else class="divide-y divide-border"><div v-for="estudiante in filasEstudiantes" :key="estudiante.id" class="flex items-center gap-3 py-3"><img v-if="estudiante.foto_url" :src="estudiante.foto_url" :alt="`Foto de ${estudiante.name}`" class="h-11 w-11 rounded-full object-cover" /><span v-else class="grid h-11 w-11 place-items-center rounded-full bg-primary/10 font-bold text-primary">{{ iniciales(estudiante.name) }}</span><div><strong class="block">{{ estudiante.name }}</strong><span class="text-sm text-muted-foreground">{{ estudiante.email }}</span><span class="block text-sm">{{ estudiante.carrera?.nombre ?? "Sin carrera" }}</span></div></div></div>
+        <div v-else class="divide-y divide-border"><div v-for="estudiante in filasEstudiantes" :key="estudiante.id" class="flex items-center gap-3 py-3"><img v-if="estudiante.foto_url" :src="estudiante.foto_url" :alt="`Foto de ${estudiante.name}`" class="h-11 w-11 rounded-full object-cover" /><span v-else class="grid h-11 w-11 place-items-center rounded-full bg-primary/10 font-bold text-primary">{{ iniciales(estudiante.name) }}</span><div class="min-w-0"><strong class="block break-words">{{ estudiante.name }}</strong><span class="break-all text-sm text-muted-foreground">{{ estudiante.email }}</span><span class="block text-sm">{{ estudiante.carrera?.nombre ?? "Sin carrera" }}</span></div></div></div>
         <nav v-if="estudiantes?.meta?.last_page > 1" class="flex justify-between"><button class="boton-marca btn-contorno" :disabled="estudiantes.meta.current_page <= 1" @click="cambiarPagina('estudiantes', estudiantes.meta.current_page - 1)">Anterior</button><span>{{ estudiantes.meta.current_page }} / {{ estudiantes.meta.last_page }}</span><button class="boton-marca btn-contorno" :disabled="estudiantes.meta.current_page >= estudiantes.meta.last_page" @click="cambiarPagina('estudiantes', estudiantes.meta.current_page + 1)">Siguiente</button></nav>
       </article>
     </section>

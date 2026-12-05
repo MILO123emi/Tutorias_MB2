@@ -192,11 +192,11 @@ class AdminController extends Controller
         $campusId = $datos['campus_id'] ?? $usuario->campus_id ?? Campus::where('nombre', 'San Isidro')->value('id');
 
         return Inertia::render('admin/ProgramaView', [
-            'programa' => $resumen->graficas($usuario),
+            'programa' => $resumen->graficasPrograma($usuario),
             'comparacion' => $programa->comparacion(),
             'campus' => Campus::orderBy('nombre')->get(['id', 'nombre']),
             'campusId' => (int) $campusId,
-            'graficasCampus' => $resumen->graficas($usuario, (int) $campusId),
+            'graficasCampus' => $resumen->graficasPrograma($usuario, (int) $campusId),
         ]);
     }
 }

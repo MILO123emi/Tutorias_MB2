@@ -89,3 +89,20 @@ test('Resumen web usa el campus propio y Programa suma todos los campus', functi
                         && $fila['estudiantes'] === 1 && $fila['tutores'] === 1);
             }));
 });
+
+test('el API de Programa comparte los totales globales solo con el principal', function () {
+    $sedes = Campus::orderBy('id')->take(2)->get();
+    crearBecadoContador($sedes[0]->id);
+    crearBecadoContador($sedes[1]->id, tutor: true);
+    Sanctum::actingAs(User::factory()->adminPrincipal()->create(['campus_id' => $sedes[0]->id]));
+
+    $this->getJson('/api/v1/admin/programa')->assertOk()
+        ->assertJsonPath('data.totales.estudiantes', 1)
+        ->assertJsonPath('data.totales.tutores', 1)
+        ->assertJsonCount(Campus::count(), 'data.becados_por_campus');
+
+    foreach ([User::factory()->admin()->create(), User::factory()->validador()->create(), User::factory()->create()] as $actor) {
+        Sanctum::actingAs($actor);
+        $this->getJson('/api/v1/admin/programa')->assertForbidden();
+    }
+});

@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Laravel\Sanctum\Sanctum;
 
 test('profile page is displayed', function () {
     $user = User::factory()->create();
@@ -147,4 +148,38 @@ test('el perfil del principal ofrece desactivar la cuenta', function () {
 
     $this->actingAs($principal)->get(route('profile.edit'))->assertOk()
         ->assertInertia(fn ($page) => $page->where('auth.user.es_admin_principal', true)->where('auth.user.rol', 'ADMIN'));
+});
+
+test('un principal sin cuenta aprobada no sirve como relevo', function () {
+    $principal = User::factory()->adminPrincipal()->create();
+    User::factory()->adminPrincipal()->pendiente()->create();
+
+    $this->actingAs($principal)->from(route('profile.edit'))
+        ->delete(route('profile.destroy'), ['password' => 'password'])
+        ->assertSessionHasErrors(['cuenta' => MENSAJE_UNICO_PRINCIPAL]);
+
+    expect($principal->fresh()->activo)->toBeTrue();
+});
+
+test('el último principal recibe el mismo rechazo al desactivar por API', function () {
+    $principal = User::factory()->adminPrincipal()->create();
+    Sanctum::actingAs($principal);
+
+    $this->deleteJson('/api/v1/perfil', ['password' => 'password'])
+        ->assertUnprocessable()->assertJsonPath('errors.cuenta.0', MENSAJE_UNICO_PRINCIPAL);
+    expect($principal->fresh()->activo)->toBeTrue();
+});
+
+test('la desactivación por API exige clave y revoca los tokens con un relevo', function () {
+    $principal = User::factory()->adminPrincipal()->create();
+    User::factory()->adminPrincipal()->create();
+    $token = $principal->createToken('prueba')->plainTextToken;
+
+    $this->withToken($token)->deleteJson('/api/v1/perfil', ['password' => 'incorrecta'])
+        ->assertUnprocessable()->assertJsonValidationErrors('password');
+    expect($principal->fresh()->activo)->toBeTrue();
+    $this->withToken($token)->deleteJson('/api/v1/perfil', ['password' => 'password'])->assertOk();
+    expect($principal->fresh()->activo)->toBeFalse();
+    expect($principal->tokens()->count())->toBe(0);
+    $this->assertDatabaseHas('bitacora', ['tipo_evento' => 'CUENTA_DESACTIVADA', 'entidad_id' => $principal->id]);
 });

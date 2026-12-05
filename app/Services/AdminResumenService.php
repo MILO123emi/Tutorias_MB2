@@ -18,7 +18,21 @@ class AdminResumenService
     /** @return array{estados: array<int, array{nombre: string, total: int}>, semanales: array<int, array{semana: string, total: int}>, materias: array<int, array{nombre: string, total: int}>} */
     public function graficas(User $actor, ?int $campusId = null): array
     {
-        $campusId = $actor->esAdminPrincipal() ? $campusId : $actor->campus_id;
+        abort_if($actor->campus_id === null, 403, 'Su cuenta no tiene un campus asignado.');
+        $campusId = $actor->campus_id;
+
+        return $this->graficasCampus($campusId);
+    }
+
+    public function graficasPrograma(User $actor, ?int $campusId = null): array
+    {
+        abort_unless($actor->esAdminPrincipal(), 403);
+
+        return $this->graficasCampus($campusId);
+    }
+
+    private function graficasCampus(?int $campusId): array
+    {
         $base = Tutoria::query()->when($campusId, fn ($q) => $q->whereHas('estudiante', fn ($u) => $u->where('campus_id', $campusId)));
         $estados = (clone $base)->select('estado', DB::raw('count(*) as total'))->groupBy('estado')->orderBy('estado')->get()
             ->map(fn ($fila) => ['nombre' => $fila->estado, 'total' => (int) $fila->total])->all();
@@ -38,6 +52,7 @@ class AdminResumenService
     /** @return array{fecha: string, contadores: array<string, int>, tutorias_hoy: Collection<int, Tutoria>} */
     public function resumen(?User $actor = null): array
     {
+        abort_if($actor && $actor->campus_id === null, 403, 'Su cuenta no tiene un campus asignado.');
         $fecha = CarbonImmutable::now(config('app.timezone'))->toDateString();
         // El resumen es del campus del admin, también para el principal.
         $campus = $actor?->campus_id;

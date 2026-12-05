@@ -34,7 +34,7 @@ const passwordInput = useTemplateRef("passwordInput");
       >
         <div class="relative space-y-0.5 text-red-600 dark:text-red-100">
           <p class="font-medium">Atención</p>
-          <p class="text-sm">Esta acción no se puede deshacer.</p>
+          <p class="text-sm">Al desactivar su cuenta, se cerrarán sus sesiones.</p>
         </div>
         <Dialog>
           <DialogTrigger as-child>

@@ -16,6 +16,7 @@ class ConsultaAdminService
     /** @return array{tipos: array<int, array{nombre: string, total: int}>, semanales: array<int, array{semana: string, total: int}>} */
     public function graficasNoRealizadas(User $actor): array
     {
+        abort_if($actor->campus_id === null, 403, 'Su cuenta no tiene un campus asignado.');
         $campusId = $actor->campus_id;
         $base = TutoriaNoRealizada::query()->whereHas('tutoria', fn (Builder $q) => $q
             ->when($campusId, fn (Builder $t) => $t->whereHas('estudiante', fn (Builder $u) => $u->where('campus_id', $campusId))));
@@ -45,6 +46,7 @@ class ConsultaAdminService
     public function evaluaciones(User $actor, array $filtros): array
     {
         // Cada admin, también el principal, ve las evaluaciones de su campus.
+        abort_if($actor->campus_id === null, 403, 'Su cuenta no tiene un campus asignado.');
         $campusId = $actor->campus_id;
         $base = Evaluacion::query()
             ->whereHas('tutoria', fn (Builder $q) => $q
@@ -84,6 +86,7 @@ class ConsultaAdminService
      */
     public function resumenNoRealizadas(array $filtros, ?User $actor = null): array
     {
+        abort_if($actor && $actor->campus_id === null, 403, 'Su cuenta no tiene un campus asignado.');
         $campusId = $actor?->campus_id;
         $porTipo = TutoriaNoRealizada::query()
             ->whereHas('tutoria', fn (Builder $q) => $q
@@ -139,6 +142,7 @@ class ConsultaAdminService
      * @return LengthAwarePaginator<int, TutoriaNoRealizada> */
     public function noRealizadas(array $filtros, bool $filtroRevisado, bool $revisado, ?User $actor = null): LengthAwarePaginator
     {
+        abort_if($actor && $actor->campus_id === null, 403, 'Su cuenta no tiene un campus asignado.');
         $campusId = $actor?->campus_id;
 
         return TutoriaNoRealizada::query()

@@ -51,8 +51,7 @@ Los correos terminan en `@demo.unicah.edu`. La sesión del navegador es una sola
 | Correo | Rol | Campus | Qué probar |
 |---|---|---|---|
 | `ADMIN_PRINCIPAL_EMAIL` del `.env` | Admin principal | `ADMIN_PRINCIPAL_CAMPUS` (por defecto San Isidro) | Todas las pantallas operativas (resumen, cuentas, postulaciones, fotos, ediciones de perfil, no realizadas, evaluaciones, bitácora, buzón, validadores, citaciones y usuarios) solo con su campus; Programa con datos globales, comparación y gráficas por sede; administradores de todos los campus (crear en cualquier sede, desactivar y activar, `admin.inactivo.isidro`); catálogo de clases y carreras; gestión de campus. Entra con `ADMIN_PRINCIPAL_PASSWORD` |
-| `admin.isidro` | Admin | San Isidro | Gráficas de Resumen y No realizadas, Evaluaciones, citar y marcar revisado, postulación pendiente, crear y desactivar validadores, restablecer su contraseña, cambiar y quitar su foto sin aprobación. Ediciones de perfil: 1 pendiente de `estudiante2.isidro`. No ve botones para desactivar admins |
-| `rectora.isidro` | Admin | San Isidro | Segunda admin del campus: ve lo mismo que `admin.isidro` |
+| `admin.isidro` | Admin | San Isidro | Gráficas de Resumen y No realizadas, Evaluaciones, citar y marcar revisado, postulación pendiente, crear administradores de su campus, crear y desactivar validadores, restablecer su contraseña, cambiar y quitar su foto sin aprobación. Ediciones de perfil: 1 pendiente de `estudiante2.isidro`. No ve botones para desactivar admins |
 | `admin.pedro` | Admin | San Pedro y San Pablo | Que no aparezca nada de San Isidro; Evaluaciones solo de su campus |
 | `validador.isidro` | Validador | San Isidro | Solo ve Cuentas, Fotos y Perfil. Tiene 3 cuentas pendientes y 1 foto por revisar. Perfil sin foto. `/tutor/agenda` y `/admin/no-realizadas` dan 403 |
 | `validador.pedro` | Validador | San Pedro y San Pablo | 2 cuentas pendientes, ninguna de San Isidro |

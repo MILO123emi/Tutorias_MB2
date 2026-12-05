@@ -92,9 +92,11 @@ class PanelGestionService
     {
         DB::transaction(function () use ($usuario): void {
             if ($usuario->esAdminPrincipal()) {
-                // Se bloquean los demás principales para que dos no se desactiven a la vez.
+                // Se bloquean todos en el mismo orden antes de comprobar el relevo.
                 $relevos = User::where('rol', 'ADMIN')->where('es_admin_principal', true)->where('activo', true)
-                    ->where('id', '!=', $usuario->id)->lockForUpdate()->pluck('id');
+                    ->orderBy('id')->lockForUpdate()->get()
+                    ->where('id', '!=', $usuario->id)
+                    ->where('estado_cuenta', 'APROBADA');
                 if ($relevos->isEmpty()) {
                     throw ValidationException::withMessages([
                         'cuenta' => 'No puede desactivar su cuenta: es el único administrador principal activo.',
@@ -105,7 +107,7 @@ class PanelGestionService
             $this->cerrarSesiones($usuario);
             $this->bitacora->registrar($usuario, 'CUENTA_DESACTIVADA', 'users', $usuario->id,
                 "{$usuario->name} desactivó su cuenta desde su perfil.");
-        });
+        }, 3);
     }
 
     private function cerrarSesiones(User $usuario): void

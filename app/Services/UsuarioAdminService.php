@@ -13,9 +13,10 @@ class UsuarioAdminService
     /** @param array{tipo:string,buscar?:string,page?:int} $filtros */
     public function listar(User $actor, array $filtros, string $pageName = 'page'): LengthAwarePaginator
     {
+        abort_unless($actor->esAdmin(), 403);
         $tutores = $filtros['tipo'] === 'tutores';
         $consulta = User::query()->where('rol', 'ESTUDIANTE')->where('estado_cuenta', 'APROBADA')->where('activo', true)
-            ->where('campus_id', $actor->campus_id)
+            ->whereNotNull('campus_id')->where('campus_id', $actor->campus_id)
             ->when($tutores,
                 fn ($q) => $q->whereHas('perfilTutor', fn ($p) => $p->where('estado', 'APROBADO')),
                 fn ($q) => $q->whereDoesntHave('perfilTutor', fn ($p) => $p->where('estado', 'APROBADO')))
@@ -36,8 +37,9 @@ class UsuarioAdminService
     /** @return array<string,mixed> */
     public function tutoriasCompletadas(User $actor, int $id): array
     {
+        abort_unless($actor->esAdmin(), 403);
         $tutor = User::query()->whereKey($id)->where('rol', 'ESTUDIANTE')->where('estado_cuenta', 'APROBADA')
-            ->where('activo', true)->where('campus_id', $actor->campus_id)
+            ->where('activo', true)->whereNotNull('campus_id')->where('campus_id', $actor->campus_id)
             ->whereHas('perfilTutor', fn ($q) => $q->where('estado', 'APROBADO'))->first();
         if (! $tutor) {
             throw new NotFoundHttpException;

@@ -70,7 +70,7 @@ class AppServiceProvider extends ServiceProvider
                 ->letters()
                 ->numbers()
                 ->symbols()
-                ->uncompromised()
+            // Sin uncompromised(): consulta un servicio externo y el servidor de la universidad puede no tener salida a internet.
             : null,
         );
     }

@@ -36,7 +36,8 @@ test('una solicitud sin datos distintos devuelve 422', function () {
         'campus_id' => $usuario->campus_id,
         'motivo' => 'Quiero actualizar mis datos.',
     ])->assertUnprocessable()
-        ->assertJsonValidationErrors('general');
+        ->assertJsonValidationErrors('general')
+        ->assertJsonPath('errors.general.0', 'No cambió ningún dato.');
 
     $this->assertDatabaseCount('solicitudes_edicion_perfil', 0);
 });

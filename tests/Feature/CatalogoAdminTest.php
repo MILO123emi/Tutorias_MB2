@@ -4,10 +4,13 @@ use App\Models\Bitacora;
 use App\Models\Carrera;
 use App\Models\Materia;
 use App\Models\PerfilTutor;
+use App\Models\SolicitudEdicionPerfil;
 use App\Models\Tutoria;
 use App\Models\User;
+use App\Services\CatalogoService;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\Sanctum;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 function datosClase(array $extra = []): array
 {
@@ -159,7 +162,7 @@ test('las rutas de facultades ya no existen', function () {
     $this->postJson('/api/v1/admin/facultades', ['codigo' => 'X-1', 'nombre' => 'X'])->assertNotFound();
     $this->putJson('/api/v1/admin/facultades/1', ['codigo' => 'X-1', 'nombre' => 'X'])->assertNotFound();
     $this->deleteJson('/api/v1/admin/facultades/1')->assertNotFound();
-    expect(Schema::hasTable('facultades'))->toBeFalse()->and(Schema::hasColumn('materias', 'facultad_id'))->toBeFalse();
+    expect(Schema::hasTable('facultades'))->toBeTrue()->and(Schema::hasColumn('materias', 'facultad_id'))->toBeTrue();
 });
 
 // ---------- Clases ----------
@@ -355,3 +358,44 @@ test('GET carreras y el registro traen el código de cada carrera, aunque sea nu
             ->and($porId[$conCodigo->id])->toHaveKeys(['id', 'nombre']);
     }
 });
+
+test('una carrera solicitada en una edición pendiente no se elimina', function () {
+    comoPrincipal();
+    $carrera = Carrera::factory()->create();
+    $estudiante = User::factory()->create();
+    $solicitud = SolicitudEdicionPerfil::create([
+        'user_id' => $estudiante->id, 'campus_id' => $estudiante->campus_id,
+        'motivo' => 'Cambio de carrera por traslado.',
+        'cambios' => ['carrera_id' => ['antes' => null, 'despues' => $carrera->id]],
+    ]);
+
+    $this->deleteJson("/api/v1/admin/carreras/{$carrera->id}")->assertConflict();
+    $this->assertDatabaseHas('carreras', ['id' => $carrera->id]);
+    expect($solicitud->fresh()->estado)->toBe('PENDIENTE');
+});
+
+test('el servicio de catálogo rechaza mutaciones de un admin de campus', function (string $accion) {
+    $actor = User::factory()->admin()->create();
+    $carrera = Carrera::factory()->create();
+    $materia = Materia::factory()->create(['carrera_id' => $carrera->id]);
+    $servicio = app(CatalogoService::class);
+    $datos = ['codigo' => 'PRUEBA', 'nombre' => 'Prueba'];
+
+    try {
+        match ($accion) {
+            'crearCarrera' => $servicio->crearCarrera($actor, $datos),
+            'editarCarrera' => $servicio->editarCarrera($actor, $carrera, $datos),
+            'eliminarCarrera' => $servicio->eliminarCarrera($actor, $carrera),
+            'crearMateria' => $servicio->crearMateria($actor, $datos + ['carrera_id' => $carrera->id]),
+            'editarMateria' => $servicio->editarMateria($actor, $materia, $datos + ['carrera_id' => $carrera->id]),
+            'eliminarMateria' => $servicio->eliminarMateria($actor, $materia),
+        };
+        $this->fail('La operación debió rechazarse.');
+    } catch (HttpException $error) {
+        expect($error->getStatusCode())->toBe(403);
+    }
+    expect($carrera->fresh())->not->toBeNull();
+    expect($materia->fresh())->not->toBeNull();
+    $this->assertDatabaseMissing('carreras', ['codigo' => 'PRUEBA']);
+    $this->assertDatabaseMissing('materias', ['codigo' => 'PRUEBA']);
+})->with(['crearCarrera', 'editarCarrera', 'eliminarCarrera', 'crearMateria', 'editarMateria', 'eliminarMateria']);

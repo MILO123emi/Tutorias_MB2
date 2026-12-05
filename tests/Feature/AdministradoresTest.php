@@ -168,3 +168,14 @@ test('el servicio fuerza el campus propio al crear un validador', function () {
     expect($validador->rol)->toBe('VALIDADOR')->and($validador->campus_id)->toBe($admin->campus_id);
     $this->assertDatabaseHas('users', ['id' => $validador->id, 'campus_id' => $admin->campus_id, 'estado_cuenta' => 'APROBADA']);
 });
+
+test('crear administradores limita el correo y rechaza un campus que no sea entero', function () {
+    Sanctum::actingAs(User::factory()->adminPrincipal()->create());
+    $datos = datosAdminCampus('ADMIN', 1);
+
+    $this->postJson('/api/v1/admin/admins', [...$datos, 'email' => str_repeat('a', 250).'@example.test'])
+        ->assertUnprocessable()->assertJsonValidationErrors('email');
+    $this->postJson('/api/v1/admin/admins', [...$datos, 'campus_id' => [1]])
+        ->assertUnprocessable()->assertJsonValidationErrors('campus_id');
+    $this->assertDatabaseMissing('users', ['email' => $datos['email']]);
+});

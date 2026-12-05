@@ -5,12 +5,14 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ActualizarPasswordRequest;
 use App\Http\Requests\ActualizarPerfilRequest;
+use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\SolicitarEdicionPerfilRequest;
 use App\Http\Requests\SubirFotoRequest;
 use App\Http\Resources\SolicitudEdicionPerfilResource;
 use App\Http\Resources\SolicitudFotoResource;
 use App\Http\Resources\UserResource;
 use App\Services\EdicionPerfilService;
+use App\Services\PanelGestionService;
 use App\Services\PerfilService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -88,6 +90,13 @@ class PerfilController extends Controller
         return response()->json([
             'solicitud' => $solicitud ? new SolicitudFotoResource($solicitud) : null,
         ]);
+    }
+
+    public function destroy(ProfileDeleteRequest $request, PanelGestionService $gestion): JsonResponse
+    {
+        $gestion->desactivarCuentaPropia($request->user());
+
+        return response()->json(['message' => 'Su cuenta quedó inactiva. Sus datos se conservan.']);
     }
 
     public function quitarFoto(Request $request): JsonResponse

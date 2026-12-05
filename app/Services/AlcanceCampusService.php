@@ -17,11 +17,11 @@ class AlcanceCampusService
     {
         $id = $this->campusDe($actor, $pedido);
 
-        return $id === null ? $q : $q->where($columna, $id);
+        return $q->whereNotNull($columna)->where($columna, $id);
     }
 
     public function mismoCampus(User $actor, User $objetivo): bool
     {
-        return $actor->campus_id === $objetivo->campus_id;
+        return $actor->campus_id !== null && $actor->campus_id === $objetivo->campus_id;
     }
 }

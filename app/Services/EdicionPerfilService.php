@@ -45,7 +45,7 @@ class EdicionPerfilService
             }
 
             if ($cambios === []) {
-                throw ValidationException::withMessages(['general' => 'No cambiaste ningún dato.']);
+                throw ValidationException::withMessages(['general' => 'No cambió ningún dato.']);
             }
 
             $solicitud = SolicitudEdicionPerfil::create([
@@ -83,7 +83,7 @@ class EdicionPerfilService
         return SolicitudEdicionPerfil::query()
             ->with(['user.campus', 'user.carrera'])
             ->where('estado', $estado)
-            ->when($campusId, fn ($query) => $query->where('campus_id', $campusId))
+            ->where('campus_id', $campusId)
             ->whereNotNull('campus_id')
             ->orderBy('created_at')->orderBy('id')->paginate(15)->withQueryString();
     }
