@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Campus;
 use App\Models\Tutoria;
 use App\Models\TutoriaNoRealizada;
 use App\Models\User;
@@ -63,4 +64,42 @@ test('rechaza filtros invalidos', function () {
     $this->getJson('/api/v1/admin/no-realizadas?tipo=OTRO')->assertUnprocessable()->assertJsonValidationErrors('tipo');
     $this->getJson('/api/v1/admin/no-realizadas?desde=2026-11-20&hasta=2026-11-01')
         ->assertUnprocessable()->assertJsonValidationErrors('hasta');
+});
+
+test('admin marca una no realizada como revisada por API', function () {
+    $noRealizada = crearNoRealizada('NO_ASISTIO_TUTOR');
+    $admin = User::factory()->admin()->create();
+    Sanctum::actingAs($admin);
+
+    $this->postJson("/api/v1/admin/no-realizadas/{$noRealizada->id}/revisar")
+        ->assertOk()
+        ->assertJsonPath('data.id', $noRealizada->id)
+        ->assertJsonPath('data.revisado', true)
+        ->assertJsonPath('data.revisado_por.id', $admin->id);
+
+    expect($noRealizada->fresh()->revisado_por)->toBe($admin->id);
+
+    // Repetir no cambia nada y sigue respondiendo bien.
+    $this->postJson("/api/v1/admin/no-realizadas/{$noRealizada->id}/revisar")
+        ->assertOk()->assertJsonPath('data.revisado', true);
+});
+
+test('marcar revisada por API respeta permisos y campus', function () {
+    $noRealizada = crearNoRealizada('SIN_CONFIRMAR');
+
+    Sanctum::actingAs(User::factory()->create());
+    $this->postJson("/api/v1/admin/no-realizadas/{$noRealizada->id}/revisar")->assertForbidden();
+
+    Sanctum::actingAs(User::factory()->validador()->create());
+    $this->postJson("/api/v1/admin/no-realizadas/{$noRealizada->id}/revisar")->assertForbidden();
+
+    $otroCampus = Campus::where('nombre', '!=', 'San Isidro')->value('id')
+        ?? Campus::create(['nombre' => 'Otro campus'])->id;
+    Sanctum::actingAs(User::factory()->admin()->create(['campus_id' => $otroCampus]));
+    $this->postJson("/api/v1/admin/no-realizadas/{$noRealizada->id}/revisar")->assertNotFound();
+
+    Sanctum::actingAs(User::factory()->admin()->create());
+    $this->postJson('/api/v1/admin/no-realizadas/999999/revisar')->assertNotFound();
+
+    expect($noRealizada->fresh()->revisado_at)->toBeNull();
 });

@@ -155,6 +155,7 @@ Route::prefix('v1')->group(function () {
         Route::get('resumen', [ResumenController::class, 'show']);
         Route::get('evaluaciones', [PanelGestionController::class, 'evaluaciones']);
         Route::get('no-realizadas', [NoRealizadaAdminController::class, 'index']);
+        Route::post('no-realizadas/{noRealizada}/revisar', [NoRealizadaAdminController::class, 'revisar'])->whereNumber('noRealizada');
         Route::get('bitacora', [BitacoraAdminController::class, 'index']);
     });
 
