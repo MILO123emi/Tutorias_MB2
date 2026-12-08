@@ -7,7 +7,8 @@
 # sube como carpeta nueva en releases/. El .env y storage/ viven en shared/ y
 # no se tocan. El enlace "current" solo cambia si todo salió bien.
 #
-# Variables opcionales: APP_DIR, SSH_PORT, KEEP_RELEASES, PHP_FPM_SERVICE,
+# Variables opcionales: APP_DIR, SSH_PORT, KEEP_RELEASES, PHP_FPM_SERVICE (vacío = no recarga),
+# HEALTH_URL (por defecto http://127.0.0.1/up),
 # SKIP_TESTS=1, SKIP_BACKUP=1, ALLOW_DIRTY=1, LOCAL_VENDOR=1 (servidor sin internet).
 set -euo pipefail
 
@@ -16,7 +17,8 @@ ACCION="${2:-}"
 APP_DIR="${APP_DIR:-/var/www/tutorias}"
 SSH_PORT="${SSH_PORT:-22}"
 KEEP_RELEASES="${KEEP_RELEASES:-5}"
-PHP_FPM_SERVICE="${PHP_FPM_SERVICE:-php8.4-fpm}"
+PHP_FPM_SERVICE="${PHP_FPM_SERVICE-php8.4-fpm}"
+HEALTH_URL="${HEALTH_URL:-http://127.0.0.1/up}"
 SSH=(ssh -p "$SSH_PORT" -o ServerAliveInterval=30)
 
 cd "$(dirname "$0")/.."
@@ -36,7 +38,7 @@ if [[ -z "$ANTERIOR" ]]; then
     exit 1
 fi
 ln -sfn "$APP_DIR/$ANTERIOR" current.tmp && mv -Tf current.tmp current
-sudo /usr/bin/systemctl reload "$PHP_FPM_SERVICE"
+[[ -z "$PHP_FPM_SERVICE" ]] || sudo /usr/bin/systemctl reload "$PHP_FPM_SERVICE"
 php current/artisan queue:restart
 echo "Activa: $(basename "$ANTERIOR") ($(cat current/REVISION 2>/dev/null || echo 'sin revisión'))"
 echo "Ojo: las migraciones no se revierten. Si la versión nueva cambió tablas, revisalo antes de seguir."
@@ -68,7 +70,8 @@ fi
 
 echo "==> Compilando assets"
 [[ -d node_modules ]] || npm ci
-npm run build
+# El título de las pestañas sale de VITE_APP_NAME al compilar; no debe depender del .env de la laptop.
+VITE_APP_NAME="${VITE_APP_NAME:-Magnus Academy}" npm run build
 
 echo "==> Armando el paquete"
 TMP="$(mktemp -d)"
@@ -93,7 +96,7 @@ echo "==> Subiendo ($(du -h "$TMP/release.tgz" | cut -f1))"
 "${SSH[@]}" "$REMOTE" "mkdir -p '${APP_DIR}/releases/${RELEASE}' && tar -xzf - -C '${APP_DIR}/releases/${RELEASE}'" < "$TMP/release.tgz"
 
 echo "==> Activando la versión ${RELEASE} en el servidor"
-"${SSH[@]}" "$REMOTE" "APP_DIR='${APP_DIR}' RELEASE='${RELEASE}' KEEP_RELEASES='${KEEP_RELEASES}' PHP_FPM_SERVICE='${PHP_FPM_SERVICE}' LOCAL_VENDOR='${LOCAL_VENDOR:-0}' SKIP_BACKUP='${SKIP_BACKUP:-0}' bash -s" <<'REMOTE_SCRIPT'
+"${SSH[@]}" "$REMOTE" "APP_DIR='${APP_DIR}' RELEASE='${RELEASE}' KEEP_RELEASES='${KEEP_RELEASES}' PHP_FPM_SERVICE='${PHP_FPM_SERVICE}' LOCAL_VENDOR='${LOCAL_VENDOR:-0}' HEALTH_URL='${HEALTH_URL}' SKIP_BACKUP='${SKIP_BACKUP:-0}' bash -s" <<'REMOTE_SCRIPT'
 set -euo pipefail
 SHARED="$APP_DIR/shared"
 REL="$APP_DIR/releases/$RELEASE"
@@ -105,6 +108,8 @@ cd "$REL"
 ln -sfn "$SHARED/storage" storage
 ln -sfn "$SHARED/.env" .env
 ln -sfn ../storage/app/public public/storage
+# Límites de PHP por sitio (hosting sin acceso al pool de PHP-FPM).
+if [[ -f "$SHARED/.user.ini" ]]; then ln -sfn "$SHARED/.user.ini" public/.user.ini; fi
 mkdir -p bootstrap/cache
 chmod +x deploy/*.sh
 
@@ -130,10 +135,10 @@ php artisan migrate --force
 php artisan optimize
 
 ln -sfn "$REL" "$APP_DIR/current.tmp" && mv -Tf "$APP_DIR/current.tmp" "$APP_DIR/current"
-sudo /usr/bin/systemctl reload "$PHP_FPM_SERVICE"
+[[ -z "$PHP_FPM_SERVICE" ]] || sudo /usr/bin/systemctl reload "$PHP_FPM_SERVICE"
 php artisan queue:restart
 
-ESTADO="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1/up || true)"
+ESTADO="$(curl -s -o /dev/null -w '%{http_code}' "$HEALTH_URL" || true)"
 if [[ "$ESTADO" == "200" ]]; then
     echo "Salud: /up responde 200."
 else

@@ -64,14 +64,8 @@ class AppServiceProvider extends ServiceProvider
             app()->isProduction(),
         );
 
-        Password::defaults(fn (): ?Password => app()->isProduction()
-            ? Password::min(12)
-                ->mixedCase()
-                ->letters()
-                ->numbers()
-                ->symbols()
-            // Sin uncompromised(): consulta un servicio externo y el servidor de la universidad puede no tener salida a internet.
-            : null,
-        );
+        // Igual en todos los entornos: los formularios de la web y de la app piden "mínimo 8 caracteres".
+        // Sin uncompromised(): consulta un servicio externo y el servidor de la universidad puede no tener salida a internet.
+        Password::defaults(fn (): Password => Password::min(8));
     }
 }

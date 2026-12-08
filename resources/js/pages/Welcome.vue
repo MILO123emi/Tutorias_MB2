@@ -87,7 +87,11 @@ useMotion(root);
       class="contenedor flex flex-wrap items-center justify-between gap-4 border-t py-8 text-sm text-muted-foreground"
     >
       <span>Magnus Academy · Tutorías de becados</span
-      ><img src="/images/unicah.png" alt="UNICAH" class="h-20 w-auto object-contain" />
+      ><!-- El logo tiene letras azul oscuro: la tarjeta blanca lo deja legible en ambos temas. --><img
+        src="/images/logo-unicah.png"
+        alt="Universidad Católica de Honduras"
+        class="h-24 w-auto rounded-xl bg-white object-contain shadow-sm"
+      />
     </footer>
   </div>
 </template>
