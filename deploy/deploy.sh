@@ -7,7 +7,7 @@
 # sube como carpeta nueva en releases/. El .env y storage/ viven en shared/ y
 # no se tocan. El enlace "current" solo cambia si todo salió bien.
 #
-# Variables opcionales: APP_DIR, SSH_PORT, KEEP_RELEASES, PHP_FPM_SERVICE (vacío = no recarga),
+# Variables opcionales: APP_DIR, SSH_PORT, KEEP_RELEASES, PHP_FPM_SERVICE (vacío = vacía opcache por HTTP),
 # HEALTH_URL (por defecto http://127.0.0.1/up),
 # SKIP_TESTS=1, SKIP_BACKUP=1, ALLOW_DIRTY=1, LOCAL_VENDOR=1 (servidor sin internet).
 set -euo pipefail
@@ -25,8 +25,20 @@ cd "$(dirname "$0")/.."
 
 if [[ "$ACCION" == "--rollback" ]]; then
     echo "==> Volviendo a la versión anterior en ${REMOTE}"
-    "${SSH[@]}" "$REMOTE" "APP_DIR='${APP_DIR}' PHP_FPM_SERVICE='${PHP_FPM_SERVICE}' bash -s" <<'REMOTE_SCRIPT'
+    "${SSH[@]}" "$REMOTE" "APP_DIR='${APP_DIR}' PHP_FPM_SERVICE='${PHP_FPM_SERVICE}' HEALTH_URL='${HEALTH_URL}' bash -s" <<'REMOTE_SCRIPT'
 set -euo pipefail
+# Sin sudo no se recarga PHP-FPM: se vacía su opcache con un script temporal servido por el
+# propio sitio. Si no, FPM sigue ejecutando la versión anterior a través del enlace "current".
+recargar_php() {
+    if [[ -n "$PHP_FPM_SERVICE" ]]; then
+        sudo /usr/bin/systemctl reload "$PHP_FPM_SERVICE"
+        return
+    fi
+    local nombre="opcache-$(date +%s)-$RANDOM.php"
+    echo '<?php echo function_exists("opcache_reset") && opcache_reset() ? "ok" : "sin opcache";' > "$1/public/$nombre"
+    echo "Opcache de PHP-FPM: $(curl -s "${HEALTH_URL%/up}/$nombre" || echo 'sin respuesta')"
+    rm -f "$1/public/$nombre"
+}
 cd "$APP_DIR"
 ACTUAL="$(readlink -f current)"
 ANTERIOR="$(ls -1d releases/*/ | sed 's#/$##' | sort | while read -r r; do
@@ -38,7 +50,7 @@ if [[ -z "$ANTERIOR" ]]; then
     exit 1
 fi
 ln -sfn "$APP_DIR/$ANTERIOR" current.tmp && mv -Tf current.tmp current
-[[ -z "$PHP_FPM_SERVICE" ]] || sudo /usr/bin/systemctl reload "$PHP_FPM_SERVICE"
+recargar_php "$APP_DIR/current"
 php current/artisan queue:restart
 echo "Activa: $(basename "$ANTERIOR") ($(cat current/REVISION 2>/dev/null || echo 'sin revisión'))"
 echo "Ojo: las migraciones no se revierten. Si la versión nueva cambió tablas, revisalo antes de seguir."
@@ -98,6 +110,18 @@ echo "==> Subiendo ($(du -h "$TMP/release.tgz" | cut -f1))"
 echo "==> Activando la versión ${RELEASE} en el servidor"
 "${SSH[@]}" "$REMOTE" "APP_DIR='${APP_DIR}' RELEASE='${RELEASE}' KEEP_RELEASES='${KEEP_RELEASES}' PHP_FPM_SERVICE='${PHP_FPM_SERVICE}' LOCAL_VENDOR='${LOCAL_VENDOR:-0}' HEALTH_URL='${HEALTH_URL}' SKIP_BACKUP='${SKIP_BACKUP:-0}' bash -s" <<'REMOTE_SCRIPT'
 set -euo pipefail
+# Sin sudo no se recarga PHP-FPM: se vacía su opcache con un script temporal servido por el
+# propio sitio. Si no, FPM sigue ejecutando la versión anterior a través del enlace "current".
+recargar_php() {
+    if [[ -n "$PHP_FPM_SERVICE" ]]; then
+        sudo /usr/bin/systemctl reload "$PHP_FPM_SERVICE"
+        return
+    fi
+    local nombre="opcache-$(date +%s)-$RANDOM.php"
+    echo '<?php echo function_exists("opcache_reset") && opcache_reset() ? "ok" : "sin opcache";' > "$1/public/$nombre"
+    echo "Opcache de PHP-FPM: $(curl -s "${HEALTH_URL%/up}/$nombre" || echo 'sin respuesta')"
+    rm -f "$1/public/$nombre"
+}
 SHARED="$APP_DIR/shared"
 REL="$APP_DIR/releases/$RELEASE"
 
@@ -135,7 +159,7 @@ php artisan migrate --force
 php artisan optimize
 
 ln -sfn "$REL" "$APP_DIR/current.tmp" && mv -Tf "$APP_DIR/current.tmp" "$APP_DIR/current"
-[[ -z "$PHP_FPM_SERVICE" ]] || sudo /usr/bin/systemctl reload "$PHP_FPM_SERVICE"
+recargar_php "$REL"
 php artisan queue:restart
 
 ESTADO="$(curl -s -o /dev/null -w '%{http_code}' "$HEALTH_URL" || true)"
