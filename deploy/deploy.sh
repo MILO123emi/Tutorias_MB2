@@ -34,10 +34,14 @@ recargar_php() {
         sudo /usr/bin/systemctl reload "$PHP_FPM_SERVICE"
         return
     fi
-    local nombre="opcache-$(date +%s)-$RANDOM.php"
-    echo '<?php echo function_exists("opcache_reset") && opcache_reset() ? "ok" : "sin opcache";' > "$1/public/$nombre"
-    echo "Opcache de PHP-FPM: $(curl -s "${HEALTH_URL%/up}/$nombre" || echo 'sin respuesta')"
-    rm -f "$1/public/$nombre"
+    # Nombre y clave aleatorios de un solo uso; el archivo vive solo durante esta llamada.
+    local nombre clave archivo
+    nombre="opcache-$(openssl rand -hex 16).php"
+    clave="$(openssl rand -hex 16)"
+    archivo="$1/public/$nombre"
+    printf '<?php if (($_GET["k"] ?? "") !== "%s") { http_response_code(404); exit; } echo function_exists("opcache_reset") && opcache_reset() ? "ok" : "sin opcache";' "$clave" > "$archivo"
+    echo "Opcache de PHP-FPM: $(curl -s --max-time 15 "${HEALTH_URL%/up}/$nombre?k=$clave" || echo 'sin respuesta')"
+    rm -f "$archivo"
 }
 cd "$APP_DIR"
 ACTUAL="$(readlink -f current)"
@@ -117,10 +121,14 @@ recargar_php() {
         sudo /usr/bin/systemctl reload "$PHP_FPM_SERVICE"
         return
     fi
-    local nombre="opcache-$(date +%s)-$RANDOM.php"
-    echo '<?php echo function_exists("opcache_reset") && opcache_reset() ? "ok" : "sin opcache";' > "$1/public/$nombre"
-    echo "Opcache de PHP-FPM: $(curl -s "${HEALTH_URL%/up}/$nombre" || echo 'sin respuesta')"
-    rm -f "$1/public/$nombre"
+    # Nombre y clave aleatorios de un solo uso; el archivo vive solo durante esta llamada.
+    local nombre clave archivo
+    nombre="opcache-$(openssl rand -hex 16).php"
+    clave="$(openssl rand -hex 16)"
+    archivo="$1/public/$nombre"
+    printf '<?php if (($_GET["k"] ?? "") !== "%s") { http_response_code(404); exit; } echo function_exists("opcache_reset") && opcache_reset() ? "ok" : "sin opcache";' "$clave" > "$archivo"
+    echo "Opcache de PHP-FPM: $(curl -s --max-time 15 "${HEALTH_URL%/up}/$nombre?k=$clave" || echo 'sin respuesta')"
+    rm -f "$archivo"
 }
 SHARED="$APP_DIR/shared"
 REL="$APP_DIR/releases/$RELEASE"
