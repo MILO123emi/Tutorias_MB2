@@ -3,11 +3,14 @@ import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { Search } from "@lucide/vue";
 import BotonMarca from "@/components/magnus/BotonMarca.vue";
 import CampoMarca from "@/components/magnus/CampoMarca.vue";
+import FechasListado from "@/components/magnus/FechasListado.vue";
+import SelectMarca from "@/components/magnus/SelectMarca.vue";
 
 // Lista de 5 en 5 con buscador. Pide los datos al servidor cada vez que cambia la búsqueda,
 // la página o `version` (sube cuando se crea, edita o elimina algo).
 const props = defineProps({
     url: { type: String, required: true },
+    carreras: { type: Array, default: () => [] },
     etiqueta: { type: String, default: "Buscar por nombre o código" },
     // Si es true, cada fila es un botón que avisa cuál se eligió.
     elegible: Boolean,
@@ -20,11 +23,21 @@ const emit = defineEmits(["elegir"]);
 // Las clases traen su carrera; las carreras traen cuántas clases tienen.
 const detalle = (fila) => {
     if (fila.carrera) return fila.carrera.nombre;
-    if (typeof fila.materias_count === "number") return `${fila.materias_count} ${fila.materias_count === 1 ? "clase" : "clases"}`;
-    return "";
+    if (typeof fila.materias_count === "number") return [fila.facultad, `${fila.materias_count} ${fila.materias_count === 1 ? "clase" : "clases"}`].filter(Boolean).join(" · ");
+    return "General";
 };
 
 const texto = ref("");
+// Vacío = alfabético; "desc" y "asc" ordenan por fecha de alta.
+const orden = ref("");
+const carrera = ref("");
+const desde = ref("");
+const hasta = ref("");
+const opcionesOrden = [
+    { title: "Por nombre (A-Z)", value: "" },
+    { title: "Más recientes", value: "desc" },
+    { title: "Más antiguos", value: "asc" },
+];
 const pagina = ref(1);
 const filas = ref([]);
 const ultimaPagina = ref(1);
@@ -40,6 +53,10 @@ async function cargar() {
     fallo.value = false;
     const parametros = new URLSearchParams({ page: String(pagina.value) });
     if (texto.value.trim()) parametros.set("buscar", texto.value.trim());
+    if (orden.value) parametros.set("orden", orden.value);
+    if (carrera.value) parametros.set("carrera_id", carrera.value);
+    if (desde.value) parametros.set("desde", desde.value);
+    if (hasta.value) parametros.set("hasta", hasta.value);
     try {
         const respuesta = await fetch(`${props.url}?${parametros}`, {
             headers: { Accept: "application/json", "X-Requested-With": "XMLHttpRequest" },
@@ -69,6 +86,10 @@ watch(texto, () => {
         cargar();
     }, 300);
 });
+watch([orden, carrera, desde, hasta], () => {
+    pagina.value = 1;
+    cargar();
+});
 watch([pagina, () => props.version], cargar);
 onMounted(cargar);
 onBeforeUnmount(() => clearTimeout(espera));
@@ -80,7 +101,16 @@ onBeforeUnmount(() => clearTimeout(espera));
             <Search :size="16" class="pointer-events-none absolute left-3 top-[42px] text-muted-foreground" aria-hidden="true" />
             <CampoMarca v-model="texto" :label="etiqueta" type="search" maxlength="120" class="[&_input]:pl-9" />
         </div>
+        <SelectMarca
+            :model-value="orden"
+            label="Orden"
+            hide-label
+            :items="opcionesOrden"
+            @update:model-value="orden = $event ?? ''"
+        />
 
+        <SelectMarca v-if="url.includes('clases')" v-model="carrera" label="Carrera" :items="[{ title: 'Todas las carreras', value: '' }, { title: 'Generales', value: 'generales' }, ...carreras.map((c) => ({ title: c.nombre, value: String(c.id) }))]" />
+        <FechasListado :desde="desde" :hasta="hasta" @cambiar="desde = $event.desde; hasta = $event.hasta" />
         <p v-if="fallo" role="alert" class="campo-error">
             No se pudo cargar la lista. Intente de nuevo.
             <button type="button" class="font-bold underline" @click="cargar">Reintentar</button>

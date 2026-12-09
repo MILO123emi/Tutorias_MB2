@@ -35,7 +35,8 @@ class RecuperacionController extends Controller
         }
 
         return response()->json([
-            'message' => 'Si el correo tiene una cuenta, le enviamos un código para recuperarla.',
+            'message' => CodigoVerificacionService::mensajeEnviado($correo),
+            'correo' => $correo,
         ]);
     }
 

@@ -11,12 +11,13 @@ import {
     ComboboxRoot,
     ComboboxViewport,
 } from "reka-ui";
-import { Label } from "@/components/ui/label";
+import EtiquetaCampo from "@/components/magnus/EtiquetaCampo.vue";
 
 // Selector con buscador para listas largas (carreras): escribir filtra las opciones.
 const props = defineProps({
     modelValue: [Number, String],
     label: String,
+    required: Boolean,
     // Cada opción: { id, titulo }
     items: { type: Array, default: () => [] },
     placeholder: { type: String, default: "Escriba para buscar…" },
@@ -44,7 +45,7 @@ const elegir = (valor) => {
 
 <template>
     <div class="campo">
-        <Label :for="id">{{ label }}</Label>
+        <EtiquetaCampo :for="id" :required="required">{{ label }}</EtiquetaCampo>
         <ComboboxRoot
             :model-value="modelValue ?? undefined"
             ignore-filter
@@ -59,6 +60,8 @@ const elegir = (valor) => {
                     class="min-h-11 min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none"
                     :display-value="tituloDe"
                     :placeholder="placeholder"
+                    :required="required"
+                    :aria-required="required || undefined"
                     :aria-invalid="!!errorMessages"
                     :aria-describedby="errorMessages ? `${id}-error` : undefined"
                 />

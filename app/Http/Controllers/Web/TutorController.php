@@ -9,6 +9,7 @@ use App\Http\Resources\DisponibilidadResource;
 use App\Http\Resources\TutoriaResource;
 use App\Services\ConsultaWebService;
 use App\Services\DisponibilidadService;
+use App\Services\Listado;
 use App\Services\MateriasTutorService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,7 +37,7 @@ class TutorController extends Controller
     public function agenda(Request $request, ConsultaWebService $consultas): InertiaResponse
     {
         $datos = $request->validate(['tipo' => ['nullable', Rule::in(['hoy', 'proximas', 'historial'])]]);
-        $items = TutoriaResource::collection($consultas->agenda($request->user(), $datos['tipo'] ?? 'hoy'));
+        $items = TutoriaResource::collection($consultas->agenda($request->user(), $datos['tipo'] ?? 'hoy', Listado::desde($request)));
         $items->collection->each->conContacto();
 
         return Inertia::render('tutor/AgendaView', ['tutorias' => $items, 'tipo' => $datos['tipo'] ?? 'hoy']);
@@ -44,7 +45,10 @@ class TutorController extends Controller
 
     public function horarios(Request $request, DisponibilidadService $servicio): InertiaResponse
     {
-        return Inertia::render('tutor/HorariosView', ['bloques' => DisponibilidadResource::collection($servicio->obtener($request->user()))]);
+        return Inertia::render('tutor/HorariosView', [
+            'bloques' => DisponibilidadResource::collection($servicio->obtener($request->user())),
+            'reservas' => (object) $servicio->reservasActivasPorBloque($request->user()),
+        ]);
     }
 
     public function guardarHorarios(GuardarDisponibilidadRequest $request, DisponibilidadService $servicio): RedirectResponse

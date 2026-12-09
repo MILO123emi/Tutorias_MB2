@@ -1,4 +1,5 @@
 <script setup>
+import NotaFormulario from "@/components/magnus/NotaFormulario.vue";
 import { nextTick, ref } from "vue";
 import { router, useForm, usePage } from "@inertiajs/vue3";
 import BandaMarca from "@/components/magnus/BandaMarca.vue";
@@ -11,9 +12,13 @@ import EmptyState from "@/components/EmptyState.vue";
 import PaginacionPanel from "@/components/PaginacionPanel.vue";
 import UserAvatar from "@/components/UserAvatar.vue";
 import { ESTADOS, nombreCategoria } from "@/lib/buzon";
+import FiltroLista from "@/components/magnus/FiltroLista.vue";
+import { useFiltrosLista } from "@/composables/useFiltrosLista";
 
 const props = defineProps({ sugerencias: Object, estado: String, tipo: String });
 const page = usePage();
+const lista = useFiltrosLista({ ordenPorDefecto: "asc" });
+const tomando = ref(null);
 const estados = [
   { value: "ABIERTA", title: "Nuevas" },
   { value: "EN_REVISION", title: "En revisión" },
@@ -30,12 +35,15 @@ const citar = ref({ abierto: false, citado: null, tutoriaId: null });
 let botonOrigen;
 
 function filtrar(cambios) {
-  const filtros = { estado: props.estado, tipo: props.tipo, ...cambios };
+  // Se conservan la búsqueda y el orden de la URL.
+  const actual = Object.fromEntries(new URL(page.url, "http://x").searchParams);
+  delete actual.page;
+  const filtros = { ...actual, estado: props.estado, tipo: props.tipo, ...cambios };
   router.get("/admin/buzon", Object.fromEntries(Object.entries(filtros).filter(([, v]) => v)), { preserveScroll: true });
 }
 
 function tomar(id) {
-  router.post(`/admin/buzon/${id}/tomar`, {}, { preserveScroll: true });
+  router.post(`/admin/buzon/${id}/tomar`, {}, { preserveScroll: true, onStart: () => (tomando.value = id), onFinish: () => (tomando.value = null) });
 }
 
 function abrirRespuesta(sugerencia, evento) {
@@ -87,6 +95,16 @@ const fecha = (iso) => new Date(iso).toLocaleString("es-HN", { timeZone: "Americ
       </div>
     </div>
     <p v-if="page.props.errors?.general" role="alert" class="campo-error mb-4">{{ page.props.errors.general }}</p>
+    <FiltroLista
+      :buscar="lista.buscar.value"
+      :orden="lista.orden.value"
+      etiqueta="Buscar en el buzón"
+      placeholder="Buscar por asunto, texto o autor"
+      :opciones="[{ title: 'Más recientes', value: 'desc' }, { title: 'Más antiguos', value: 'asc' }]"
+      @buscar="lista.alEscribir"
+      @orden="lista.alOrdenar"
+        :desde="lista.desde.value" :hasta="lista.hasta.value" @fechas="lista.alFechas"
+    />
     <p class="mb-4 font-semibold" aria-live="polite">{{ sugerencias.meta?.total || 0 }} {{ sugerencias.meta?.total === 1 ? "envío" : "envíos" }}</p>
     <section v-if="sugerencias.data.length" class="grilla" aria-label="Envíos del buzón">
       <article v-for="s in sugerencias.data" :key="s.id" class="tarjeta flex min-w-0 flex-col p-5" data-enter>
@@ -115,21 +133,22 @@ const fecha = (iso) => new Date(iso).toLocaleString("es-HN", { timeZone: "Americ
         </div>
         <div v-if="s.estado !== 'CERRADA'" class="mt-auto flex flex-wrap gap-2 pt-4">
           <BotonMarca @click="abrirRespuesta(s, $event)">Responder</BotonMarca>
-          <BotonMarca v-if="s.estado === 'ABIERTA'" variante="contorno" @click="tomar(s.id)">Tomar en revisión</BotonMarca>
+          <BotonMarca v-if="s.estado === 'ABIERTA'" variante="contorno" :cargando="tomando === s.id" @click="tomar(s.id)">Tomar en revisión</BotonMarca>
           <BotonMarca variante="contorno" @click="abrirCita(s.autor, s.tutoria?.id ?? null)">Citar al autor</BotonMarca>
           <BotonMarca v-if="contraparte(s)" variante="contorno" @click="abrirCita(contraparte(s), s.tutoria.id)">Citar a {{ contraparte(s).name }}</BotonMarca>
         </div>
       </article>
     </section>
-    <EmptyState v-else mascota="pulgar" :texto="estado === 'CERRADA' ? 'Todavía no hay envíos respondidos.' : 'No hay envíos pendientes en el buzón.'" />
+    <EmptyState v-else mascota="pulgar" :texto="lista.hayFiltros() ? 'No se encontraron envíos con esa búsqueda.' : estado === 'CERRADA' ? 'Todavía no hay envíos respondidos.' : 'No hay envíos pendientes en el buzón.'" />
     <PaginacionPanel :links="sugerencias.meta?.links" />
   </section>
   <DialogoMarca :model-value="!!seleccionada" titulo="Responder" :descripcion="seleccionada ? `${seleccionada.autor.name}: ${seleccionada.asunto}` : ''" @update:model-value="!$event && cerrarRespuesta()">
     <form class="space-y-4" @submit.prevent="responder">
+      <NotaFormulario />
       <CampoMarca v-model="form.respuesta" textarea label="Respuesta" rows="5" minlength="10" maxlength="2000" required :error-messages="form.errors.respuesta" hint="La persona la verá en la app y la recibirá por correo. Entre 10 y 2000 caracteres." />
       <div class="acciones-dialogo">
         <BotonMarca type="button" variante="contorno" @click="cerrarRespuesta">Volver</BotonMarca>
-        <BotonMarca type="submit" :disabled="form.processing">{{ form.processing ? "Enviando…" : "Enviar respuesta" }}</BotonMarca>
+        <BotonMarca type="submit" :cargando="form.processing">{{ form.processing ? "Enviando…" : "Enviar respuesta" }}</BotonMarca>
       </div>
     </form>
   </DialogoMarca>

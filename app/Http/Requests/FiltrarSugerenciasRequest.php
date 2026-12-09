@@ -17,6 +17,11 @@ class FiltrarSugerenciasRequest extends FormRequest
     public function rules(): array
     {
         return [
+            // Búsqueda y orden por fecha; si el valor no sirve, el servicio lo ignora.
+            'buscar' => ['nullable'],
+            'orden' => ['nullable'],
+            'desde' => ['nullable'],
+            'hasta' => ['nullable'],
             'estado' => ['sometimes', Rule::in(Sugerencia::ESTADOS)],
             'tipo' => ['nullable', Rule::in(Sugerencia::TIPOS)],
             'campus_id' => [$this->user()->esAdminPrincipal() ? 'nullable' : 'prohibited', 'nullable', 'integer', 'exists:campus,id'],

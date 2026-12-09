@@ -1,15 +1,20 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Admin\ReporteController;
 use App\Http\Controllers\Auth\RegistroController;
 use App\Http\Controllers\Web\AdminController;
 use App\Http\Controllers\Web\AvisoController;
+use App\Http\Controllers\Web\AyudaController;
 use App\Http\Controllers\Web\BuzonController;
+use App\Http\Controllers\Web\CampusController;
 use App\Http\Controllers\Web\CatalogoController;
+use App\Http\Controllers\Web\CorreoCuentaController;
 use App\Http\Controllers\Web\CuentaController;
 use App\Http\Controllers\Web\EstudianteController;
 use App\Http\Controllers\Web\GestionPanelController;
 use App\Http\Controllers\Web\TutorController as WebTutorController;
 use App\Http\Controllers\Web\UsuariosController;
+use App\Services\ReporteService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -25,9 +30,20 @@ Route::middleware('guest')->group(function () {
     Route::post('registro/completar', [RegistroController::class, 'completar'])->name('registro.completar.store');
 });
 
-Route::middleware(['auth', 'cuenta.activa'])->get('/cuenta/revision', [CuentaController::class, 'revision'])->name('cuenta.revision');
-Route::middleware(['auth', 'cuenta.activa'])->post('/cuenta/reenviar-revision', [CuentaController::class, 'reenviar'])->name('cuenta.reenviar');
-Route::middleware(['auth', 'cuenta.activa', 'cuenta.aprobada'])->group(function () {
+// Confirmación anual del correo: sirve aunque el correo ya esté vencido.
+Route::middleware(['auth', 'cuenta.activa'])->prefix('cuenta/correo')->group(function () {
+    Route::get('/', [CorreoCuentaController::class, 'mostrar'])->name('cuenta.correo');
+    Route::post('enviar-codigo', [CorreoCuentaController::class, 'enviarCodigo'])->middleware('throttle:6,1')->name('cuenta.correo.enviar-codigo');
+    Route::post('verificar', [CorreoCuentaController::class, 'verificar'])->middleware('throttle:10,1')->name('cuenta.correo.verificar');
+});
+
+// Ayuda y descarga de la app Android (públicas)
+Route::get('ayuda', [AyudaController::class, 'index'])->name('ayuda');
+Route::get('descargar-app', [AyudaController::class, 'descargarApp'])->name('descargar-app');
+
+Route::middleware(['auth', 'cuenta.activa', 'correo.vigente'])->get('/cuenta/revision', [CuentaController::class, 'revision'])->name('cuenta.revision');
+Route::middleware(['auth', 'cuenta.activa', 'correo.vigente'])->post('/cuenta/reenviar-revision', [CuentaController::class, 'reenviar'])->name('cuenta.reenviar');
+Route::middleware(['auth', 'cuenta.activa', 'correo.vigente', 'cuenta.aprobada'])->group(function () {
     Route::middleware('estudiante')->group(function () {
         Route::get('/estudiante/explorar', [EstudianteController::class, 'explorar'])->name('estudiante.explorar');
         Route::get('/estudiante/tutores/{id}', [EstudianteController::class, 'tutor'])->whereNumber('id')->name('estudiante.tutor');
@@ -69,6 +85,7 @@ Route::middleware(['auth', 'cuenta.activa', 'cuenta.aprobada'])->group(function 
         Route::get('/bitacora', [AdminController::class, 'bitacora'])->name('admin.bitacora');
         Route::get('/usuarios', [UsuariosController::class, 'index'])->name('admin.usuarios');
         Route::get('/usuarios/{user}/tutorias-completadas', [UsuariosController::class, 'tutoriasCompletadas'])->whereNumber('user')->name('admin.usuarios.tutorias-completadas');
+        Route::get('/reportes/{tipo}', [ReporteController::class, 'show'])->where('tipo', ReporteService::TIPOS_RUTA)->name('admin.reportes');
     });
 
     Route::middleware('validador')->prefix('admin')->group(function () {
@@ -93,10 +110,19 @@ Route::middleware(['auth', 'cuenta.activa', 'cuenta.aprobada'])->group(function 
         Route::post('/administradores', [GestionPanelController::class, 'crear'])->name('admin.administradores.crear');
         Route::delete('/administradores/{user}', [GestionPanelController::class, 'desactivarAdmin'])->middleware('admin.principal')->whereNumber('user')->name('admin.administradores.desactivar');
         Route::post('/administradores/{user}/activar', [GestionPanelController::class, 'activarAdmin'])->middleware('admin.principal')->whereNumber('user')->name('admin.administradores.activar');
+        Route::post('/administradores/{user}/principal', [GestionPanelController::class, 'cambiarPrincipal'])->middleware('admin.principal')->whereNumber('user')->name('admin.administradores.principal');
+        // Campus del sistema: solo el admin principal.
+        Route::middleware('admin.principal')->prefix('campus')->group(function () {
+            Route::get('/', [CampusController::class, 'index'])->name('admin.campus');
+            Route::post('/', [CampusController::class, 'store'])->name('admin.campus.crear');
+            Route::put('/{campus}', [CampusController::class, 'update'])->whereNumber('campus')->name('admin.campus.actualizar');
+        });
         // "Agregar clases": catálogo de clases y carreras, solo del admin principal.
         Route::middleware('admin.principal')->prefix('catalogo')->group(function () {
             Route::get('/', [CatalogoController::class, 'index'])->name('admin.catalogo');
             Route::get('/clases', [CatalogoController::class, 'clases'])->name('admin.catalogo.clases');
+            Route::get('/clases/plantilla', [CatalogoController::class, 'plantilla'])->name('admin.catalogo.clases.plantilla');
+            Route::post('/clases/importar', [CatalogoController::class, 'importar'])->name('admin.catalogo.clases.importar');
             Route::post('/clases', [CatalogoController::class, 'crearClase'])->name('admin.catalogo.clases.crear');
             Route::put('/clases/{materia}', [CatalogoController::class, 'editarClase'])->whereNumber('materia')->name('admin.catalogo.clases.editar');
             Route::delete('/clases/{materia}', [CatalogoController::class, 'eliminarClase'])->whereNumber('materia')->name('admin.catalogo.clases.eliminar');

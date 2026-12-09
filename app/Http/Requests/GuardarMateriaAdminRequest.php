@@ -12,6 +12,7 @@ class GuardarMateriaAdminRequest extends FormRequest
         $this->merge([
             'codigo' => is_string($this->codigo) ? mb_strtoupper(trim($this->codigo)) : $this->codigo,
             'nombre' => is_string($this->nombre) ? trim($this->nombre) : $this->nombre,
+            'carrera_id' => $this->input('carrera_id'),
         ]);
     }
 
@@ -27,7 +28,7 @@ class GuardarMateriaAdminRequest extends FormRequest
                 // La base ya impide repetir el nombre dentro de una carrera.
                 Rule::unique('materias', 'nombre')->where('carrera_id', $this->input('carrera_id'))->ignore($actual),
             ],
-            'carrera_id' => ['required', 'integer', 'exists:carreras,id'],
+            'carrera_id' => ['nullable', 'integer', 'exists:carreras,id'],
         ];
     }
 

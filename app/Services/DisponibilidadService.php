@@ -36,6 +36,28 @@ class DisponibilidadService
         }, 3);
     }
 
+    /**
+     * Reservas confirmadas de hoy en adelante por bloque semanal, con la clave "dia:hora".
+     * Quitar un bloque no las cancela: solo evita reservas nuevas.
+     *
+     * @return array<string, int>
+     */
+    public function reservasActivasPorBloque(User $tutor): array
+    {
+        $cuenta = [];
+        $tutorias = Tutoria::where('tutor_id', $tutor->id)
+            ->where('estado', 'CONFIRMADA')
+            ->whereDate('fecha', '>=', CarbonImmutable::today(config('app.timezone'))->toDateString())
+            ->get(['fecha', 'hora_inicio']);
+
+        foreach ($tutorias as $tutoria) {
+            $clave = $tutoria->fecha->isoWeekday().':'.$tutoria->hora_inicio;
+            $cuenta[$clave] = ($cuenta[$clave] ?? 0) + 1;
+        }
+
+        return $cuenta;
+    }
+
     public function validarFecha(string $fecha): CarbonImmutable
     {
         $dia = CarbonImmutable::createFromFormat('!Y-m-d', $fecha, config('app.timezone'));

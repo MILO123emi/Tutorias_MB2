@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NotaFormulario from "@/components/magnus/NotaFormulario.vue";
 import { computed, onBeforeUnmount, ref } from "vue";
 import { ImagePlus } from "@lucide/vue";
 import { router, useForm, usePage } from "@inertiajs/vue3";
@@ -28,7 +29,7 @@ const props = defineProps<{
 }>();
 
 const phoneForm = useForm({ telefono: user.value.telefono || "" });
-const adminForm = useForm({ name: user.value.name, telefono: user.value.telefono || "" });
+const adminForm = useForm({ name: user.value.name, telefono: user.value.telefono || "", campus_id: user.value.campus?.id ?? user.value.campus_id ?? null });
 const edicionForm = useForm({
   name: user.value.name || "",
   numero_cuenta: user.value.numero_cuenta || "",
@@ -76,6 +77,7 @@ const carreraNombre = computed(() => user.value.carrera?.nombre || props.carrera
       <p v-if="user.rol !== 'ADMIN' && props.fotoSolicitud?.estado === 'PENDIENTE'" role="status">Su foto está en revisión.</p>
       <p v-if="user.rol !== 'ADMIN' && props.fotoSolicitud?.estado === 'RECHAZADA'" role="alert">La foto fue rechazada: {{ props.fotoSolicitud.motivo_rechazo }}</p>
       <form class="flex flex-col gap-4 sm:flex-row sm:items-center" @submit.prevent="subirFoto">
+      <NotaFormulario />
         <figure class="flex shrink-0 flex-col items-center gap-1">
           <img v-if="vistaPrevia || user.foto_url" :src="vistaPrevia || String(user.foto_url)" :alt="vistaPrevia ? 'Vista previa de la foto nueva' : 'Foto de perfil actual'" class="h-24 w-24 rounded-full border object-cover" />
           <span v-else class="flex h-24 w-24 items-center justify-center rounded-full border border-dashed text-muted-foreground" aria-hidden="true"><ImagePlus :size="28" /></span>
@@ -115,13 +117,16 @@ const carreraNombre = computed(() => user.value.carrera?.nombre || props.carrera
       </dl>
 
       <form v-if="user.rol === 'ADMIN'" class="space-y-4" @submit.prevent="guardarAdmin">
-        <CampoMarca v-model="adminForm.name" label="Nombre" required maxlength="255" :error-messages="adminForm.errors.name" />
-        <CampoMarca v-model="adminForm.telefono" label="Teléfono" inputmode="numeric" maxlength="8" :error-messages="adminForm.errors.telefono" />
-        <BotonMarca type="submit" :disabled="adminForm.processing">Guardar cambios</BotonMarca>
+      <NotaFormulario />
+        <CampoMarca v-model="adminForm.name" label="Nombre completo" required maxlength="255" :error-messages="adminForm.errors.name" />
+        <CampoMarca required v-model="adminForm.telefono" label="Teléfono" inputmode="numeric" maxlength="9" hint="8 dígitos, por ejemplo 9988-7766" :error-messages="adminForm.errors.telefono" />
+        <SelectMarca required v-model="adminForm.campus_id" label="Campus" :items="props.campus" item-title="nombre" item-value="id" :error-messages="adminForm.errors.campus_id" />
+        <BotonMarca type="submit" :cargando="adminForm.processing">Guardar cambios</BotonMarca>
       </form>
       <form v-else-if="user.rol === 'ESTUDIANTE'" class="space-y-4" @submit.prevent="guardarTelefono">
-        <CampoMarca v-model="phoneForm.telefono" label="Teléfono" inputmode="numeric" maxlength="8" :error-messages="phoneForm.errors.telefono" />
-        <BotonMarca type="submit" :disabled="phoneForm.processing">Guardar teléfono</BotonMarca>
+      <NotaFormulario />
+        <CampoMarca required v-model="phoneForm.telefono" label="Teléfono" inputmode="numeric" maxlength="9" hint="8 dígitos, por ejemplo 9988-7766" :error-messages="phoneForm.errors.telefono" />
+        <BotonMarca type="submit" :cargando="phoneForm.processing">Guardar teléfono</BotonMarca>
       </form>
     </section>
 
@@ -134,16 +139,17 @@ const carreraNombre = computed(() => user.value.carrera?.nombre || props.carrera
       </div>
       <p v-else-if="props.ultimaEdicion?.estado === 'APROBADA'" role="status">Su última solicitud fue aprobada.</p>
       <form class="space-y-4" @submit.prevent="solicitar">
+      <NotaFormulario />
         <div class="grid gap-4 sm:grid-cols-2">
-          <CampoMarca v-model="edicionForm.name" label="Nombre" maxlength="255" :error-messages="edicionForm.errors.name" />
-          <CampoMarca v-model="edicionForm.numero_cuenta" label="Número de cuenta" inputmode="numeric" maxlength="13" :error-messages="edicionForm.errors.numero_cuenta" />
-          <SelectMarca v-model="edicionForm.carrera_id" label="Carrera" :items="props.carreras" item-title="nombre" item-value="id" :error-messages="edicionForm.errors.carrera_id" />
-          <SelectMarca v-model="edicionForm.campus_id" label="Campus" :items="props.campus" item-title="nombre" item-value="id" :error-messages="edicionForm.errors.campus_id" />
+          <CampoMarca required v-model="edicionForm.name" label="Nombre completo" maxlength="255" :error-messages="edicionForm.errors.name" />
+          <CampoMarca required v-model="edicionForm.numero_cuenta" label="Número de cuenta" inputmode="numeric" maxlength="13" :error-messages="edicionForm.errors.numero_cuenta" />
+          <SelectMarca required v-model="edicionForm.carrera_id" label="Carrera" :items="props.carreras" item-title="nombre" item-value="id" :error-messages="edicionForm.errors.carrera_id" />
+          <SelectMarca required v-model="edicionForm.campus_id" label="Campus" :items="props.campus" item-title="nombre" item-value="id" :error-messages="edicionForm.errors.campus_id" />
         </div>
         <CampoMarca v-model="edicionForm.motivo" textarea label="Motivo" rows="3" minlength="10" maxlength="500" required :error-messages="edicionForm.errors.motivo" hint="Escriba entre 10 y 500 caracteres." />
         <p v-if="errorGeneral" role="alert" class="campo-error">{{ errorGeneral }}</p>
         <p class="text-sm text-muted-foreground">Un administrador revisará su solicitud.</p>
-        <BotonMarca type="submit" :disabled="props.edicionPendiente || edicionForm.processing">Solicitar cambio</BotonMarca>
+        <BotonMarca type="submit" :cargando="edicionForm.processing" :disabled="props.edicionPendiente || undefined">Solicitar cambio</BotonMarca>
       </form>
     </section>
 

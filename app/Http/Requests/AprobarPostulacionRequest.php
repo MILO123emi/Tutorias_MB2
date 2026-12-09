@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Materia;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -24,7 +25,7 @@ class AprobarPostulacionRequest extends FormRequest
 
         return [
             'materias' => ['sometimes', 'array', 'min:1', 'max:10'],
-            'materias.*' => ['required', 'integer', 'distinct', Rule::exists('materias', 'id')->where('carrera_id', $carreraId)],
+            'materias.*' => ['required', 'integer', 'distinct', Rule::in(Materia::paraCarrera($carreraId)->pluck('id')->all())],
             'estado' => ['prohibited'], 'user_id' => ['prohibited'], 'aprobado_por' => ['prohibited'],
             'fecha_aprobacion' => ['prohibited'], 'motivo_rechazo' => ['prohibited'],
         ];
@@ -33,6 +34,6 @@ class AprobarPostulacionRequest extends FormRequest
     /** @return array<string, string> */
     public function messages(): array
     {
-        return ['materias.*.exists' => 'Solo puede asignar materias de la carrera del postulante.'];
+        return ['materias.*.in' => 'Solo puede asignar materias de la carrera del postulante o generales.'];
     }
 }

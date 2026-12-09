@@ -1,4 +1,5 @@
 <script setup>
+import NotaFormulario from "@/components/magnus/NotaFormulario.vue";
 import { reactive } from "vue";
 import { router } from "@inertiajs/vue3";
 import BandaMarca from "@/components/magnus/BandaMarca.vue";
@@ -8,6 +9,9 @@ import EstadoVacio from "@/components/magnus/EstadoVacio.vue";
 import ListaAnimada from "@/components/magnus/ListaAnimada.vue";
 import CargaLista from "@/components/magnus/CargaLista.vue";
 import PaginacionPanel from "@/components/PaginacionPanel.vue";
+import FiltroLista from "@/components/magnus/FiltroLista.vue";
+import ExportarBotones from "@/components/magnus/ExportarBotones.vue";
+import { useFiltrosLista } from "@/composables/useFiltrosLista";
 
 const props = defineProps({
     evaluaciones: Object,
@@ -15,6 +19,7 @@ const props = defineProps({
     filtros: Object,
     tutores: Array,
 });
+const lista = useFiltrosLista({ ordenPorDefecto: "desc" });
 const form = reactive({
     tutor_id: props.filtros?.tutor_id ?? "",
     puntuacion: props.filtros?.puntuacion ?? "",
@@ -23,7 +28,7 @@ const form = reactive({
 const filtrar = () =>
     router.get(
         "/admin/evaluaciones",
-        Object.fromEntries(Object.entries(form).filter(([, value]) => value !== "")),
+        { ...Object.fromEntries(Object.entries(form).filter(([, value]) => value !== "")), ...lista.parametros() },
         { preserveState: true, preserveScroll: true },
     );
 const fecha = (valor) =>
@@ -67,7 +72,19 @@ const fecha = (valor) =>
                 </article>
             </ListaAnimada>
 
+            <FiltroLista
+                :buscar="lista.buscar.value"
+                :orden="lista.orden.value"
+                etiqueta="Buscar evaluaciones"
+                placeholder="Buscar por tutor, estudiante, clase o comentario"
+                @buscar="lista.alEscribir"
+                @orden="lista.alOrdenar"
+        :desde="lista.desde.value" :hasta="lista.hasta.value" @fechas="lista.alFechas"
+            />
+            <div class="flex justify-end"><ExportarBotones tipo="evaluaciones" :filtros="filtros" /></div>
+
             <form class="tarjeta filtros p-5" @submit.prevent="filtrar">
+      <NotaFormulario />
                 <SelectMarca
                     v-model="form.tutor_id"
                     label="Tutor"
@@ -120,7 +137,7 @@ const fecha = (valor) =>
                         <p v-else class="mt-3 text-sm text-muted-foreground">Sin comentario</p>
                     </article>
                 </ListaAnimada>
-                <EstadoVacio v-else texto="No hay evaluaciones con esos filtros." />
+                <EstadoVacio v-else mascota="pulgar" texto="No hay evaluaciones con esos filtros." />
             </CargaLista>
             <PaginacionPanel :links="evaluaciones?.meta?.links" />
         </section>

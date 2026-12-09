@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Services\TutoriaService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -21,6 +22,8 @@ class TutoriaResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $servicio = app(TutoriaService::class);
+
         return [
             'id' => $this->id,
             'tema' => $this->tema,
@@ -32,6 +35,8 @@ class TutoriaResource extends JsonResource
             'lugar_o_enlace' => $this->lugar_o_enlace,
             'estado' => $this->estado,
             'asistencia_confirmada' => $this->asistencia_confirmada_at !== null,
+            'puede_confirmar_asistencia' => $servicio->puedeConfirmarAsistencia($this->resource),
+            'puede_reportar_inasistencia' => $servicio->puedeReportarInasistencia($this->resource),
             'materia' => $this->whenLoaded('materia', fn () => [
                 'id' => $this->materia->id,
                 'nombre' => $this->materia->nombre,

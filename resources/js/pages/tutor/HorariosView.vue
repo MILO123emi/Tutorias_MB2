@@ -2,7 +2,9 @@
 import { computed, ref } from "vue";
 import { router } from "@inertiajs/vue3";
 import BandaMarca from "@/components/magnus/BandaMarca.vue";
+import EstadoVacio from "@/components/magnus/EstadoVacio.vue";
 import PublicarHorarioDialog from "../../components/PublicarHorarioDialog.vue";
+import { mensajeError } from "@/lib/errores";
 
 const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 const DIAS_CORTOS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
@@ -11,7 +13,9 @@ const horaTexto = (h) => `${String(h).padStart(2, "0")}:00`;
 const rangoHoras = (a, b) => `${horaTexto(a)} – ${horaTexto(b)}`;
 const modalidadTexto = (m) => (String(m).toUpperCase() === "VIRTUAL" ? "Virtual" : "Presencial");
 
-const props = defineProps({ bloques: Object });
+// reservas: cuántas tutorías confirmadas (de hoy en adelante) hay por bloque, con la clave "dia:hora".
+const props = defineProps({ bloques: Object, reservas: { type: Object, default: () => ({}) } });
+const reservasDe = (b) => (b ? (props.reservas?.[`${b.diaSemana}:${b.horaInicio}`] ?? 0) : 0);
 const bloques = ref(
   (props.bloques?.data ?? []).map((b) => ({
     diaSemana: b.dia_semana,
@@ -39,6 +43,7 @@ const publicar = ref({ abierto: false, hora: 7 });
 const quitar = ref({ abierto: false, bloque: null });
 const snack = ref({ abierto: false, texto: "" });
 const avisar = (texto) => (snack.value = { abierto: true, texto });
+const guardando = ref(false);
 const guardar = () =>
   router.put(
     "/tutor/horarios",
@@ -52,7 +57,9 @@ const guardar = () =>
     },
     {
       preserveScroll: true,
-      onError: (errors) => avisar(errors.general || "No se pudieron guardar los horarios."),
+      onStart: () => (guardando.value = true),
+      onFinish: () => (guardando.value = false),
+      onError: (errors) => avisar(mensajeError(errors, "No se pudieron guardar los horarios.")),
     },
   );
 
@@ -69,6 +76,14 @@ const confirmarPublicar = ({ modalidad, lugar }) => {
   bloques.value.push({ diaSemana: dia.value, horaInicio: publicar.value.hora, modalidad, lugar });
   guardar();
 };
+
+const avisoReservas = computed(() => {
+  const n = reservasDe(quitar.value.bloque);
+  if (!n) return "";
+  return n === 1
+    ? "Este bloque tiene 1 reserva activa. Quitarlo no la cancela: seguirá en su agenda y deberá atenderla o cancelarla desde Agenda. Solo se bloquean las reservas nuevas."
+    : `Este bloque tiene ${n} reservas activas. Quitarlo no las cancela: seguirán en su agenda y deberá atenderlas o cancelarlas desde Agenda. Solo se bloquean las reservas nuevas.`;
+});
 
 const confirmarQuitar = () => {
   const b = quitar.value.bloque;
@@ -108,6 +123,12 @@ import DialogoMarca from "@/components/magnus/DialogoMarca.vue";
         <span class="resumen-dia">{{ resumen }}</span
         ><span class="resumen-semana">Semana completa</span>
       </h2>
+      <EstadoVacio
+        v-if="!bloques.length"
+        class="vacio-compacto mb-4"
+        mascota="feliz"
+        texto="Todavía no ha publicado horarios. Toque un bloque libre para publicar el primero."
+      />
       <div class="tarjeta p-4">
         <div class="semana-cabecera">
           <span>Hora</span><span v-for="d in DIAS_CORTOS" :key="d">{{ d }}</span>
@@ -157,9 +178,10 @@ import DialogoMarca from "@/components/magnus/DialogoMarca.vue";
         {{ modalidadTexto(quitar.bloque.modalidad)
         }}<template v-if="quitar.bloque.lugar"> · {{ quitar.bloque.lugar }}</template>
       </p>
+      <p v-if="avisoReservas" class="info-suave" role="note">{{ avisoReservas }}</p>
       <div class="acciones-dialogo">
         <BotonMarca variante="contorno" @click="quitar.abierto = false">Cancelar</BotonMarca
-        ><BotonMarca variante="peligro" @click="confirmarQuitar">Quitar</BotonMarca>
+        ><BotonMarca variante="peligro" :cargando="guardando" @click="confirmarQuitar">Quitar</BotonMarca>
       </div></DialogoMarca
     ><Aviso v-model="snack.abierto" timeout="2200">{{ snack.texto }}</Aviso>
   </div>

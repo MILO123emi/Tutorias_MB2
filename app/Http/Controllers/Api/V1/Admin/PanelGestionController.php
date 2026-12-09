@@ -3,13 +3,15 @@
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CambiarAdminPrincipalRequest;
 use App\Http\Requests\CrearAdminRequest;
 use App\Http\Requests\CrearValidadorRequest;
 use App\Http\Requests\FiltrarEdicionesPerfilRequest;
 use App\Http\Requests\FiltrarEvaluacionesRequest;
+use App\Http\Requests\GuardarCampusRequest;
 use App\Http\Requests\RechazarEdicionPerfilRequest;
 use App\Http\Requests\RestablecerClaveRequest;
-use App\Http\Resources\CampusResource;
+use App\Http\Resources\CampusAdminResource;
 use App\Http\Resources\EvaluacionAdminResource;
 use App\Http\Resources\SolicitudEdicionPerfilResource;
 use App\Http\Resources\UserResource;
@@ -27,7 +29,7 @@ class PanelGestionController extends Controller
 {
     public function validadores(Request $r, PanelGestionService $s): AnonymousResourceCollection
     {
-        return UserResource::collection($s->validadores($r->user()));
+        return UserResource::collection($s->validadores($r->user(), $r->only(['buscar', 'orden', 'desde', 'hasta'])));
     }
 
     public function nombrar(CrearValidadorRequest $r, PanelGestionService $s): JsonResponse
@@ -85,7 +87,7 @@ class PanelGestionController extends Controller
 
     public function admins(Request $r, PanelGestionService $s): AnonymousResourceCollection
     {
-        return UserResource::collection($s->administradores($r->user()));
+        return UserResource::collection($s->administradores($r->user(), $r->only(['buscar', 'orden', 'desde', 'hasta'])));
     }
 
     public function crearAdmin(CrearAdminRequest $r, PanelGestionService $s): JsonResponse
@@ -109,22 +111,30 @@ class PanelGestionController extends Controller
         return response()->json(['message' => 'Administrador activado.']);
     }
 
-    public function campus(): JsonResponse
+    public function cambiarPrincipal(CambiarAdminPrincipalRequest $r, User $user, PanelGestionService $s): JsonResponse
     {
-        return response()->json(['data' => Campus::orderBy('nombre')->get(['id', 'nombre', 'ciudad', 'direccion', 'telefono', 'activo'])]);
+        $admin = $s->cambiarPrincipal($r->user(), $user, $r->boolean('es_admin_principal'));
+
+        return response()->json([
+            'message' => $admin->es_admin_principal ? 'Administrador principal asignado.' : 'Rol de administrador principal retirado.',
+            'usuario' => new UserResource($admin),
+        ]);
     }
 
-    public function crearCampus(Request $r, PanelGestionService $s): CampusResource
+    public function campus(Request $r, PanelGestionService $s): AnonymousResourceCollection
     {
-        $d = $r->validate(['nombre' => 'required|string|max:255|unique:campus,nombre', 'ciudad' => 'required|string|max:255', 'direccion' => 'required|string|max:255', 'telefono' => 'nullable|string|max:30', 'activo' => 'sometimes|boolean']);
-
-        return new CampusResource($s->guardarCampus($d));
+        return CampusAdminResource::collection($s->campus($r->only(['buscar', 'orden', 'desde', 'hasta'])));
     }
 
-    public function actualizarCampus(Request $r, Campus $campus, PanelGestionService $s): CampusResource
+    public function crearCampus(GuardarCampusRequest $r, PanelGestionService $s): JsonResponse
     {
-        $d = $r->validate(['nombre' => 'required|string|max:255|unique:campus,nombre,'.$campus->id, 'ciudad' => 'required|string|max:255', 'direccion' => 'required|string|max:255', 'telefono' => 'nullable|string|max:30', 'activo' => 'required|boolean']);
+        $campus = $s->guardarCampus($r->validated() + ['activo' => true], null, $r->user());
 
-        return new CampusResource($s->guardarCampus($d, $campus));
+        return (new CampusAdminResource($campus))->response()->setStatusCode(201);
+    }
+
+    public function actualizarCampus(GuardarCampusRequest $r, Campus $campus, PanelGestionService $s): CampusAdminResource
+    {
+        return new CampusAdminResource($s->guardarCampus($r->validated(), $campus, $r->user()));
     }
 }

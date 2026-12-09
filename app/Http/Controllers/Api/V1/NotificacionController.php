@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\NotificacionResource;
+use App\Services\AvisoService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -11,10 +12,10 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 class NotificacionController extends Controller
 {
     // GET /api/v1/notificaciones
-    public function index(Request $request): AnonymousResourceCollection
+    public function index(Request $request, AvisoService $avisos): AnonymousResourceCollection
     {
         return NotificacionResource::collection(
-            $request->user()->notifications()->paginate(15),
+            $avisos->notificaciones($request->user(), $request->only(['buscar', 'orden', 'desde', 'hasta'])),
         );
     }
 

@@ -2,15 +2,19 @@
 
 namespace App\Providers;
 
+use App\Services\BitacoraService;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
+use Throwable;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -29,6 +33,23 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureRateLimiting();
+        $this->registrarCorreosFallidos();
+    }
+
+    /**
+     * Cuando un correo de la cola agota sus intentos, queda un evento en la bitácora
+     * con el usuario y el motivo.
+     */
+    protected function registrarCorreosFallidos(): void
+    {
+        Queue::failing(function (JobFailed $evento): void {
+            try {
+                $comando = unserialize($evento->job->payload()['data']['command'] ?? '');
+                app(BitacoraService::class)->registrarFalloDeCola($comando, $evento->exception);
+            } catch (Throwable $e) {
+                report($e);
+            }
+        });
     }
 
     protected function configureRateLimiting(): void
@@ -47,6 +68,10 @@ class AppServiceProvider extends ServiceProvider
                 return Limit::perMinute($intentos)->by($correo.'|'.$request->ip());
             });
         }
+
+        // La confirmación anual del correo se limita por usuario.
+        RateLimiter::for('api-correo-enviar-codigo', fn (Request $request): Limit => Limit::perMinute(6)->by((string) $request->user()?->id));
+        RateLimiter::for('api-correo-verificar', fn (Request $request): Limit => Limit::perMinute(10)->by((string) $request->user()?->id));
 
         // Estas rutas no reciben correo y tienen su propio contador por IP.
         RateLimiter::for('api-registro-completar', fn (Request $request): Limit => Limit::perMinute(10)->by($request->ip()));

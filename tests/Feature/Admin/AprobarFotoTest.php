@@ -46,12 +46,13 @@ test('rechazar foto conserva la foto actual y validar motivo', function () {
     $this->getJson('/api/v1/perfil/foto/solicitud')->assertOk()->assertJsonMissingPath('solicitud.usuario');
 });
 
-test('aprobar una foto cierra las otras solicitudes y conserva archivos', function () {
+test('aprobar una foto cierra las otras solicitudes y borra su archivo', function () {
     Storage::fake('public');
     $usuario = User::factory()->create(['foto_url' => '/storage/fotos/anterior.jpg']);
     $primera = solicitarFotoPendiente($usuario);
-    $segunda = solicitarFotoPendiente($usuario);
-    $archivos = Storage::disk('public')->allFiles('fotos');
+    // Una segunda pendiente (hoy una nueva solicitud reemplaza a la anterior, pero puede haber datos viejos).
+    Storage::disk('public')->put('fotos/segunda.jpg', 'x');
+    $segunda = SolicitudFoto::create(['user_id' => $usuario->id, 'foto_nueva_url' => '/storage/fotos/segunda.jpg']);
     Sanctum::actingAs(User::factory()->admin()->create());
 
     $this->getJson('/api/v1/admin/fotos')->assertOk()
@@ -63,7 +64,8 @@ test('aprobar una foto cierra las otras solicitudes y conserva archivos', functi
         'motivo_rechazo' => 'Se aprobó otra foto de perfil.',
     ]);
     $this->postJson("/api/v1/admin/fotos/{$segunda->id}/aprobar")->assertConflict();
-    expect(Storage::disk('public')->allFiles('fotos'))->toEqual($archivos);
+    Storage::disk('public')->assertMissing('fotos/segunda.jpg');
+    expect(Storage::disk('public')->exists(substr($primera->foto_nueva_url, strlen('/storage/'))))->toBeTrue();
 });
 
 test('aprobar una foto baja los contadores del resumen', function () {

@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import NotaFormulario from "@/components/magnus/NotaFormulario.vue";
 import { Form, Head, router } from "@inertiajs/vue3";
 import { onMounted, onUnmounted, ref } from "vue";
 import InputError from "@/components/InputError.vue";
 import TextLink from "@/components/TextLink.vue";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import EtiquetaCampo from "@/components/magnus/EtiquetaCampo.vue";
 import { Spinner } from "@/components/ui/spinner";
 
 const props = defineProps<{
@@ -63,8 +64,8 @@ onUnmounted(() => {
     <Head title="Código de verificación" />
 
     <div class="mb-4 text-center text-sm text-muted-foreground">
-      Le enviamos un código a
-      <span class="font-medium text-foreground">{{ correo }}</span>
+      Enviamos el código a
+      <span class="font-medium text-foreground">{{ correo }}</span>. Si no llega en unos minutos, revise la carpeta de spam y que el correo esté bien escrito.
     </div>
 
     <Form
@@ -73,10 +74,11 @@ onUnmounted(() => {
       v-slot="{ errors, processing }"
       class="flex flex-col gap-6"
     >
+      <NotaFormulario />
       <div class="grid gap-5">
         <div class="grid gap-2">
-          <Label for="codigo">Código de 6 dígitos</Label>
-          <Input
+          <EtiquetaCampo for="codigo" required>Código de 6 dígitos</EtiquetaCampo>
+          <Input aria-required="true"
             id="codigo"
             type="text"
             name="codigo"
@@ -110,7 +112,7 @@ onUnmounted(() => {
     </div>
 
     <div class="mt-6 text-center text-sm text-muted-foreground">
-      <TextLink href="/registro">Cambiar de correo</TextLink>
+      <TextLink href="/registro">Cambiar correo</TextLink>
     </div>
   </div>
 </template>

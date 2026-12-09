@@ -20,9 +20,11 @@ class CodigoVerificacionMail extends Mailable
     // El código va en el asunto para que se vea en la notificación del celular
     public function envelope(): Envelope
     {
-        $asunto = $this->tipo === 'RECUPERAR_PASS'
-            ? "Código para recuperar su contraseña: {$this->codigo}"
-            : "Su código de verificación: {$this->codigo}";
+        $asunto = match ($this->tipo) {
+            'RECUPERAR_PASS' => "Código para recuperar su contraseña: {$this->codigo}",
+            'REVALIDAR_CORREO' => "Código para confirmar su correo: {$this->codigo}",
+            default => "Su código de verificación: {$this->codigo}",
+        };
 
         return new Envelope(subject: $asunto);
     }

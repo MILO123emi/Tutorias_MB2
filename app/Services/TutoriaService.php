@@ -154,6 +154,28 @@ class TutoriaService
         }
     }
 
+    private function ventanaAbierta(Tutoria $tutoria, int $horas): bool
+    {
+        $ahora = CarbonImmutable::now(config('app.timezone'));
+        $inicio = $this->inicioDe($tutoria);
+
+        return $ahora->gte($inicio) && $ahora->lte($inicio->addHour()->addHours($horas));
+    }
+
+    // Mismas reglas de ventana que confirmarAsistencia, para que la pantalla no ofrezca lo que se rechazará.
+    public function puedeConfirmarAsistencia(Tutoria $tutoria): bool
+    {
+        return $tutoria->estado === 'CONFIRMADA'
+            && $this->ventanaAbierta($tutoria, $this->parametros->entero('horas_para_confirmar', 24));
+    }
+
+    // Mismas reglas de ventana que reportarInasistencia.
+    public function puedeReportarInasistencia(Tutoria $tutoria): bool
+    {
+        return $tutoria->estado === 'CONFIRMADA'
+            && $this->ventanaAbierta($tutoria, $this->parametros->entero('horas_para_sin_confirmar', 48));
+    }
+
     /**
      * @param  array{tutor_id: int, fecha: string, hora_inicio: int, materia_id: int, tema: string, descripcion?: ?string}  $datos
      */

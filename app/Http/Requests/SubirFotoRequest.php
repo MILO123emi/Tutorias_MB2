@@ -33,6 +33,8 @@ class SubirFotoRequest extends FormRequest
             'foto.image' => 'El archivo debe ser una imagen.',
             'foto.mimes' => 'La imagen debe ser jpg, png o webp.',
             'foto.max' => 'La imagen no puede pesar más de 4 MB.',
+            // Si el servidor corta el archivo antes de validar, llega como subida fallida.
+            'foto.uploaded' => 'No se pudo subir la imagen. Revise que no pese más de 4 MB.',
         ];
     }
 }

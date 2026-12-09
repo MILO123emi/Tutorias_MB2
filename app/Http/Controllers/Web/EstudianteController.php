@@ -21,6 +21,7 @@ use App\Models\Tutoria;
 use App\Services\ConsultaWebService;
 use App\Services\DisponibilidadService;
 use App\Services\EvaluacionService;
+use App\Services\Listado;
 use App\Services\PostulacionService;
 use App\Services\TutoriaService;
 use Carbon\CarbonImmutable;
@@ -105,7 +106,7 @@ class EstudianteController extends Controller
         $datos = $request->validate(['tipo' => ['nullable', Rule::in(['proximas', 'historial'])]]);
 
         return Inertia::render('estudiante/MisTutoriasView', [
-            'tutorias' => TutoriaResource::collection($consultas->misTutorias($request->user(), $datos['tipo'] ?? 'proximas')),
+            'tutorias' => TutoriaResource::collection($consultas->misTutorias($request->user(), $datos['tipo'] ?? 'proximas', Listado::desde($request))),
             'tipo' => $datos['tipo'] ?? 'proximas',
         ]);
     }
@@ -114,7 +115,7 @@ class EstudianteController extends Controller
     {
         return Inertia::render('estudiante/PostulacionView', [
             'postulacion' => $postulaciones->mia($request->user()) ? new PerfilTutorResource($postulaciones->mia($request->user())) : null,
-            'materias' => MateriaResource::collection(Materia::where('carrera_id', $request->user()->carrera_id)->orderBy('nombre')->get()),
+            'materias' => MateriaResource::collection(Materia::paraCarrera($request->user()->carrera_id)->with('carrera')->orderBy('nombre')->get()),
             'nombreCarrera' => Carrera::whereKey($request->user()->carrera_id)->value('nombre'),
         ]);
     }

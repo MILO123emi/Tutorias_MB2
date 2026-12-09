@@ -23,7 +23,7 @@ test('el resumen vacio contiene contadores en cero', function () {
         ->assertJsonPath('data.contadores.postulaciones_pendientes', 0)
         ->assertJsonPath('data.contadores.fotos_pendientes', 0)
         ->assertJsonPath('data.contadores.aprobaciones_pendientes', 0)
-        ->assertExactJsonStructure(['data' => ['fecha', 'contadores', 'tutorias_hoy']]);
+        ->assertExactJsonStructure(['data' => ['fecha', 'contadores', 'graficas', 'tutorias_hoy']]);
     expect($this->getJson('/api/v1/admin/resumen')->json('data.tutorias_hoy'))->toBe([]);
 });
 

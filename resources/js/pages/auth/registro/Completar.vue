@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NotaFormulario from "@/components/magnus/NotaFormulario.vue";
 import { Head, useForm } from "@inertiajs/vue3";
 import { onBeforeUnmount, ref } from "vue";
 import BotonMarca from "@/components/magnus/BotonMarca.vue";
@@ -60,7 +61,8 @@ onBeforeUnmount(liberarFoto);
         <Head title="Completar registro" />
         <p class="mb-4 break-words text-center text-sm text-muted-foreground">{{ correo }}</p>
         <form class="flex min-w-0 flex-col gap-5" @submit.prevent="enviar">
-            <SelectMarca
+      <NotaFormulario />
+            <SelectMarca required
                 v-model="form.campus_id"
                 label="Campus"
                 :items="
@@ -108,7 +110,7 @@ onBeforeUnmount(liberarFoto);
                 placeholder="Nombre y apellido"
                 :error-messages="form.errors.name"
             />
-            <SelectMarca
+            <SelectMarca required
                 v-model="form.carrera_id"
                 label="Carrera"
                 :items="carreras.map((c) => ({ title: c.nombre, value: String(c.id) }))"
@@ -122,8 +124,9 @@ onBeforeUnmount(liberarFoto);
                 required
                 autocomplete="tel"
                 inputmode="numeric"
-                maxlength="20"
+                maxlength="9"
                 placeholder="9999-9999"
+                hint="8 dígitos, por ejemplo 9988-7766"
                 :error-messages="form.errors.telefono"
             />
             <CampoMarca

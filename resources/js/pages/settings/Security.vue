@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import NotaFormulario from "@/components/magnus/NotaFormulario.vue";
 import { Form, Head } from "@inertiajs/vue3";
 import SecurityController from "@/actions/App/Http/Controllers/Settings/SecurityController";
 import Heading from "@/components/Heading.vue";
 import InputError from "@/components/InputError.vue";
 import PasswordInput from "@/components/PasswordInput.vue";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import EtiquetaCampo from "@/components/magnus/EtiquetaCampo.vue";
 import { edit } from "@/routes/security";
 
 // oxfmt-ignore
@@ -50,9 +51,10 @@ defineOptions({
         class="space-y-6"
         v-slot="{ errors, processing }"
       >
+      <NotaFormulario />
         <div class="grid gap-2">
-          <Label for="current_password">Contraseña actual</Label>
-          <PasswordInput
+          <EtiquetaCampo for="current_password" required>Contraseña actual</EtiquetaCampo>
+          <PasswordInput aria-required="true" required
             id="current_password"
             name="current_password"
             class="mt-1 block w-full"
@@ -63,8 +65,8 @@ defineOptions({
         </div>
 
         <div class="grid gap-2">
-          <Label for="password">Nueva contraseña</Label>
-          <PasswordInput
+          <EtiquetaCampo for="password" required>Nueva contraseña</EtiquetaCampo>
+          <PasswordInput aria-required="true" required
             id="password"
             name="password"
             class="mt-1 block w-full"
@@ -76,8 +78,8 @@ defineOptions({
         </div>
 
         <div class="grid gap-2">
-          <Label for="password_confirmation">Confirmar contraseña</Label>
-          <PasswordInput
+          <EtiquetaCampo for="password_confirmation" required>Confirmar contraseña</EtiquetaCampo>
+          <PasswordInput aria-required="true" required
             id="password_confirmation"
             name="password_confirmation"
             class="mt-1 block w-full"

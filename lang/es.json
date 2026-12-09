@@ -1,4 +1,9 @@
 {
     "(and :count more error)": "(y :count error más)",
-    "(and :count more errors)": "(y :count errores más)"
+    "(and :count more errors)": "(y :count errores más)",
+    "Password updated.": "Contraseña actualizada.",
+    "Profile updated.": "Perfil actualizado.",
+    "The provided password was incorrect.": "La contraseña es incorrecta.",
+    "The provided two factor authentication code was invalid.": "El código de autenticación en dos pasos no es válido.",
+    "The provided two factor recovery code was invalid.": "El código de recuperación no es válido."
 }

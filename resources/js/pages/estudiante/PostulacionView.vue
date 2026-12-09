@@ -1,4 +1,6 @@
 <script setup>
+import NotaFormulario from "@/components/magnus/NotaFormulario.vue";
+import EtiquetaCampo from "@/components/magnus/EtiquetaCampo.vue";
 import { computed, onMounted, ref } from "vue";
 import { router } from "@inertiajs/vue3";
 import BandaMarca from "@/components/magnus/BandaMarca.vue";
@@ -168,12 +170,13 @@ import SelectorMaterias from "@/components/magnus/SelectorMaterias.vue";
 
       <!-- Formulario -->
       <div v-if="puedePostular" class="tarjeta mt-4 p-6">
+        <NotaFormulario />
         <div class="info-suave mb-4">
-          Solo puede postularse en materias de su carrera ({{ MI_CARRERA }}). Bienestar revisa cada
+          Puede postularse en materias de su carrera ({{ MI_CARRERA }}) y en clases generales. Bienestar revisa cada
           postulación antes de aprobarla.
         </div>
 
-        <h2 class="titulo-seccion mb-2">¿En qué materias puede ayudar?</h2>
+        <h2 class="titulo-seccion mb-2"><EtiquetaCampo required>Materias que puede enseñar</EtiquetaCampo></h2>
         <SelectorMaterias v-model:seleccionadas="seleccionadas" :lista="materiasCarrera" :máximo="LIMITES.materias" />
         <p v-if="errores.materias" role="alert" class="campo-error mt-2">{{ errores.materias }}</p>
 
@@ -204,7 +207,7 @@ import SelectorMaterias from "@/components/magnus/SelectorMaterias.vue";
           @update:model-value="delete errores.enlace"
         />
 
-        <BotonMarca class="boton-marca btn-primario mt-6" :disabled="enviando" @click="enviar">
+        <BotonMarca class="mt-6" :cargando="enviando" @click="enviar">
           {{ estado === "RECHAZADO" ? "Volver a postularme" : "Enviar postulación" }}
         </BotonMarca>
       </div>

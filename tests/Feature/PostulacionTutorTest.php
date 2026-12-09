@@ -119,7 +119,7 @@ test('valida la lista de materias', function (string $caso) {
     $respuesta = $this->postJson('/api/v1/postulaciones', datosPostulacion($ids))
         ->assertUnprocessable()->assertJsonValidationErrors($campo);
     if ($caso === 'otra carrera') {
-        $respuesta->assertJsonFragment(['Solo puede postularse en materias de su carrera.']);
+        $respuesta->assertJsonFragment(['Solo puede postularse en materias de su carrera o generales.']);
     }
 })->with(['vacía', 'repetida', 'otra carrera']);
 

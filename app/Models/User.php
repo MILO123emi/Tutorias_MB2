@@ -88,6 +88,13 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->rol === 'VALIDADOR';
     }
 
+    /** El correo se confirma cada `vigencia_correo_meses` meses (12 por defecto). */
+    public function correoVigente(): bool
+    {
+        return $this->email_verified_at !== null
+            && $this->email_verified_at->copy()->addMonths((int) config('tutorias.vigencia_correo_meses', 12))->isFuture();
+    }
+
     public function cuentaAprobada(): bool
     {
         return $this->estado_cuenta === 'APROBADA';

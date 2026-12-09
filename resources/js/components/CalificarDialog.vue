@@ -1,4 +1,5 @@
 <script setup>
+import NotaFormulario from "@/components/magnus/NotaFormulario.vue";
 import { ref, watch } from "vue";
 
 // Califica una tutoría completada: puntuación de 1 a 5 y comentario opcional (máx. 1000, como CalificarTutoriaRequest).
@@ -41,13 +42,14 @@ import { Star } from "@lucide/vue";
     :titulo="modoConfirmacion ? 'Confirmar asistencia' : 'Calificar tutoría'"
     :descripcion="modoConfirmacion ? '¿Se dio la tutoría? Califique a su tutor para confirmarla.' : `¿Cómo le fue con ${tutor}? Su opinión ayuda a otros estudiantes.`"
     @update:model-value="emit('update:modelValue', $event)"
-    ><fieldset class="text-center">
-      <legend class="sr-only">Puntuación de la tutoría</legend>
+    ><NotaFormulario />
+    <fieldset class="text-center">
+      <legend class="text-sm font-semibold">Puntuación de la tutoría<span class="ml-1 text-red-600" aria-hidden="true">*</span></legend>
       <div class="flex justify-center gap-1">
         <label v-for="n in 5" :key="n" class="estrella"
           ><input
             v-model="puntuacion"
-            type="radio"
+            type="radio" required aria-required="true"
             name="puntuacion"
             :value="n"
             :aria-label="`${n} ${n === 1 ? 'estrella' : 'estrellas'}`"

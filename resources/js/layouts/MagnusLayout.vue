@@ -4,6 +4,7 @@ import { Link, usePage } from "@inertiajs/vue3";
 import {
   Bell,
   BookOpen,
+  Building2,
   CalendarDays,
   Clock3,
   GraduationCap,
@@ -19,6 +20,7 @@ import {
   Menu,
   MessageSquareText,
   Ellipsis,
+  CircleQuestionMark,
   Sun,
   Moon,
   X,
@@ -45,6 +47,7 @@ const items = computed(() => {
       { label: "Fotos", href: "/admin/fotos", icon: Image },
       { label: "Ediciones de perfil", href: "/admin/ediciones-perfil", icon: Settings },
       { label: "Perfil", href: "/settings/profile", icon: Settings },
+      { label: "Ayuda", href: "/ayuda", icon: CircleQuestionMark },
     ];
   if (user.value.rol === "ADMIN" || rol.value?.es_admin)
     return [
@@ -61,7 +64,8 @@ const items = computed(() => {
       { label: "Usuarios", href: "/admin/usuarios", icon: Users },
       { label: "Validadores", href: "/admin/validadores", icon: ClipboardList },
       { label: "Administradores", href: "/admin/administradores", icon: Settings },
-      ...(user.value.es_admin_principal ? [{ label: "Agregar clases", href: "/admin/catalogo", icon: BookOpen }] : []),
+      ...(user.value.es_admin_principal ? [{ label: "Gestión académica", href: "/admin/catalogo", icon: BookOpen }] : []),
+      { label: "Ayuda", href: "/ayuda", icon: CircleQuestionMark },
     ];
   return [
     ...(rol.value?.es_tutor
@@ -76,6 +80,7 @@ const items = computed(() => {
     { label: "Avisos", href: "/avisos", icon: Bell, contador: avisosPendientes.value },
     { label: "Postulación", href: "/estudiante/postulacion", icon: GraduationCap },
     { label: "Buzón", href: "/buzon", icon: MessageSquareText },
+    { label: "Ayuda", href: "/ayuda", icon: CircleQuestionMark },
   ];
 });
 const current = computed(() => page.url.split("?")[0]);

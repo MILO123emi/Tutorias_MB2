@@ -9,14 +9,17 @@ use App\Http\Controllers\Api\V1\Admin\MateriaAdminController;
 use App\Http\Controllers\Api\V1\Admin\NoRealizadaAdminController;
 use App\Http\Controllers\Api\V1\Admin\PanelGestionController;
 use App\Http\Controllers\Api\V1\Admin\PostulacionAdminController;
+use App\Http\Controllers\Api\V1\Admin\ReporteController as ReporteAdminController;
 use App\Http\Controllers\Api\V1\Admin\ResumenController;
 use App\Http\Controllers\Api\V1\Admin\SugerenciaAdminController;
 use App\Http\Controllers\Api\V1\Admin\UsuarioAdminController;
 use App\Http\Controllers\Api\V1\AgendaController;
+use App\Http\Controllers\Api\V1\AppController;
 use App\Http\Controllers\Api\V1\BloqueController;
 use App\Http\Controllers\Api\V1\CampusController;
 use App\Http\Controllers\Api\V1\CarreraController;
 use App\Http\Controllers\Api\V1\CitacionController;
+use App\Http\Controllers\Api\V1\CorreoCuentaController;
 use App\Http\Controllers\Api\V1\CuentaController;
 use App\Http\Controllers\Api\V1\DisponibilidadController;
 use App\Http\Controllers\Api\V1\DispositivoController;
@@ -31,6 +34,7 @@ use App\Http\Controllers\Api\V1\SesionController;
 use App\Http\Controllers\Api\V1\SugerenciaController;
 use App\Http\Controllers\Api\V1\TutorController;
 use App\Http\Controllers\Api\V1\TutoriaController;
+use App\Services\ReporteService;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -55,15 +59,23 @@ Route::prefix('v1')->group(function () {
             ->middleware('throttle:api-login');
 
         // ---------- Con token ----------
-        Route::middleware(['auth:sanctum', 'cuenta.activa', 'cuenta.aprobada'])->group(function () {
+        Route::middleware(['auth:sanctum', 'cuenta.activa', 'correo.vigente', 'cuenta.aprobada'])->group(function () {
             Route::post('logout', [SesionController::class, 'logout']);
             Route::get('yo', [SesionController::class, 'yo']);
         });
     });
-    Route::post('cuenta/reenviar-revision', [CuentaController::class, 'reenviar'])->middleware(['auth:sanctum', 'cuenta.activa', 'estudiante']);
+    // Versión de la app Android y enlaces de descarga (público)
+    Route::get('app/version', [AppController::class, 'version']);
+
+    // Confirmación anual del correo: sirve aunque el correo ya esté vencido
+    Route::middleware(['auth:sanctum', 'cuenta.activa'])->prefix('cuenta/correo')->group(function () {
+        Route::post('enviar-codigo', [CorreoCuentaController::class, 'enviarCodigo'])->middleware('throttle:api-correo-enviar-codigo');
+        Route::post('verificar', [CorreoCuentaController::class, 'verificar'])->middleware('throttle:api-correo-verificar');
+    });
+    Route::post('cuenta/reenviar-revision', [CuentaController::class, 'reenviar'])->middleware(['auth:sanctum', 'cuenta.activa', 'correo.vigente', 'estudiante']);
 
     // ---------- Cualquier rol (con token) ----------
-    Route::middleware(['auth:sanctum', 'cuenta.activa', 'cuenta.aprobada'])->group(function () {
+    Route::middleware(['auth:sanctum', 'cuenta.activa', 'correo.vigente', 'cuenta.aprobada'])->group(function () {
         // Catálogos
         Route::middleware('estudiante')->group(function () {
             Route::get('carreras', [CarreraController::class, 'index']);
@@ -138,7 +150,7 @@ Route::prefix('v1')->group(function () {
 
     });
 
-    Route::middleware(['auth:sanctum', 'cuenta.activa', 'cuenta.aprobada', 'validador'])->prefix('admin')->group(function () {
+    Route::middleware(['auth:sanctum', 'cuenta.activa', 'correo.vigente', 'cuenta.aprobada', 'validador'])->prefix('admin')->group(function () {
         Route::get('cuentas', [CuentaAdminController::class, 'index']);
         Route::post('cuentas/{user}/aprobar', [CuentaAdminController::class, 'aprobar'])->whereNumber('user');
         Route::post('cuentas/{user}/rechazar', [CuentaAdminController::class, 'rechazar'])->whereNumber('user');
@@ -151,16 +163,17 @@ Route::prefix('v1')->group(function () {
         Route::post('ediciones-perfil/{solicitud}/rechazar', [PanelGestionController::class, 'rechazarEdicionPerfil'])->whereNumber('solicitud');
     });
 
-    Route::middleware(['auth:sanctum', 'cuenta.activa', 'cuenta.aprobada', 'admin'])->prefix('admin')->group(function () {
+    Route::middleware(['auth:sanctum', 'cuenta.activa', 'correo.vigente', 'cuenta.aprobada', 'admin'])->prefix('admin')->group(function () {
         Route::get('resumen', [ResumenController::class, 'show']);
         Route::get('evaluaciones', [PanelGestionController::class, 'evaluaciones']);
         Route::get('no-realizadas', [NoRealizadaAdminController::class, 'index']);
         Route::post('no-realizadas/{noRealizada}/revisar', [NoRealizadaAdminController::class, 'revisar'])->whereNumber('noRealizada');
         Route::get('bitacora', [BitacoraAdminController::class, 'index']);
+        Route::get('reportes/{tipo}', [ReporteAdminController::class, 'show'])->where('tipo', ReporteService::TIPOS_RUTA);
     });
 
     // ---------- Solo admin ----------
-    Route::middleware(['auth:sanctum', 'cuenta.activa', 'cuenta.aprobada', 'admin'])
+    Route::middleware(['auth:sanctum', 'cuenta.activa', 'correo.vigente', 'cuenta.aprobada', 'admin'])
         ->prefix('admin')
         ->group(function () {
             Route::get('postulaciones', [PostulacionAdminController::class, 'index']);
@@ -182,9 +195,10 @@ Route::prefix('v1')->group(function () {
             Route::get('admins', [PanelGestionController::class, 'admins']);
             Route::post('admins', [PanelGestionController::class, 'crearAdmin']);
         });
-    Route::middleware(['auth:sanctum', 'cuenta.activa', 'cuenta.aprobada', 'admin.principal'])->prefix('admin')->group(function () {
+    Route::middleware(['auth:sanctum', 'cuenta.activa', 'correo.vigente', 'cuenta.aprobada', 'admin.principal'])->prefix('admin')->group(function () {
         Route::delete('admins/{user}', [PanelGestionController::class, 'desactivarAdmin'])->whereNumber('user');
         Route::post('admins/{user}/activar', [PanelGestionController::class, 'activarAdmin'])->whereNumber('user');
+        Route::post('administradores/{user}/principal', [PanelGestionController::class, 'cambiarPrincipal'])->whereNumber('user');
         Route::get('programa', [ResumenController::class, 'programa']);
         Route::get('campus', [PanelGestionController::class, 'campus']);
         Route::post('campus', [PanelGestionController::class, 'crearCampus']);

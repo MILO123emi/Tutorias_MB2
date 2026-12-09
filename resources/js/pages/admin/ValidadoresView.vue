@@ -1,4 +1,5 @@
 <script setup>
+import NotaFormulario from "@/components/magnus/NotaFormulario.vue";
 import { computed, ref } from "vue";
 import { useForm, usePage } from "@inertiajs/vue3";
 import { Info } from "@lucide/vue";
@@ -11,9 +12,12 @@ import ListaAnimada from "@/components/magnus/ListaAnimada.vue";
 import CargaLista from "@/components/magnus/CargaLista.vue";
 import PaginacionPanel from "@/components/PaginacionPanel.vue";
 import DialogoMarca from "@/components/magnus/DialogoMarca.vue";
+import FiltroLista from "@/components/magnus/FiltroLista.vue";
+import { useFiltrosLista } from "@/composables/useFiltrosLista";
 
 defineProps({ validadores: Object });
 const page = usePage();
+const lista = useFiltrosLista({ ordenPorDefecto: "asc" });
 const campusPropio = computed(() => page.props.auth?.user?.campus?.nombre);
 const form = useForm({
     name: "",
@@ -81,6 +85,7 @@ function cambiarClave() {
                 {{ page.props.errors.general }}
             </p>
             <form class="tarjeta space-y-4 p-5" @submit.prevent="crear">
+      <NotaFormulario />
                 <h2 class="titulo-seccion">Crear validador</h2>
                 <p class="info-suave flex gap-2 text-sm">
                     <Info :size="18" class="mt-0.5 shrink-0" aria-hidden="true" />
@@ -96,7 +101,7 @@ function cambiarClave() {
                 <div class="grid gap-4 sm:grid-cols-2">
                     <CampoMarca
                         v-model="form.name"
-                        label="Nombre"
+                        label="Nombre completo"
                         required
                         maxlength="255"
                         :error-messages="form.errors.name"
@@ -130,10 +135,20 @@ function cambiarClave() {
                 <p v-if="form.errors.campus_id" role="alert" class="campo-error">
                     {{ form.errors.campus_id }}
                 </p>
-                <BotonMarca type="submit" :disabled="form.processing">
+                <BotonMarca type="submit" :cargando="form.processing">
                     {{ form.processing ? "Creando…" : "Crear validador" }}
                 </BotonMarca>
             </form>
+            <FiltroLista
+                :buscar="lista.buscar.value"
+                :orden="lista.orden.value"
+                etiqueta="Buscar validadores"
+                placeholder="Buscar por nombre o correo"
+                :opciones="[{ title: 'Más antiguos', value: 'asc' }, { title: 'Más recientes', value: 'desc' }]"
+                @buscar="lista.alEscribir"
+                @orden="lista.alOrdenar"
+        :desde="lista.desde.value" :hasta="lista.hasta.value" @fechas="lista.alFechas"
+            />
             <CargaLista>
                 <ListaAnimada
                     v-if="validadores.data.length"
@@ -154,7 +169,7 @@ function cambiarClave() {
                         <div class="mt-4 flex flex-wrap gap-2">
                             <BotonMarca
                                 :variante="persona.activo ? 'peligro' : 'contorno'"
-                                :disabled="estado.processing"
+                                :cargando="estado.processing"
                                 @click="cambiarActivo(persona)"
                                 >{{ persona.activo ? "Desactivar" : "Activar" }}</BotonMarca
                             >
@@ -164,7 +179,11 @@ function cambiarClave() {
                         </div>
                     </article>
                 </ListaAnimada>
-                <EstadoVacio v-else mascota="pulgar" texto="Todavía no hay validadores." />
+                <EstadoVacio
+                    v-else
+                    mascota="pulgar"
+                    :texto="lista.hayFiltros() ? 'No se encontraron validadores con esa búsqueda.' : 'Todavía no hay validadores.'"
+                />
             </CargaLista>
             <PaginacionPanel :links="validadores.meta?.links" />
         </section>
@@ -176,7 +195,7 @@ function cambiarClave() {
         >
             <div class="acciones-dialogo">
                 <BotonMarca variante="contorno" @click="confirmacionAbierta = false">Cancelar</BotonMarca>
-                <BotonMarca variante="peligro" :disabled="estado.processing" @click="desactivar">Desactivar</BotonMarca>
+                <BotonMarca variante="peligro" :cargando="estado.processing" @click="desactivar">Desactivar</BotonMarca>
             </div>
         </DialogoMarca>
 
@@ -186,6 +205,7 @@ function cambiarClave() {
             descripcion="Escriba la contraseña nueva y entréguesela al validador. La contraseña anterior deja de funcionar y se cierran sus sesiones abiertas."
         >
             <form class="grid gap-4" @submit.prevent="cambiarClave">
+      <NotaFormulario />
                 <CampoClave
                     v-model="claveForm.password"
                     label="Contraseña nueva"
@@ -204,7 +224,7 @@ function cambiarClave() {
                 />
                 <div class="acciones-dialogo">
                     <BotonMarca variante="contorno" @click="dialogoClave = false">Cancelar</BotonMarca>
-                    <BotonMarca type="submit" :disabled="claveForm.processing">
+                    <BotonMarca type="submit" :cargando="claveForm.processing">
                         {{ claveForm.processing ? "Guardando…" : "Guardar contraseña" }}
                     </BotonMarca>
                 </div>

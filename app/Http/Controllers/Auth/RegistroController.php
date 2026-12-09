@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Exceptions\CorreoNoEnviadoException;
 use App\Exceptions\EsperaCodigoException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\EnviarCodigoRegistroRequest;
@@ -40,7 +41,7 @@ class RegistroController extends Controller
 
         $request->session()->put('registro_correo', $correo);
 
-        return redirect()->route('registro.codigo');
+        return redirect()->route('registro.codigo')->with('ok', CodigoVerificacionService::mensajeEnviado($correo));
     }
 
     // GET /registro/codigo — paso 2: ingresar el código
@@ -54,7 +55,7 @@ class RegistroController extends Controller
 
         return Inertia::render('auth/registro/Codigo', [
             'correo' => $correo,
-            'reenviarEnSegundos' => config('tutorias.codigo_reenvio_segundos'),
+            'reenviarEnSegundos' => $this->codigos->segundosParaReenviar($correo, 'VERIFICAR_CORREO'),
         ]);
     }
 
@@ -69,7 +70,7 @@ class RegistroController extends Controller
 
         $this->enviarCodigoAlCorreo($correo, 'codigo');
 
-        return back();
+        return back()->with('ok', CodigoVerificacionService::mensajeEnviado($correo));
     }
 
     // POST /registro/verificar-codigo — paso 2: verificar el código
@@ -122,19 +123,23 @@ class RegistroController extends Controller
             return redirect()->route('registro');
         }
 
+        // Acepta "9988-7766": se dejan solo los dígitos antes de validar.
+        $request->merge(['telefono' => preg_replace('/\D/', '', (string) $request->input('telefono'))]);
+
         $datos = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'carrera_id' => ['required', 'integer', 'exists:carreras,id'],
             'campus_id' => ['required', Rule::exists('campus', 'id')->where('activo', true)],
             'numero_cuenta' => ['required', 'digits:13', 'unique:users,numero_cuenta'],
             'foto' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
-            'telefono' => ['required', 'string', 'max:20'],
+            'telefono' => ['required', 'string', 'regex:/^\d{8}$/'],
             'password' => ['required', 'confirmed', Password::defaults()],
         ], [
             'name.required' => 'El nombre es obligatorio.',
             'carrera_id.required' => 'La carrera es obligatoria.',
             'carrera_id.exists' => 'La carrera seleccionada no existe.',
             'telefono.required' => 'El teléfono es obligatorio.',
+            'telefono.regex' => 'El teléfono debe tener 8 dígitos (ej: 9988-7766).',
             'password.required' => 'La contraseña es obligatoria.',
             'password.confirmed' => 'Las contraseñas no coinciden.',
         ]);
@@ -173,6 +178,8 @@ class RegistroController extends Controller
             throw ValidationException::withMessages([
                 $campo => ["Espere {$e->segundos} segundos antes de pedir otro código."],
             ]);
+        } catch (CorreoNoEnviadoException $e) {
+            throw ValidationException::withMessages([$campo => [$e->getMessage()]]);
         }
     }
 }

@@ -59,12 +59,16 @@ class SugerenciaService
     }
 
     /** @return LengthAwarePaginator<int, Sugerencia> */
-    public function misSugerencias(User $autor): LengthAwarePaginator
+    public function misSugerencias(User $autor, array $filtros = []): LengthAwarePaginator
     {
+        $orden = Listado::orden($filtros['orden'] ?? null);
+
         return Sugerencia::where('autor_id', $autor->id)
+            ->when(Listado::patron($filtros['buscar'] ?? null), fn ($q, string $p) => $q->where(fn ($w) => $w->where('asunto', 'like', $p)->orWhere('descripcion', 'like', $p)))
             ->with(['tutoria.materia', 'tutoria.tutor', 'tutoria.estudiante'])
-            ->latest()->orderByDesc('id')
-            ->paginate(15);
+            ->tap(fn ($q) => Listado::filtrarFechas($q, $filtros))
+            ->orderBy('created_at', $orden)->orderBy('id', $orden)
+            ->paginate(15)->withQueryString();
     }
 
     /**
@@ -90,6 +94,7 @@ class SugerenciaService
     {
         abort_unless($admin->esAdmin(), 403);
         $estado = $filtros['estado'] ?? 'ABIERTA';
+        $orden = Listado::orden($filtros['orden'] ?? null, '');
 
         return Sugerencia::query()
             ->with(['autor.campus', 'autor.carrera', 'atendidaPor', 'tutoria.materia', 'tutoria.tutor', 'tutoria.estudiante'])
@@ -97,10 +102,16 @@ class SugerenciaService
             ->when($filtros['tipo'] ?? null, fn ($q, $tipo) => $q->where('tipo', $tipo))
             // Todo admin ve solo su campus, aunque le falte el campus por un dato mal cargado.
             ->whereNotNull('campus_id')->where('campus_id', $admin->campus_id)
-            // Las pendientes, de la más vieja a la más nueva; las cerradas, al revés.
-            ->when($estado === 'CERRADA',
-                fn ($q) => $q->orderByDesc('atendida_at')->orderByDesc('id'),
-                fn ($q) => $q->orderBy('created_at')->orderBy('id'))
+            ->when(Listado::patron($filtros['buscar'] ?? null), fn ($q, string $p) => $q->where(fn ($w) => $w
+                ->where('asunto', 'like', $p)->orWhere('descripcion', 'like', $p)
+                ->orWhereHas('autor', fn ($a) => $a->where('name', 'like', $p))))
+            ->tap(fn ($q) => Listado::filtrarFechas($q, $filtros, $estado === 'CERRADA' ? 'atendida_at' : 'created_at'))
+            // Sin orden elegido: las pendientes, de la más vieja a la más nueva; las cerradas, al revés.
+            ->when($orden !== '',
+                fn ($q) => $q->orderBy($estado === 'CERRADA' ? 'atendida_at' : 'created_at', $orden)->orderBy('id', $orden),
+                fn ($q) => $q->when($estado === 'CERRADA',
+                    fn ($c) => $c->orderByDesc('atendida_at')->orderByDesc('id'),
+                    fn ($c) => $c->orderBy('created_at')->orderBy('id')))
             ->paginate(15)->withQueryString();
     }
 

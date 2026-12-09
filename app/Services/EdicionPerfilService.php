@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Mail\EdicionPerfilRevisadaMail;
+use App\Models\Campus;
 use App\Models\SolicitudEdicionPerfil;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
@@ -79,13 +80,19 @@ class EdicionPerfilService
         abort_unless($admin->esAdmin() || $admin->esValidador(), 403);
         $estado = $filtros['estado'] ?? 'PENDIENTE';
         $campusId = $admin->campus_id;
+        // Por defecto, la solicitud más antigua primero.
+        $orden = Listado::orden($filtros['orden'] ?? null, 'asc');
 
         return SolicitudEdicionPerfil::query()
             ->with(['user.campus', 'user.carrera'])
             ->where('estado', $estado)
             ->where('campus_id', $campusId)
             ->whereNotNull('campus_id')
-            ->orderBy('created_at')->orderBy('id')->paginate(15)->withQueryString();
+            ->when(Listado::patron($filtros['buscar'] ?? null), fn ($q, string $p) => $q->where(fn ($w) => $w
+                ->where('motivo', 'like', $p)
+                ->orWhereHas('user', fn ($u) => $u->where('name', 'like', $p)->orWhere('email', 'like', $p))))
+            ->tap(fn ($q) => Listado::filtrarFechas($q, $filtros))
+            ->orderBy('created_at', $orden)->orderBy('id', $orden)->paginate(15)->withQueryString();
     }
 
     public function aprobar(User $admin, SolicitudEdicionPerfil $solicitud): SolicitudEdicionPerfil
@@ -157,8 +164,17 @@ class EdicionPerfilService
     public function actualizarDirecto(User $usuario, array $datos): User
     {
         abort_unless($usuario->rol === 'ESTUDIANTE' || $usuario->esAdmin(), 403);
-        $permitidos = $usuario->esAdmin() ? ['name', 'telefono'] : ['telefono'];
+        $permitidos = $usuario->esAdmin() ? ['name', 'telefono', 'campus_id'] : ['telefono'];
+        $campusAnterior = $usuario->campus_id;
         $usuario->forceFill(array_intersect_key($datos, array_flip($permitidos)))->save();
+
+        if ($usuario->esAdmin() && $usuario->wasChanged('campus_id')) {
+            $nombres = Campus::whereIn('id', array_filter([$campusAnterior, $usuario->campus_id]))->pluck('nombre', 'id');
+            $antes = $nombres[$campusAnterior] ?? 'sin campus';
+            $despues = $nombres[$usuario->campus_id] ?? 'sin campus';
+            $this->bitacora->registrar($usuario, 'CAMPUS_CAMBIADO', 'users', $usuario->id,
+                "{$usuario->name} cambió su campus de {$antes} a {$despues}.");
+        }
 
         return $usuario->refresh();
     }

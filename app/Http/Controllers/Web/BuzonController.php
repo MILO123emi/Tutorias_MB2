@@ -9,6 +9,7 @@ use App\Http\Requests\ResponderSugerenciaRequest;
 use App\Http\Resources\SugerenciaResource;
 use App\Models\Sugerencia;
 use App\Models\Tutoria;
+use App\Services\Listado;
 use App\Services\SugerenciaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,7 +24,7 @@ class BuzonController extends Controller
         $usuario = $request->user();
 
         return Inertia::render('estudiante/BuzonView', [
-            'sugerencias' => SugerenciaResource::collection($buzon->misSugerencias($usuario)),
+            'sugerencias' => SugerenciaResource::collection($buzon->misSugerencias($usuario, Listado::desde($request))),
             'tutorias' => $buzon->tutoriasParaLigar($usuario)->map(fn (Tutoria $tutoria) => [
                 'id' => $tutoria->id,
                 'texto' => $tutoria->materia->nombre.' · '.$tutoria->fecha->format('d/m/Y').' · '

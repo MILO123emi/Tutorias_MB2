@@ -1,6 +1,6 @@
 <script setup>
 import { computed, useId } from "vue";
-import { Label } from "@/components/ui/label";
+import EtiquetaCampo from "./EtiquetaCampo.vue";
 import {
   Select,
   SelectTrigger,
@@ -12,6 +12,7 @@ const props = defineProps({
   modelValue: [String, Number, Object],
   label: String,
   hideLabel: Boolean,
+  required: Boolean,
   items: { type: Array, default: () => [] },
   itemTitle: { type: String, default: "title" },
   itemValue: { type: String, default: "value" },
@@ -47,11 +48,12 @@ const update = (key) =>
 </script>
 <template>
   <div class="campo">
-    <Label :for="id" :class="{ 'sr-only': hideLabel }">{{ label }}</Label
-    ><Select :model-value="selected" @update:model-value="update"
+    <EtiquetaCampo :for="id" :required="required" :class="{ 'sr-only': hideLabel }">{{ label }}</EtiquetaCampo
+    ><Select :required="required" :model-value="selected" @update:model-value="update"
       ><SelectTrigger
         :id="id"
         class="w-full"
+        :aria-required="required || undefined"
         :aria-invalid="!!errorMessages"
         :aria-describedby="errorMessages ? `${id}-error` : undefined"
         ><SelectValue :placeholder="placeholder || 'Seleccione una opción'" /></SelectTrigger

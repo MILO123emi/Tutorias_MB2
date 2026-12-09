@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, useId } from "vue";
 import { Eye, EyeOff } from "@lucide/vue";
-import { Label } from "@/components/ui/label";
+import EtiquetaCampo from "./EtiquetaCampo.vue";
 
 // Campo de contraseña con botón para mostrarla u ocultarla.
 defineOptions({ inheritAttrs: false });
@@ -16,7 +16,7 @@ const visible = ref(false);
 
 <template>
   <div class="campo" :class="$attrs.class">
-    <Label :for="id">{{ label }}</Label>
+    <EtiquetaCampo :for="id" :required="$attrs.required !== undefined && $attrs.required !== false">{{ label }}</EtiquetaCampo>
     <div class="relative">
       <input
         :id="id"
@@ -24,6 +24,7 @@ const visible = ref(false);
         v-bind="{ ...$attrs, class: undefined }"
         :type="visible ? 'text' : 'password'"
         class="campo-control pr-12"
+        :aria-required="$attrs.required !== undefined && $attrs.required !== false ? true : undefined"
         :aria-invalid="!!errorMessages"
         :aria-describedby="errorMessages || hint ? `${id}-ayuda` : undefined"
         @input="emit('update:modelValue', ($event.target as HTMLInputElement).value)"

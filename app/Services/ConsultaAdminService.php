@@ -55,6 +55,8 @@ class ConsultaAdminService
             ->when($filtros['puntuacion'] ?? null, fn (Builder $q, int $puntuacion) => $q->where('puntuacion', $puntuacion))
             ->when(filter_var($filtros['solo_con_comentario'] ?? false, FILTER_VALIDATE_BOOLEAN), fn (Builder $q) => $q->whereNotNull('comentario')->where('comentario', '<>', ''));
 
+        Listado::filtrarFechas($base, $filtros);
+
         $resumenTutores = (clone $base)->select('tutor_id')
             ->selectRaw('ROUND(AVG(puntuacion), 2) as promedio, COUNT(*) as cantidad')
             ->groupBy('tutor_id')->with('tutor:id,name')->orderBy('tutor_id')->get()
@@ -72,8 +74,16 @@ class ConsultaAdminService
             ->select('users.id', 'users.name')->distinct()->orderBy('users.name')->get()
             ->map(fn (User $tutor) => ['id' => $tutor->id, 'nombre' => $tutor->name])->all();
 
+        $filtros = array_replace($filtros, Listado::fechas($filtros));
+        $patron = Listado::patron($filtros['buscar'] ?? null);
+        $orden = Listado::orden($filtros['orden'] ?? null);
         $evaluaciones = (clone $base)->with(['tutor:id,name', 'estudiante:id,name', 'tutoria.materia:id,nombre'])
-            ->latest('created_at')->orderByDesc('id')->paginate(15)->withQueryString();
+            ->when($patron, fn (Builder $q, string $p) => $q->where(fn (Builder $w) => $w
+                ->where('comentario', 'like', $p)
+                ->orWhereHas('tutor', fn (Builder $u) => $u->where('name', 'like', $p))
+                ->orWhereHas('estudiante', fn (Builder $u) => $u->where('name', 'like', $p))
+                ->orWhereHas('tutoria.materia', fn (Builder $m) => $m->where('nombre', 'like', $p))))
+            ->orderBy('created_at', $orden)->orderBy('id', $orden)->paginate(15)->withQueryString();
 
         return compact('evaluaciones', 'resumenTutores', 'tutores');
     }
@@ -86,6 +96,7 @@ class ConsultaAdminService
      */
     public function resumenNoRealizadas(array $filtros, ?User $actor = null): array
     {
+        $filtros = array_replace($filtros, Listado::fechas($filtros));
         abort_if($actor && $actor->campus_id === null, 403, 'Su cuenta no tiene un campus asignado.');
         $campusId = $actor?->campus_id;
         $porTipo = TutoriaNoRealizada::query()
@@ -142,8 +153,11 @@ class ConsultaAdminService
      * @return LengthAwarePaginator<int, TutoriaNoRealizada> */
     public function noRealizadas(array $filtros, bool $filtroRevisado, bool $revisado, ?User $actor = null): LengthAwarePaginator
     {
+        $filtros = array_replace($filtros, Listado::fechas($filtros));
         abort_if($actor && $actor->campus_id === null, 403, 'Su cuenta no tiene un campus asignado.');
         $campusId = $actor?->campus_id;
+        $patron = Listado::patron($filtros['buscar'] ?? null);
+        $orden = Listado::orden($filtros['orden'] ?? null);
 
         return TutoriaNoRealizada::query()
             ->with(['tutoria.materia', 'tutoria.tutor', 'tutoria.estudiante', 'reportador', 'revisor'])
@@ -156,14 +170,22 @@ class ConsultaAdminService
                 ->when($filtros['hasta'] ?? null, fn (Builder $query, string $hasta) => $query->whereDate('fecha', '<=', $hasta))
                 ->when($filtros['tutor_id'] ?? null, fn (Builder $query, int $id) => $query->where('tutor_id', $id))
                 ->when($filtros['estudiante_id'] ?? null, fn (Builder $query, int $id) => $query->where('estudiante_id', $id))
-                ->when($filtros['materia_id'] ?? null, fn (Builder $query, int $id) => $query->where('materia_id', $id)))
-            ->latest()->orderByDesc('id')->paginate(15)->withQueryString();
+                ->when($filtros['materia_id'] ?? null, fn (Builder $query, int $id) => $query->where('materia_id', $id))
+                ->when($patron, fn (Builder $query, string $p) => $query->where(fn (Builder $w) => $w
+                    ->whereHas('tutor', fn (Builder $u) => $u->where('name', 'like', $p))
+                    ->orWhereHas('estudiante', fn (Builder $u) => $u->where('name', 'like', $p))
+                    ->orWhereHas('materia', fn (Builder $m) => $m->where('nombre', 'like', $p)))))
+            ->orderBy('created_at', $orden)->orderBy('id', $orden)->paginate(15)->withQueryString();
     }
 
     /** @param array<string, mixed> $filtros
      * @return LengthAwarePaginator<int, Bitacora> */
     public function bitacora(array $filtros, bool $requiereAtencionSet, bool $requiereAtencion, bool $pendientes, ?User $actor = null): LengthAwarePaginator
     {
+        $filtros = array_replace($filtros, Listado::fechas($filtros));
+        $patron = Listado::patron($filtros['buscar'] ?? null);
+        $orden = Listado::orden($filtros['orden'] ?? null);
+
         return Bitacora::query()->with(['actor', 'revisor'])
             ->when($actor, fn (Builder $q) => $q->whereHas('actor', fn (Builder $u) => $u->where('campus_id', $actor->campus_id)))
             ->when($filtros['tipo_evento'] ?? null, fn (Builder $q, string $tipo) => $q->where('tipo_evento', $tipo))
@@ -175,6 +197,10 @@ class ConsultaAdminService
             ->when($pendientes, fn (Builder $q) => $q->pendientesDeAtencion())
             ->when($filtros['desde'] ?? null, fn (Builder $q, string $desde) => $q->whereDate('created_at', '>=', $desde))
             ->when($filtros['hasta'] ?? null, fn (Builder $q, string $hasta) => $q->whereDate('created_at', '<=', $hasta))
-            ->latest()->orderByDesc('id')->paginate(20)->withQueryString();
+            ->when($patron, fn (Builder $q, string $p) => $q->where(fn (Builder $w) => $w
+                ->where('detalle', 'like', $p)
+                ->orWhere('tipo_evento', 'like', $p)
+                ->orWhereHas('actor', fn (Builder $a) => $a->where('name', 'like', $p))))
+            ->orderBy('created_at', $orden)->orderBy('id', $orden)->paginate(20)->withQueryString();
     }
 }

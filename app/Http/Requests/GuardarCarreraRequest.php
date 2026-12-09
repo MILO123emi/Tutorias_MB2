@@ -13,6 +13,7 @@ class GuardarCarreraRequest extends FormRequest
             // El código va en mayúsculas y sin ningún espacio.
             'codigo' => is_string($this->codigo) ? mb_strtoupper(preg_replace('/\s+/u', '', $this->codigo)) : $this->codigo,
             'nombre' => is_string($this->nombre) ? trim($this->nombre) : $this->nombre,
+            'facultad' => is_string($this->facultad) ? (trim($this->facultad) ?: null) : $this->facultad,
         ]);
     }
 
@@ -24,6 +25,7 @@ class GuardarCarreraRequest extends FormRequest
         return [
             'codigo' => ['required', 'string', 'max:20', Rule::unique('carreras', 'codigo')->ignore($actual)],
             'nombre' => ['required', 'string', 'max:120', Rule::unique('carreras', 'nombre')->ignore($actual)],
+            'facultad' => ['nullable', 'string', 'max:120'],
         ];
     }
 

@@ -183,11 +183,11 @@ test('el principal crea una clase con código, nombre y carrera', function () {
     expect(Bitacora::where(['tipo_evento' => 'CATALOGO_CREADO', 'actor_id' => $principal->id, 'entidad' => 'materias'])->exists())->toBeTrue();
 });
 
-test('una clase exige código, nombre y una carrera que exista, y ya no pide facultad', function () {
+test('una clase exige código y nombre, la carrera es opcional pero debe existir, y ya no pide facultad', function () {
     comoPrincipal();
 
     $this->postJson('/api/v1/admin/materias', [])->assertUnprocessable()
-        ->assertJsonValidationErrors(['codigo', 'nombre', 'carrera_id'])->assertJsonMissingValidationErrors('facultad_id');
+        ->assertJsonValidationErrors(['codigo', 'nombre'])->assertJsonMissingValidationErrors(['facultad_id', 'carrera_id']);
     $this->postJson('/api/v1/admin/materias', datosClase(['carrera_id' => 999999]))
         ->assertUnprocessable()->assertJsonValidationErrors(['carrera_id']);
     $this->postJson('/api/v1/admin/materias', datosClase(['codigo' => str_repeat('A', 21), 'nombre' => str_repeat('N', 121)]))

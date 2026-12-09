@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Tutoria;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -53,6 +54,27 @@ class UsuarioAdminService
             ->groupBy('materias.id', 'materias.codigo', 'materias.nombre')->orderByDesc('completadas')->orderBy('materias.nombre')->get()
             ->map(fn ($row) => ['materia' => ['id' => $row->id, 'codigo' => $row->codigo, 'nombre' => $row->nombre], 'completadas' => (int) $row->completadas])->all();
 
-        return ['tutor_id' => $tutor->id, 'completadas' => $completadas, 'horas' => $completadas, 'ultima_completada' => $ultima ? substr((string) $ultima, 0, 10) : null, 'por_clase' => $porClase];
+        // Últimos 6 meses (el actual incluido); los meses sin datos salen con 0.
+        $primerMes = CarbonImmutable::now(config('app.timezone'))->startOfMonth()->subMonths(5);
+        $conteoMes = (clone $base)->where('fecha', '>=', $primerMes->toDateString())->get(['fecha'])
+            ->countBy(fn ($t) => substr((string) $t->fecha, 0, 7));
+        $porMes = [];
+        for ($i = 0; $i < 6; $i++) {
+            $mes = $primerMes->addMonths($i)->format('Y-m');
+            $porMes[] = ['mes' => $mes, 'total' => (int) ($conteoMes[$mes] ?? 0)];
+        }
+
+        $porEstado = Tutoria::query()->where('tutor_id', $tutor->id)
+            ->select('estado', DB::raw('count(*) as total'))->groupBy('estado')->orderBy('estado')->get()
+            ->map(fn ($fila) => ['nombre' => $fila->estado, 'total' => (int) $fila->total])->all();
+
+        $conteos = collect($porEstado)->pluck('total', 'nombre');
+        $porResultado = [
+            ['nombre' => 'Realizadas', 'total' => (int) ($conteos['COMPLETADA'] ?? 0)],
+            ['nombre' => 'Canceladas', 'total' => (int) ($conteos['CANCELADA_ESTUDIANTE'] ?? 0) + (int) ($conteos['CANCELADA_TUTOR'] ?? 0)],
+            ['nombre' => 'Rechazadas', 'total' => (int) ($conteos['RECHAZADA'] ?? 0)],
+        ];
+
+        return ['por_resultado' => $porResultado, 'tutor_id' => $tutor->id, 'completadas' => $completadas, 'horas' => $completadas, 'ultima_completada' => $ultima ? substr((string) $ultima, 0, 10) : null, 'por_clase' => $porClase, 'por_mes' => $porMes, 'por_estado' => $porEstado];
     }
 }

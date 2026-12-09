@@ -14,6 +14,7 @@ class CarreraAdminResource extends JsonResource
             'id' => $this->id,
             'codigo' => $this->codigo,
             'nombre' => $this->nombre,
+            'facultad' => $this->facultad,
             'materias_count' => (int) ($this->materias_count ?? 0),
             // Una carrera con clases o con estudiantes no se puede borrar.
             'en_uso' => (int) ($this->materias_count ?? 0) > 0 || (bool) $this->users_exists,

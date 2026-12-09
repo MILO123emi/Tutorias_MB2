@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Materia;
 use App\Models\Tutoria;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,6 +17,9 @@ class ConsultaWebService
         $carrera = $datos['carrera_id'] ?? $usuario->carrera_id;
         $materia = $datos['materia_id'] ?? $datos['asignatura_id'] ?? null;
         $materia = is_int($materia) || (is_string($materia) && ctype_digit($materia)) ? (int) $materia : null;
+        if ($materia !== null && Materia::whereKey($materia)->whereNull('carrera_id')->exists()) {
+            $carrera = 'todas';
+        }
         $modalidad = is_string($datos['modalidad'] ?? null) ? $datos['modalidad'] : null;
         $buscar = is_string($datos['buscar'] ?? null) ? trim($datos['buscar']) : '';
 
@@ -40,22 +44,35 @@ class ConsultaWebService
     }
 
     /** @return LengthAwarePaginator<int, Tutoria> */
-    public function misTutorias(User $usuario, string $tipo): LengthAwarePaginator
+    public function misTutorias(User $usuario, string $tipo, array $filtros = []): LengthAwarePaginator
     {
+        // Próximas: la más cercana primero; historial: la más reciente primero.
+        $orden = Listado::orden($filtros['orden'] ?? null, $tipo === 'proximas' ? 'asc' : 'desc');
+
         return Tutoria::query()->where('estudiante_id', $usuario->id)
-            ->when($tipo === 'proximas', fn ($q) => $q->where('estado', 'CONFIRMADA')->orderBy('fecha')->orderBy('hora_inicio'),
-                fn ($q) => $q->where('estado', '!=', 'CONFIRMADA')->orderByDesc('fecha')->orderByDesc('hora_inicio'))
+            ->when($tipo === 'proximas', fn ($q) => $q->where('estado', 'CONFIRMADA'), fn ($q) => $q->where('estado', '!=', 'CONFIRMADA'))
+            ->when(Listado::patron($filtros['buscar'] ?? null), fn ($q, string $p) => $q->where(fn ($w) => $w
+                ->whereHas('materia', fn ($m) => $m->where('nombre', 'like', $p))
+                ->orWhereHas('tutor', fn ($u) => $u->where('name', 'like', $p))))
+            ->tap(fn ($q) => Listado::filtrarFechas($q, $filtros, 'fecha'))
+            ->orderBy('fecha', $orden)->orderBy('hora_inicio', $orden)->orderBy('id', $orden)
             ->with(['materia', 'tutor', 'evaluacion'])->paginate(15)->withQueryString();
     }
 
     /** @return LengthAwarePaginator<int, Tutoria> */
-    public function agenda(User $usuario, string $tipo): LengthAwarePaginator
+    public function agenda(User $usuario, string $tipo, array $filtros = []): LengthAwarePaginator
     {
+        $orden = Listado::orden($filtros['orden'] ?? null, $tipo === 'historial' ? 'desc' : 'asc');
+
         return Tutoria::where('tutor_id', $usuario->id)
+            ->when(Listado::patron($filtros['buscar'] ?? null), fn ($q, string $p) => $q->where(fn ($w) => $w
+                ->whereHas('materia', fn ($m) => $m->where('nombre', 'like', $p))
+                ->orWhereHas('estudiante', fn ($u) => $u->where('name', 'like', $p))))
             ->when($tipo === 'hoy', fn ($q) => $q->where('fecha', today()->toDateString())->whereNotIn('estado', ['CANCELADA_TUTOR', 'CANCELADA_ESTUDIANTE']))
             ->when($tipo === 'proximas', fn ($q) => $q->where('estado', 'CONFIRMADA'))
             ->when($tipo === 'historial', fn ($q) => $q->where('estado', '!=', 'CONFIRMADA'))
-            ->orderBy('fecha', $tipo === 'historial' ? 'desc' : 'asc')->orderBy('hora_inicio', $tipo === 'historial' ? 'desc' : 'asc')
+            ->tap(fn ($q) => Listado::filtrarFechas($q, $filtros, 'fecha'))
+            ->orderBy('fecha', $orden)->orderBy('hora_inicio', $orden)
             ->orderBy('id')->with(['materia', 'estudiante', 'evaluacion'])->paginate(15)->withQueryString();
     }
 }

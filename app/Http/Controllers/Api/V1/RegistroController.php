@@ -24,7 +24,8 @@ class RegistroController extends Controller
         $this->codigos->enviarCodigo($request->validated('correo'), 'VERIFICAR_CORREO');
 
         return response()->json([
-            'message' => 'Le enviamos un código de 6 dígitos a su correo.',
+            'message' => CodigoVerificacionService::mensajeEnviado($request->validated('correo')),
+            'correo' => $request->validated('correo'),
             'expira_en_minutos' => config('tutorias.codigo_expira_minutos'),
             'reenviar_en_segundos' => config('tutorias.codigo_reenvio_segundos'),
         ]);

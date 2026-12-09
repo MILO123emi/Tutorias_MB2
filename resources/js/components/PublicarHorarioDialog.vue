@@ -1,4 +1,5 @@
 <script setup>
+import NotaFormulario from "@/components/magnus/NotaFormulario.vue";
 import { computed, ref, watch } from "vue";
 
 // Publicar una hora libre (dialog_agregar_horario.xml): modalidad y lugar o enlace.
@@ -40,8 +41,9 @@ import DialogoMarca from "@/components/magnus/DialogoMarca.vue";
     :titulo="titulo"
     descripcion="Publique este bloque para que puedan solicitarle una tutoría."
     @update:model-value="emit('update:modelValue', $event)"
-    ><fieldset>
-      <legend class="mb-3 text-sm font-bold">Modalidad</legend>
+    ><NotaFormulario />
+    <fieldset aria-required="true">
+      <legend class="mb-3 text-sm font-bold">Modalidad<span class="ml-1 text-red-600" aria-hidden="true">*</span></legend>
       <div class="tab-bar" style="--tabs: 2">
         <span
           class="tab-indicator"

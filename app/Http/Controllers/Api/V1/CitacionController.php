@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CitacionResource;
-use App\Models\Citacion;
+use App\Services\AvisoService;
 use App\Services\CitacionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -13,11 +13,9 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 class CitacionController extends Controller
 {
     // GET /api/v1/citaciones  (las citaciones dirigidas al usuario)
-    public function index(Request $request): AnonymousResourceCollection
+    public function index(Request $request, AvisoService $avisos): AnonymousResourceCollection
     {
-        $citaciones = Citacion::where('user_id', $request->user()->id)
-            ->latest()
-            ->paginate(15);
+        $citaciones = $avisos->citacionesPaginadas($request->user(), $request->only(['buscar', 'orden', 'desde', 'hasta']));
 
         return CitacionResource::collection($citaciones);
     }

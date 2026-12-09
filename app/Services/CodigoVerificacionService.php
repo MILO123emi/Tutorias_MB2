@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\CorreoNoEnviadoException;
 use App\Exceptions\EsperaCodigoException;
 use App\Mail\CodigoVerificacionMail;
 use App\Models\CodigoVerificacion;
@@ -10,12 +11,19 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class CodigoVerificacionService
 {
+    public static function mensajeEnviado(string $correo): string
+    {
+        return "Enviamos el código a {$correo}. Si no llega en unos minutos, revise la carpeta de spam y que el correo esté bien escrito.";
+    }
+
     /**
-     * Genera un código de 6 dígitos, guarda su hash y lo envía por correo (por cola).
-     * Lanza EsperaCodigoException si pidieron otro código hace menos de 60 s.
+     * Genera un código de 6 dígitos, guarda su hash y lo envía por correo (sin cola, para saber si salió).
+     * Lanza EsperaCodigoException si pidieron otro código hace menos de 60 s y
+     * CorreoNoEnviadoException si el correo falla; en ese caso el código se borra.
      */
     public function enviarCodigo(string $correo, string $tipo): void
     {
@@ -24,20 +32,16 @@ class CodigoVerificacionService
             ->first();
 
         // Espera mínima entre envíos
-        if ($registro?->ultimo_envio_at) {
-            $transcurrido = now()->timestamp - $registro->ultimo_envio_at->timestamp;
-            $espera = config('tutorias.codigo_reenvio_segundos') - $transcurrido;
-
-            if ($espera > 0) {
-                throw new EsperaCodigoException($espera);
-            }
+        $espera = $this->segundosParaReenviar($correo, $tipo, $registro);
+        if ($espera > 0) {
+            throw new EsperaCodigoException($espera);
         }
 
         // 6 dígitos con random_int, conservando los ceros a la izquierda
         $codigo = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
         // Un solo registro por (correo, tipo): un código nuevo reemplaza al anterior
-        CodigoVerificacion::updateOrCreate(
+        $nuevo = CodigoVerificacion::updateOrCreate(
             ['correo' => $correo, 'tipo' => $tipo],
             [
                 'codigo_hash' => Hash::make($codigo),
@@ -50,7 +54,32 @@ class CodigoVerificacionService
             ]
         );
 
-        Mail::to($correo)->queue(new CodigoVerificacionMail($codigo, $tipo));
+        try {
+            Mail::to($correo)->send(new CodigoVerificacionMail($codigo, $tipo));
+        } catch (Throwable $e) {
+            // Sin código guardado no corre la espera de 60 s y pueden volver a intentar.
+            $nuevo->delete();
+            report($e);
+
+            throw new CorreoNoEnviadoException;
+        }
+    }
+
+    /**
+     * Segundos que faltan para poder pedir otro código (0 si ya se puede).
+     * Parte de la hora del último envío guardada en la base de datos.
+     */
+    public function segundosParaReenviar(string $correo, string $tipo, ?CodigoVerificacion $registro = null): int
+    {
+        $registro ??= CodigoVerificacion::where('correo', $correo)->where('tipo', $tipo)->first();
+
+        if (! $registro?->ultimo_envio_at) {
+            return 0;
+        }
+
+        $transcurrido = now()->timestamp - $registro->ultimo_envio_at->timestamp;
+
+        return max(0, (int) config('tutorias.codigo_reenvio_segundos') - $transcurrido);
     }
 
     /**

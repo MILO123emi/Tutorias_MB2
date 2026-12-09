@@ -1,4 +1,5 @@
 <script setup>
+import NotaFormulario from "@/components/magnus/NotaFormulario.vue";
 import { reactive, ref } from "vue";
 import { router } from "@inertiajs/vue3";
 import BandaMarca from "@/components/magnus/BandaMarca.vue";
@@ -8,6 +9,9 @@ import CampoMarca from "@/components/magnus/CampoMarca.vue";
 import EstadoPill from "@/components/magnus/EstadoPill.vue";
 import ListaAnimada from "@/components/magnus/ListaAnimada.vue";
 import CargaLista from "@/components/magnus/CargaLista.vue";
+import FiltroLista from "@/components/magnus/FiltroLista.vue";
+import ExportarBotones from "@/components/magnus/ExportarBotones.vue";
+import { useFiltrosLista } from "@/composables/useFiltrosLista";
 
 // Nombre legible de cada tipo de evento; si llega uno nuevo, se arma desde el código.
 const NOMBRES_EVENTO = {
@@ -58,22 +62,21 @@ import EmptyState from "../../components/EmptyState.vue";
 import CitarDialog from "../../components/CitarDialog.vue";
 
 const props = defineProps({ eventos: Object, filtros: Object });
+const lista = useFiltrosLista({ ordenPorDefecto: "desc" });
 
 const form = reactive({
   pendientes: props.filtros?.pendientes ?? "",
   usuario: props.filtros?.usuario ?? "",
-  desde: props.filtros?.desde ?? "",
-  hasta: props.filtros?.hasta ?? "",
 });
 
 // Panel abierto debajo de los chips: "fecha" | "usuario" | null
-const panel = ref(form.desde || form.hasta ? "fecha" : form.usuario ? "usuario" : null);
+const panel = ref(form.usuario ? "usuario" : null);
 const alternarPanel = (nombre) => (panel.value = panel.value === nombre ? null : nombre);
 
 const filtrar = () =>
   router.get(
     "/admin/bitacora",
-    Object.fromEntries(Object.entries(form).filter(([, value]) => value !== "")),
+    { ...Object.fromEntries(Object.entries(form).filter(([, value]) => value !== "")), ...lista.parametros() },
     { preserveState: true, preserveScroll: true },
   );
 
@@ -85,9 +88,10 @@ const alternarAtencion = () => {
 const limpiar = () => {
   form.pendientes = "";
   form.usuario = "";
-  form.desde = "";
-  form.hasta = "";
+  lista.desde.value = "";
+  lista.hasta.value = "";
   panel.value = null;
+  lista.reiniciar();
   filtrar();
 };
 
@@ -120,6 +124,17 @@ const abrirCitacion = (evento) => {
       back="/admin"
     />
     <section class="contenedor pagina pt-6">
+      <FiltroLista
+        :buscar="lista.buscar.value"
+        :orden="lista.orden.value"
+        etiqueta="Buscar en la bitácora"
+        placeholder="Buscar por detalle, evento o usuario"
+        :opciones="[{ title: 'Más recientes', value: 'desc' }, { title: 'Más antiguos', value: 'asc' }]"
+        @buscar="lista.alEscribir"
+        @orden="lista.alOrdenar"
+        :desde="lista.desde.value" :hasta="lista.hasta.value" @fechas="lista.alFechas"
+      />
+      <div class="mb-4 flex justify-end"><ExportarBotones tipo="bitacora" :filtros="filtros" /></div>
       <div class="flex flex-wrap mb-4" style="gap: 8px" role="group" aria-label="Filtros de la bitácora">
         <button
           type="button"
@@ -129,14 +144,6 @@ const abrirCitacion = (evento) => {
           @click="alternarAtencion"
         >
           Requiere atención <span v-if="form.pendientes === '1'" aria-hidden="true">✕</span>
-        </button>
-        <button
-          type="button"
-          class="chip"
-          :class="{ on: panel === 'fecha' || form.desde || form.hasta }"
-          @click="alternarPanel('fecha')"
-        >
-          Fecha
         </button>
         <button
           type="button"
@@ -154,11 +161,8 @@ const abrirCitacion = (evento) => {
         class="tarjeta filtros p-5 mb-6"
         @submit.prevent="filtrar"
       >
-        <template v-if="panel === 'fecha'">
-          <CampoMarca v-model="form.desde" type="date" label="Desde" />
-          <CampoMarca v-model="form.hasta" type="date" label="Hasta" />
-        </template>
-        <CampoMarca v-else v-model="form.usuario" label="Nombre del usuario" />
+      <NotaFormulario />
+        <CampoMarca v-model="form.usuario" label="Nombre del usuario" />
         <BotonMarca type="submit" variante="contorno">Aplicar</BotonMarca>
       </form>
 
@@ -192,7 +196,7 @@ const abrirCitacion = (evento) => {
             </div>
           </article>
         </ListaAnimada>
-        <EmptyState v-if="!eventos?.data?.length" texto="No hay eventos con esos filtros." />
+        <EmptyState v-if="!eventos?.data?.length" mascota="pulgar" texto="No hay eventos con esos filtros." />
         <PaginacionPanel :links="eventos?.meta?.links" />
       </CargaLista>
     </section>

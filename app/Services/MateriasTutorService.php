@@ -14,7 +14,7 @@ class MateriasTutorService
     /** @return Collection<int, Materia> */
     public function disponibles(User $tutor): Collection
     {
-        return Materia::where('carrera_id', $tutor->carrera_id)->orderBy('nombre')->get();
+        return Materia::paraCarrera($tutor->carrera_id)->orderBy('nombre')->get();
     }
 
     /** @param array<int, int> $ids

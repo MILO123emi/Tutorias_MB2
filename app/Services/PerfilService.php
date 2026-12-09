@@ -63,15 +63,26 @@ class PerfilService
         $url = Storage::disk('public')->url($ruta);
 
         if ($user->esAdmin() || $user->estado_cuenta !== 'APROBADA' || ! $user->foto_url) {
+            $anterior = $user->foto_url;
             $user->update(['foto_url' => $url]);
+            $this->borrarArchivoFoto($anterior);
 
             return ['estado' => 'APLICADA', 'foto_url' => $url];
         }
+
+        // La nueva solicitud reemplaza a la pendiente anterior y se borra su archivo.
+        $reemplazadas = SolicitudFoto::where('user_id', $user->id)->pendientes()->get();
 
         $solicitud = SolicitudFoto::create([
             'user_id' => $user->id,
             'foto_nueva_url' => $url,
         ]);
+
+        foreach ($reemplazadas as $anterior) {
+            $anterior->forceFill(['estado' => 'RECHAZADA', 'motivo_rechazo' => 'Se reemplazó por una foto nueva.'])->save();
+            $this->bitacora->marcarRevisados($user, 'FOTO_SOLICITADA', 'solicitudes_foto', $anterior->id);
+            $this->borrarArchivoFoto($anterior->foto_nueva_url);
+        }
 
         $this->bitacora->registrar(
             $user,
@@ -111,10 +122,16 @@ class PerfilService
     }
 
     /** @return LengthAwarePaginator<int, SolicitudFoto> */
-    public function fotosPendientes(?User $actor = null): LengthAwarePaginator
+    public function fotosPendientes(?User $actor = null, array $filtros = []): LengthAwarePaginator
     {
-        return SolicitudFoto::pendientes()->when($actor, fn ($q) => $q->whereHas('user', fn ($u) => $u->where('campus_id', $actor->campus_id)))->with('user.perfilTutor')
-            ->orderBy('created_at')->orderBy('id')->paginate(15);
+        // Por defecto, la solicitud más antigua primero.
+        $orden = Listado::orden($filtros['orden'] ?? null, 'asc');
+
+        return SolicitudFoto::pendientes()->when($actor, fn ($q) => $q->whereHas('user', fn ($u) => $u->where('campus_id', $actor->campus_id)))
+            ->when(Listado::patron($filtros['buscar'] ?? null), fn ($q, string $p) => $q->whereHas('user', fn ($u) => $u->where(fn ($w) => $w->where('name', 'like', $p)->orWhere('email', 'like', $p))))
+            ->with('user.perfilTutor')
+            ->tap(fn ($q) => Listado::filtrarFechas($q, $filtros))
+            ->orderBy('created_at', $orden)->orderBy('id', $orden)->paginate(15)->withQueryString();
     }
 
     public function aprobarFoto(User $admin, SolicitudFoto $solicitud): SolicitudFoto
@@ -126,6 +143,7 @@ class PerfilService
             abort_if($usuario->id === $admin->id, 403, 'No puede revisar su propia foto.');
             abort_if($admin->esValidador() && in_array($usuario->rol, ['ADMIN', 'VALIDADOR'], true), 403, 'No puede revisar esta foto.');
             abort_unless($usuario->campus_id === $admin->campus_id, 404);
+            $fotoAnterior = $usuario->foto_url;
             $usuario->forceFill(['foto_url' => $solicitud->foto_nueva_url])->save();
             $solicitud->forceFill(['estado' => 'APROBADA', 'revisado_por' => $admin->id])->save();
 
@@ -137,7 +155,9 @@ class PerfilService
                     'revisado_por' => $admin->id,
                 ])->save();
                 $this->bitacora->marcarRevisados($admin, 'FOTO_SOLICITADA', 'solicitudes_foto', $otra->id);
+                $this->borrarArchivoFoto($otra->foto_nueva_url);
             }
+            $this->borrarArchivoFoto($fotoAnterior);
 
             $this->bitacora->marcarRevisados($admin, 'FOTO_SOLICITADA', 'solicitudes_foto', $solicitud->id);
             $this->bitacora->registrar($admin, 'FOTO_APROBADA', 'solicitudes_foto', $solicitud->id,
@@ -163,9 +183,33 @@ class PerfilService
             $this->bitacora->marcarRevisados($admin, 'FOTO_SOLICITADA', 'solicitudes_foto', $solicitud->id);
             $this->bitacora->registrar($admin, 'FOTO_RECHAZADA', 'solicitudes_foto', $solicitud->id,
                 "Rechazó la foto de {$usuario->name}.");
+            $this->borrarArchivoFoto($solicitud->foto_nueva_url);
             $usuario->notify(new FotoRevisada($solicitud, 'RECHAZADA', $motivo));
 
             return $solicitud->load('user.perfilTutor');
         }, 3);
+    }
+
+    /**
+     * Borra del disco el archivo de una foto que ya no sirve. Se salta el borrado si
+     * alguien la usa como foto o si sigue en una solicitud pendiente, y no falla si
+     * el archivo ya no existe. Dentro de una transacción espera a que se confirme.
+     */
+    private function borrarArchivoFoto(?string $url): void
+    {
+        $ruta = $url ? parse_url($url, PHP_URL_PATH) : null;
+        if (! is_string($ruta) || ! str_starts_with($ruta, '/storage/')) {
+            return;
+        }
+        $ruta = substr($ruta, strlen('/storage/'));
+
+        DB::afterCommit(function () use ($url, $ruta): void {
+            $enUso = User::where('foto_url', $url)->exists()
+                || SolicitudFoto::pendientes()->where('foto_nueva_url', $url)->exists();
+
+            if (! $enUso) {
+                Storage::disk('public')->delete($ruta);
+            }
+        });
     }
 }

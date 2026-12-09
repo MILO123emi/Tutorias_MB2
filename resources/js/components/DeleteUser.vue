@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NotaFormulario from "@/components/magnus/NotaFormulario.vue";
 import { Form } from "@inertiajs/vue3";
 import { useTemplateRef } from "vue";
 import ProfileController from "@/actions/App/Http/Controllers/Settings/ProfileController";
@@ -16,7 +17,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
+import EtiquetaCampo from "@/components/magnus/EtiquetaCampo.vue";
 
 const passwordInput = useTemplateRef("passwordInput");
 </script>
@@ -51,6 +52,7 @@ const passwordInput = useTemplateRef("passwordInput");
               class="space-y-6"
               v-slot="{ errors, processing, reset, clearErrors }"
             >
+      <NotaFormulario />
               <DialogHeader class="space-y-3">
                 <DialogTitle>¿Desea eliminar su cuenta?</DialogTitle>
                 <DialogDescription>
@@ -60,8 +62,8 @@ const passwordInput = useTemplateRef("passwordInput");
               </DialogHeader>
 
               <div class="grid gap-2">
-                <Label for="password" class="sr-only">Contraseña</Label>
-                <PasswordInput
+                <EtiquetaCampo for="password" class="sr-only" required>Contraseña</EtiquetaCampo>
+                <PasswordInput aria-required="true" required
                   id="password"
                   name="password"
                   ref="passwordInput"

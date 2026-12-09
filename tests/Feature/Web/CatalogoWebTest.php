@@ -23,7 +23,7 @@ test('el principal abre Agregar clases con las carreras para los selectores', fu
         ->assertInertia(fn (Assert $page) => $page->component('admin/CatalogoView')
             ->has('carreras', Carrera::count())
             ->missing('facultades')
-            ->has('carreras.0', fn (Assert $c) => $c->hasAll(['id', 'codigo', 'nombre'])));
+            ->has('carreras.0', fn (Assert $c) => $c->hasAll(['id', 'codigo', 'nombre', 'facultad'])));
 });
 
 test('solo el principal entra a Agregar clases', function () {

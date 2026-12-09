@@ -1,11 +1,15 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { router } from "@inertiajs/vue3";
 import BandaMarca from "@/components/magnus/BandaMarca.vue";
 import MiTutoriaCard from "../../components/MiTutoriaCard.vue";
 import EmptyState from "../../components/EmptyState.vue";
 import MotivoDialog from "../../components/MotivoDialog.vue";
 import CalificarDialog from "../../components/CalificarDialog.vue";
+import FiltroLista from "@/components/magnus/FiltroLista.vue";
+import PaginacionPanel from "@/components/PaginacionPanel.vue";
+import { useFiltrosLista } from "@/composables/useFiltrosLista";
+import { mensajeError } from "@/lib/errores";
 
 const props = defineProps({ tutorias: Object, tipo: String });
 const tutorias = computed(() => props.tutorias?.data ?? []);
@@ -13,12 +17,28 @@ const tutorias = computed(() => props.tutorias?.data ?? []);
 // Reloj propio para que "Cancelar" pase a "Reportar inasistencia" cuando empieza la tutoría.
 const ahora = ref(Date.now());
 let reloj;
+const inicioMs = (t) => {
+  const [y, m, d] = t.fecha.split("-").map(Number);
+  return new Date(y, m - 1, d, t.hora_inicio).getTime();
+};
 onMounted(() => {
-  reloj = setInterval(() => (ahora.value = Date.now()), 60_000);
+  reloj = setInterval(() => {
+    const antes = ahora.value;
+    ahora.value = Date.now();
+    // Si una tutoría empezó con la página abierta, se pide el estado al servidor
+    // para que los botones de confirmar o reportar sigan sus plazos reales.
+    const empezo = tutorias.value.some(
+      (t) => t.estado === "CONFIRMADA" && inicioMs(t) > antes && inicioMs(t) <= ahora.value,
+    );
+    if (empezo) router.reload({ only: ["tutorias"] });
+  }, 60_000);
 });
 onBeforeUnmount(() => clearInterval(reloj));
 
 const tab = computed(() => props.tipo || "proximas");
+// De fábrica: las próximas, la más cercana primero; el historial, la más reciente.
+const filtros = useFiltrosLista({ ordenPorDefecto: () => (props.tipo === "historial" ? "desc" : "asc") });
+watch(tab, () => filtros.reiniciar());
 
 // La API separa así: próximas = CONFIRMADA; historial = todo lo demás (más reciente primero).
 const lista = computed(() => {
@@ -66,7 +86,7 @@ const confirmarMotivo = (motivo) => {
     { motivo },
     {
       preserveScroll: true,
-      onError: (errors) => avisar(errors.general || "No se pudo completar la acción.", true),
+      onError: (errors) => avisar(mensajeError(errors, "No se pudo completar la acción."), true),
     },
   );
 };
@@ -84,7 +104,7 @@ const confirmarCalificacion = ({ puntuacion, comentario }) => {
     { puntuacion, comentario },
     {
       preserveScroll: true,
-      onError: (errors) => avisar(errors.general || "No se pudo guardar la calificación.", true),
+      onError: (errors) => avisar(mensajeError(errors, "No se pudo guardar la calificación."), true),
     },
   );
 };
@@ -117,7 +137,22 @@ import CargaLista from "@/components/magnus/CargaLista.vue";
     </BandaMarca>
 
     <div class="contenedor pagina">
-      <p v-if="resumen" class="text-sm text-muted-foreground mt-4 mb-3">{{ resumen }}</p>
+      <FiltroLista
+        class="mt-4"
+        :buscar="filtros.buscar.value"
+        :orden="filtros.orden.value"
+        etiqueta="Buscar tutorías"
+        placeholder="Buscar por tutor o clase"
+        :opciones="
+          tab === 'historial'
+            ? [{ title: 'Más recientes', value: 'desc' }, { title: 'Más antiguas', value: 'asc' }]
+            : [{ title: 'Más próximas', value: 'asc' }, { title: 'Más lejanas', value: 'desc' }]
+        "
+        @buscar="filtros.alEscribir"
+        @orden="filtros.alOrdenar"
+        :desde="filtros.desde.value" :hasta="filtros.hasta.value" @fechas="filtros.alFechas"
+      />
+      <p v-if="resumen" class="text-sm text-muted-foreground mb-3">{{ resumen }}</p>
       <CargaLista>
         <ListaAnimada v-if="lista.length" tag="div" class="grilla mt-2">
           <MiTutoriaCard
@@ -138,13 +173,16 @@ import CargaLista from "@/components/magnus/CargaLista.vue";
           :mascota="tab === 'historial' ? 'libros' : 'feliz'"
           v-if="!lista.length"
           :texto="
-            tab === 'proximas'
+            filtros.hayFiltros()
+              ? 'No se encontraron tutorías con esa búsqueda.'
+              : tab === 'proximas'
               ? 'No tiene tutorías próximas.'
               : 'Todavía no tiene tutorías en el historial.'
           "
-          :accion="tab === 'proximas' ? 'Buscar un tutor' : undefined"
+          :accion="tab === 'proximas' && !filtros.hayFiltros() ? 'Buscar un tutor' : undefined"
           @accion="router.visit('/estudiante/explorar')"
         />
+        <PaginacionPanel :links="props.tutorias?.meta?.links" />
       </CargaLista>
 
       <!-- Entrada a la postulación como tutor -->

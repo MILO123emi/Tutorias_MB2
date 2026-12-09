@@ -97,7 +97,7 @@ const errorGeneral = computed(() => (intentoEliminar.value ? page.props.errors?.
                     <BotonMarca v-if="aEditar" class="mt-3" variante="contorno" @click="aEditar = null">
                         Elegir otra
                     </BotonMarca>
-                    <ListaCatalogo
+                    <ListaCatalogo :carreras="carreras"
                         v-else
                         :url="textos.url"
                         :etiqueta="textos.buscar"
@@ -110,7 +110,7 @@ const errorGeneral = computed(() => (intentoEliminar.value ? page.props.errors?.
 
                 <template v-else-if="tarjeta.id === 'eliminar'">
                     <p v-if="errorGeneral" role="alert" class="campo-error mb-3">{{ errorGeneral }}</p>
-                    <ListaCatalogo
+                    <ListaCatalogo :carreras="carreras"
                         :url="textos.url"
                         :etiqueta="textos.buscar"
                         :version="version"
@@ -120,7 +120,7 @@ const errorGeneral = computed(() => (intentoEliminar.value ? page.props.errors?.
                     />
                 </template>
 
-                <ListaCatalogo v-else :url="textos.url" :etiqueta="textos.buscar" :version="version" />
+                <ListaCatalogo :carreras="carreras" v-else :url="textos.url" :etiqueta="textos.buscar" :version="version" />
             </TarjetaDesplegable>
         </div>
 
@@ -131,7 +131,7 @@ const errorGeneral = computed(() => (intentoEliminar.value ? page.props.errors?.
         >
             <div class="acciones-dialogo">
                 <BotonMarca variante="contorno" @click="confirmacionAbierta = false">Cancelar</BotonMarca>
-                <BotonMarca variante="peligro" :disabled="eliminando" @click="eliminar">Eliminar</BotonMarca>
+                <BotonMarca variante="peligro" :cargando="eliminando" @click="eliminar">Eliminar</BotonMarca>
             </div>
         </DialogoMarca>
     </section>

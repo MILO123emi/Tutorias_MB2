@@ -24,7 +24,7 @@ class PerfilController extends Controller
     // GET /api/v1/perfil
     public function show(Request $request): JsonResponse
     {
-        return response()->json(['usuario' => new UserResource($request->user()->load('carrera'))]);
+        return response()->json(['usuario' => new UserResource($request->user()->load('carrera', 'campus'))]);
     }
 
     // PUT /api/v1/perfil
@@ -34,7 +34,7 @@ class PerfilController extends Controller
 
         return response()->json([
             'message' => 'Perfil actualizado.',
-            'usuario' => new UserResource($usuario->load('carrera')),
+            'usuario' => new UserResource($usuario->load('carrera', 'campus')),
         ]);
     }
 

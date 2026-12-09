@@ -14,7 +14,7 @@ class AgendaController extends Controller
     public function index(Request $request, ConsultaWebService $consultas): AnonymousResourceCollection
     {
         $datos = $request->validate(['tipo' => ['nullable', Rule::in(['hoy', 'proximas', 'historial'])]]);
-        $tutorias = $consultas->agenda($request->user(), $datos['tipo'] ?? 'hoy');
+        $tutorias = $consultas->agenda($request->user(), $datos['tipo'] ?? 'hoy', $request->only(['buscar', 'orden', 'desde', 'hasta']));
 
         $recursos = TutoriaResource::collection($tutorias);
         $recursos->collection->each->conContacto();

@@ -21,7 +21,7 @@ function alternar(id) { emit("update:seleccionadas", props.seleccionadas.include
     <p aria-live="polite" class="mb-3 text-sm text-muted-foreground">{{ seleccionadas.length }} de {{ máximo }}</p>
     <p v-if="!busqueda" class="mb-3 text-sm text-muted-foreground">Mostrando {{ visibles.length }} de {{ lista.length }}. Use el buscador para ver las demás.</p>
     <p v-if="busqueda && !visibles.length">No hay materias con ese nombre.</p>
-    <div role="group" aria-label="Materias disponibles" class="grid gap-3 sm:grid-cols-2">
+    <div role="group" aria-label="Materias disponibles" aria-required="true" class="grid gap-3 sm:grid-cols-2">
       <label v-for="m in visibles" :key="m.id" class="tarjeta flex cursor-pointer items-center gap-3 p-4">
         <input type="checkbox" :checked="seleccionadas.includes(m.id)" :disabled="!seleccionadas.includes(m.id) && seleccionadas.length >= máximo" @change="alternar(m.id)" />{{ m.nombre }}
       </label>

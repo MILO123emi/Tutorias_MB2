@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\Campus;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -15,18 +17,46 @@ class PanelGestionService
 {
     public function __construct(private BitacoraService $bitacora) {}
 
-    public function validadores(User $admin): LengthAwarePaginator
+    /** @param array{buscar?: mixed, orden?: mixed} $filtros */
+    public function validadores(User $admin, array $filtros = []): LengthAwarePaginator
     {
-        return User::where('rol', 'VALIDADOR')->with('campus')
-            ->where('campus_id', $admin->campus_id)
-            ->paginate(15);
+        return $this->personal(User::where('rol', 'VALIDADOR')->with('campus')
+            ->where('campus_id', $admin->campus_id), $filtros);
     }
 
-    public function administradores(User $admin): LengthAwarePaginator
+    /** @param array{buscar?: mixed, orden?: mixed} $filtros */
+    public function administradores(User $admin, array $filtros = []): LengthAwarePaginator
     {
-        return User::where('rol', 'ADMIN')->with('campus')
-            ->when(! $admin->esAdminPrincipal(), fn ($q) => $q->where('campus_id', $admin->campus_id))
-            ->paginate(15);
+        return $this->personal(User::where('rol', 'ADMIN')->with('campus')
+            ->when(! $admin->esAdminPrincipal(), fn ($q) => $q->where('campus_id', $admin->campus_id)), $filtros);
+    }
+
+    /** Búsqueda por nombre o correo y orden por fecha de alta (por defecto, la más antigua primero). */
+    private function personal(Builder $consulta, array $filtros): LengthAwarePaginator
+    {
+        $orden = Listado::orden($filtros['orden'] ?? null, 'asc');
+
+        return $consulta
+            ->when(Listado::patron($filtros['buscar'] ?? null), fn (Builder $q, string $p) => $q->where(fn (Builder $w) => $w->where('name', 'like', $p)->orWhere('email', 'like', $p)))
+            ->tap(fn ($q) => Listado::filtrarFechas($q, $filtros))
+            ->orderBy('created_at', $orden)->orderBy('id', $orden)
+            ->paginate(15)->withQueryString();
+    }
+
+    /** @param array{buscar?: mixed, orden?: mixed} $filtros */
+    public function campus(array $filtros = []): Collection
+    {
+        $patron = Listado::patron($filtros['buscar'] ?? null);
+        $consulta = Campus::query()->withCount(['users as usuarios_activos' => fn (Builder $q) => $q->where('activo', true)])
+            ->when($patron, fn (Builder $q, string $p) => $q->where(fn (Builder $w) => $w
+                ->where('nombre', 'like', $p)->orWhere('ciudad', 'like', $p)->orWhere('direccion', 'like', $p)));
+
+        // Sin orden elegido se mantiene el alfabético de siempre.
+        $orden = Listado::orden($filtros['orden'] ?? null, '');
+
+        Listado::filtrarFechas($consulta, $filtros);
+
+        return ($orden === '' ? $consulta->orderBy('nombre') : $consulta->orderBy('created_at', $orden)->orderBy('id', $orden))->get();
     }
 
     public function desactivarValidador(User $admin, User $usuario): void
@@ -91,22 +121,56 @@ class PanelGestionService
     public function desactivarCuentaPropia(User $usuario): void
     {
         DB::transaction(function () use ($usuario): void {
-            if ($usuario->esAdminPrincipal()) {
-                // Se bloquean todos en el mismo orden antes de comprobar el relevo.
-                $relevos = User::where('rol', 'ADMIN')->where('es_admin_principal', true)->where('activo', true)
-                    ->orderBy('id')->lockForUpdate()->get()
-                    ->where('id', '!=', $usuario->id)
-                    ->where('estado_cuenta', 'APROBADA');
-                if ($relevos->isEmpty()) {
-                    throw ValidationException::withMessages([
-                        'cuenta' => 'No puede desactivar su cuenta: es el único administrador principal activo.',
-                    ]);
-                }
+            if ($usuario->esAdminPrincipal() && ! $this->hayOtroPrincipalActivo($usuario)) {
+                throw ValidationException::withMessages([
+                    'cuenta' => 'No puede desactivar su cuenta: es el único administrador principal activo.',
+                ]);
             }
             $usuario->forceFill(['activo' => false])->save();
             $this->cerrarSesiones($usuario);
             $this->bitacora->registrar($usuario, 'CUENTA_DESACTIVADA', 'users', $usuario->id,
                 "{$usuario->name} desactivó su cuenta desde su perfil.");
+        }, 3);
+    }
+
+    /** Bloquea a todos los principales en el mismo orden y revisa si queda otro activo y aprobado. */
+    private function hayOtroPrincipalActivo(User $excepto): bool
+    {
+        return User::where('rol', 'ADMIN')->where('es_admin_principal', true)->where('activo', true)
+            ->orderBy('id')->lockForUpdate()->get()
+            ->where('id', '!=', $excepto->id)
+            ->where('estado_cuenta', 'APROBADA')
+            ->isNotEmpty();
+    }
+
+    /** Un principal da o quita el rol de principal a otro admin activo (o a sí mismo si queda relevo). */
+    public function cambiarPrincipal(User $actor, User $admin, bool $esPrincipal): User
+    {
+        abort_unless($actor->esAdminPrincipal(), 403);
+
+        return DB::transaction(function () use ($actor, $admin, $esPrincipal): User {
+            $admin = User::whereKey($admin->id)->lockForUpdate()->firstOrFail();
+            if ($admin->rol !== 'ADMIN' || ! $admin->activo) {
+                throw ValidationException::withMessages([
+                    'general' => 'Solo se puede cambiar el rol de un administrador activo.',
+                ]);
+            }
+            if ((bool) $admin->es_admin_principal === $esPrincipal) {
+                return $admin->load('campus');
+            }
+            if (! $esPrincipal && ! $this->hayOtroPrincipalActivo($admin)) {
+                throw ValidationException::withMessages([
+                    'general' => 'Debe quedar al menos un administrador principal activo.',
+                ]);
+            }
+
+            $admin->forceFill(['es_admin_principal' => $esPrincipal])->save();
+            $this->bitacora->registrar($actor, $esPrincipal ? 'ADMIN_PROMOVIDO' : 'ADMIN_DEGRADADO', 'users', $admin->id,
+                $esPrincipal
+                    ? "{$actor->name} hizo administrador principal a {$admin->name}."
+                    : "{$actor->name} quitó el rol de administrador principal a {$admin->name}.");
+
+            return $admin->load('campus');
         }, 3);
     }
 
@@ -144,14 +208,37 @@ class PanelGestionService
         return $u;
     }
 
-    public function guardarCampus(array $d, ?Campus $campus = null): Campus
+    /** Un campus no se borra: se desactiva, y solo si ya no le quedan usuarios activos. */
+    public function guardarCampus(array $d, ?Campus $campus = null, ?User $actor = null): Campus
     {
-        if ($campus) {
-            $campus->update($d);
-        } else {
-            $campus = Campus::create($d);
-        }
+        return DB::transaction(function () use ($d, $campus, $actor): Campus {
+            $estabaActivo = $campus?->activo;
 
-        return $campus->refresh();
+            if ($campus && array_key_exists('activo', $d) && ! $d['activo'] && $estabaActivo
+                && $campus->users()->where('activo', true)->exists()) {
+                throw ValidationException::withMessages([
+                    'activo' => 'No se puede desactivar el campus: todavía tiene usuarios activos.',
+                ]);
+            }
+
+            if ($campus) {
+                $campus->update($d);
+            } else {
+                $campus = Campus::create($d);
+            }
+            $campus->refresh();
+
+            if ($actor) {
+                $evento = match (true) {
+                    $estabaActivo === null => 'CAMPUS_CREADO',
+                    $estabaActivo && ! $campus->activo => 'CAMPUS_DESACTIVADO',
+                    ! $estabaActivo && $campus->activo => 'CAMPUS_ACTIVADO',
+                    default => 'CAMPUS_EDITADO',
+                };
+                $this->bitacora->registrar($actor, $evento, 'campus', $campus->id, "Campus {$campus->nombre}.");
+            }
+
+            return $campus;
+        });
     }
 }

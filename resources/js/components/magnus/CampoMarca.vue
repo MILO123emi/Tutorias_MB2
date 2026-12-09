@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, useAttrs, useId } from "vue";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import EtiquetaCampo from "./EtiquetaCampo.vue";
 defineOptions({ inheritAttrs: false });
 withDefaults(
   defineProps<{
@@ -24,12 +24,13 @@ const atributosControl = computed(() => {
 </script>
 <template>
   <div class="campo" :class="$attrs.class">
-    <Label v-if="label" :for="id">{{ label }}</Label
+    <EtiquetaCampo v-if="label" :for="id" :required="atributosControl.required !== undefined && atributosControl.required !== false">{{ label }}</EtiquetaCampo
     ><textarea
       v-if="textarea"
       :id="id"
       :value="modelValue"
       v-bind="atributosControl"
+      :aria-required="atributosControl.required !== undefined && atributosControl.required !== false ? true : undefined"
       class="campo-control"
       :aria-invalid="!!errorMessages"
       :aria-describedby="errorMessages || hint ? `${id}-ayuda` : undefined"
@@ -38,6 +39,7 @@ const atributosControl = computed(() => {
       v-else-if="atributosControl.type === 'file'"
       :id="id"
       v-bind="atributosControl"
+      :aria-required="atributosControl.required !== undefined && atributosControl.required !== false ? true : undefined"
       class="campo-control w-full min-w-0"
       :aria-invalid="!!errorMessages"
       :aria-describedby="errorMessages || hint ? `${id}-ayuda` : undefined"
@@ -46,6 +48,7 @@ const atributosControl = computed(() => {
       :id="id"
       :model-value="modelValue"
       v-bind="atributosControl"
+      :aria-required="atributosControl.required !== undefined && atributosControl.required !== false ? true : undefined"
       :aria-invalid="!!errorMessages"
       :aria-describedby="errorMessages || hint ? `${id}-ayuda` : undefined"
       @update:model-value="emit('update:modelValue', $event)"

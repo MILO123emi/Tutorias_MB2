@@ -1,17 +1,21 @@
 <script setup>
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { Link, router, usePage } from "@inertiajs/vue3";
 import BandaMarca from "@/components/magnus/BandaMarca.vue";
 import BotonMarca from "@/components/magnus/BotonMarca.vue";
 import EmptyState from "@/components/EmptyState.vue";
 import PaginacionPanel from "@/components/PaginacionPanel.vue";
+import FiltroLista from "@/components/magnus/FiltroLista.vue";
+import { useFiltrosLista } from "@/composables/useFiltrosLista";
 
 const props = defineProps({ notificaciones: Object, citaciones: Array });
 const page = usePage();
+const lista = useFiltrosLista({ ordenPorDefecto: "desc" });
+const confirmando = ref(null);
 const pendientes = computed(() => props.citaciones.filter((c) => !c.enterado));
 
 function enterado(id) {
-  router.post(`/avisos/citaciones/${id}/enterado`, {}, { preserveScroll: true });
+  router.post(`/avisos/citaciones/${id}/enterado`, {}, { preserveScroll: true, onStart: () => (confirmando.value = id), onFinish: () => (confirmando.value = null) });
 }
 
 // A dónde lleva cada aviso dentro de la web.
@@ -34,6 +38,16 @@ const soloFecha = (iso) => new Date(iso).toLocaleDateString("es-HN", { timeZone:
 <template>
   <BandaMarca title="Avisos" subtitle="Citaciones de Bienestar y novedades de sus tutorías. También le llegan por correo." />
   <section class="contenedor pagina grid gap-8 pt-6">
+    <FiltroLista
+      class="!mb-0"
+      :buscar="lista.buscar.value"
+      :orden="lista.orden.value"
+      etiqueta="Buscar avisos"
+      placeholder="Buscar en citaciones y notificaciones"
+      @buscar="lista.alEscribir"
+      @orden="lista.alOrdenar"
+        :desde="lista.desde.value" :hasta="lista.hasta.value" @fechas="lista.alFechas"
+    />
     <section aria-labelledby="titulo-citaciones">
       <h2 id="titulo-citaciones" class="titulo-seccion mb-4">Citaciones <span v-if="pendientes.length" class="pill pill-rojo ml-2">{{ pendientes.length }} sin confirmar</span></h2>
       <div v-if="citaciones.length" class="grilla">
@@ -45,11 +59,11 @@ const soloFecha = (iso) => new Date(iso).toLocaleDateString("es-HN", { timeZone:
           <p class="mt-3 whitespace-pre-line break-words">{{ c.mensaje }}</p>
           <p v-if="c.fecha_cita" class="mt-2 text-sm font-semibold">Fecha de la cita: {{ soloFecha(c.fecha_cita) }}</p>
           <div v-if="!c.enterado" class="mt-auto pt-4">
-            <BotonMarca @click="enterado(c.id)">Enterado</BotonMarca>
+            <BotonMarca :cargando="confirmando === c.id" @click="enterado(c.id)">Enterado</BotonMarca>
           </div>
         </article>
       </div>
-      <EmptyState v-else mascota="pulgar" texto="No tiene citaciones." />
+      <EmptyState v-else mascota="pulgar" :texto="lista.hayFiltros() ? 'No se encontraron citaciones con esa búsqueda.' : 'No tiene citaciones.'" />
     </section>
 
     <section aria-labelledby="titulo-avisos">
@@ -66,7 +80,7 @@ const soloFecha = (iso) => new Date(iso).toLocaleDateString("es-HN", { timeZone:
           <Link v-if="destino(n)" :href="destino(n)" class="mt-2 inline-block text-sm font-semibold text-primary underline-offset-4 hover:underline">Ver detalle</Link>
         </li>
       </ul>
-      <EmptyState v-else mascota="libros" texto="No tiene notificaciones todavía." />
+      <EmptyState v-else mascota="libros" :texto="lista.hayFiltros() ? 'No se encontraron notificaciones con esa búsqueda.' : 'No tiene notificaciones todavía.'" />
       <PaginacionPanel :links="notificaciones.meta?.links" />
     </section>
   </section>

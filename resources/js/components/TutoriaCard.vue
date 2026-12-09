@@ -24,7 +24,8 @@ const empezo = computed(() => {
   const [y, m, d] = props.tutoria.fecha.split("-").map(Number);
   return Date.now() >= new Date(y, m - 1, d, props.tutoria.horaInicio).getTime();
 });
-const reportable = computed(() => props.tutoria.estado === "CONFIRMADA" && empezo.value);
+// El plazo para reportar lo calcula el servidor con sus mismas reglas.
+const reportable = computed(() => props.tutoria.puede_reportar_inasistencia === true);
 const cancelable = computed(
   () =>
     props.tutoria.proxima &&

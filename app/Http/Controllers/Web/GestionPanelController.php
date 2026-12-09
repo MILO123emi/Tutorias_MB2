@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CambiarAdminPrincipalRequest;
 use App\Http\Requests\CrearAdminRequest;
 use App\Http\Requests\CrearValidadorRequest;
 use App\Http\Requests\RechazarCuentaRequest;
@@ -11,6 +12,7 @@ use App\Http\Resources\CuentaBandejaResource;
 use App\Http\Resources\UserResource;
 use App\Models\Campus;
 use App\Models\User;
+use App\Services\Listado;
 use App\Services\PanelGestionService;
 use App\Services\ValidacionCuentaService;
 use Closure;
@@ -33,25 +35,29 @@ class GestionPanelController extends Controller
         $estado = $actor->esAdmin() ? ($datos['estado'] ?? 'PENDIENTE') : 'PENDIENTE';
 
         return Inertia::render('admin/CuentasView', [
-            'cuentas' => CuentaBandejaResource::collection($service->bandeja($actor, $estado, null)->paginate(15)->withQueryString()),
+            'cuentas' => CuentaBandejaResource::collection($service->bandeja($actor, $estado, null, Listado::desde($request))->paginate(15)->withQueryString()),
             'estado' => $estado,
         ]);
     }
 
     public function aprobar(Request $request, int $user, ValidacionCuentaService $service): RedirectResponse
     {
-        return $this->accion(fn () => $service->revisar($request->user(), User::findOrFail($user), 'APROBADA'), 'La cuenta se aprobó.');
+        $respuesta = $this->accion(fn () => $service->revisar($request->user(), User::findOrFail($user), 'APROBADA'), 'La cuenta se aprobó.');
+
+        return $service->correoFallido() ? $respuesta->with('aviso', 'La cuenta se aprobó, pero no se pudo enviar el correo.') : $respuesta;
     }
 
     public function rechazar(RechazarCuentaRequest $request, int $user, ValidacionCuentaService $service): RedirectResponse
     {
-        return $this->accion(fn () => $service->revisar($request->user(), User::findOrFail($user), 'RECHAZADA', $request->validated('categoria_motivo'), $request->validated('motivo')), 'La cuenta se rechazó.');
+        $respuesta = $this->accion(fn () => $service->revisar($request->user(), User::findOrFail($user), 'RECHAZADA', $request->validated('categoria_motivo'), $request->validated('motivo')), 'La cuenta se rechazó.');
+
+        return $service->correoFallido() ? $respuesta->with('aviso', 'La cuenta se rechazó, pero no se pudo enviar el correo.') : $respuesta;
     }
 
     public function validadores(Request $request, PanelGestionService $service): Response
     {
         return Inertia::render('admin/ValidadoresView', [
-            'validadores' => UserResource::collection($service->validadores($request->user())->withQueryString()),
+            'validadores' => UserResource::collection($service->validadores($request->user(), Listado::desde($request))),
         ]);
     }
 
@@ -78,7 +84,7 @@ class GestionPanelController extends Controller
     public function administradores(Request $request, PanelGestionService $service): Response
     {
         return Inertia::render('admin/AdministradoresView', [
-            'administradores' => UserResource::collection($service->administradores($request->user())),
+            'administradores' => UserResource::collection($service->administradores($request->user(), Listado::desde($request))),
             'campus' => $request->user()->esAdminPrincipal() ? $this->campus() : [],
         ]);
     }
@@ -98,9 +104,19 @@ class GestionPanelController extends Controller
         return $this->accion(fn () => $service->activarAdmin($request->user(), User::findOrFail($user)), 'El administrador se activó.');
     }
 
+    public function cambiarPrincipal(CambiarAdminPrincipalRequest $request, int $user, PanelGestionService $service): RedirectResponse
+    {
+        $esPrincipal = $request->boolean('es_admin_principal');
+
+        return $this->accion(
+            fn () => $service->cambiarPrincipal($request->user(), User::findOrFail($user), $esPrincipal),
+            $esPrincipal ? 'El administrador ahora es principal.' : 'Se quitó el rol de administrador principal.',
+        );
+    }
+
     private function campus(): iterable
     {
-        return Campus::orderBy('nombre')->get(['id', 'nombre']);
+        return Campus::where('activo', true)->orderBy('nombre')->get(['id', 'nombre']);
     }
 
     private function accion(Closure $accion, string $mensaje): RedirectResponse

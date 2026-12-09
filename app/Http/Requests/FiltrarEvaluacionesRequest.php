@@ -15,6 +15,11 @@ class FiltrarEvaluacionesRequest extends FormRequest
     public function rules(): array
     {
         return [
+            // Búsqueda y orden por fecha; si el valor no sirve, el servicio lo ignora.
+            'buscar' => ['nullable'],
+            'orden' => ['nullable'],
+            'desde' => ['nullable'],
+            'hasta' => ['nullable'],
             'tutor_id' => ['nullable', 'integer', 'exists:users,id'],
             'puntuacion' => ['nullable', 'integer', 'between:1,5'],
             'solo_con_comentario' => ['nullable', 'in:0,1,true,false'],

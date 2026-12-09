@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NotaFormulario from "@/components/magnus/NotaFormulario.vue";
 import { Head, router, useForm, usePage } from "@inertiajs/vue3";
 import { computed, onBeforeUnmount, ref } from "vue";
 import BandaMarca from "@/components/magnus/BandaMarca.vue";
@@ -126,6 +127,7 @@ onBeforeUnmount(liberarFoto);
                     class="tarjeta min-w-0 space-y-5 p-5 sm:p-7"
                     @submit.prevent="enviar"
                 >
+      <NotaFormulario />
                     <h2 class="titulo-seccion">Corrija su solicitud</h2>
                     <CampoMarca
                         v-model="form.name"

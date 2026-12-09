@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import NotaFormulario from "@/components/magnus/NotaFormulario.vue";
 import { Form, Head } from "@inertiajs/vue3";
 import InputError from "@/components/InputError.vue";
 import TextLink from "@/components/TextLink.vue";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import EtiquetaCampo from "@/components/magnus/EtiquetaCampo.vue";
 import { Spinner } from "@/components/ui/spinner";
 
 defineOptions({
@@ -25,10 +26,11 @@ defineOptions({
       v-slot="{ errors, processing }"
       class="flex flex-col gap-6"
     >
+      <NotaFormulario />
       <div class="grid gap-5">
         <div class="grid gap-2">
-          <Label for="correo">Correo institucional</Label>
-          <Input
+          <EtiquetaCampo for="correo" required>Correo electrónico institucional</EtiquetaCampo>
+          <Input aria-required="true"
             id="correo"
             type="email"
             name="correo"

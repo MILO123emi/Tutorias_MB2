@@ -16,6 +16,11 @@ class FiltrarEdicionesPerfilRequest extends FormRequest
     public function rules(): array
     {
         return [
+            // Búsqueda y orden por fecha; si el valor no sirve, el servicio lo ignora.
+            'buscar' => ['nullable'],
+            'orden' => ['nullable'],
+            'desde' => ['nullable'],
+            'hasta' => ['nullable'],
             'estado' => ['sometimes', Rule::in(['PENDIENTE', 'APROBADA', 'RECHAZADA'])],
             'campus_id' => [$this->user()->esAdminPrincipal() ? 'nullable' : 'prohibited', 'integer', 'exists:campus,id'],
         ];

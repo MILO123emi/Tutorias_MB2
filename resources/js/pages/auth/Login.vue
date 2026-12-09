@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NotaFormulario from "@/components/magnus/NotaFormulario.vue";
 import { Form, Head } from "@inertiajs/vue3";
 import InputError from "@/components/InputError.vue";
 import PasswordInput from "@/components/PasswordInput.vue";
@@ -6,6 +7,7 @@ import TextLink from "@/components/TextLink.vue";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import EtiquetaCampo from "@/components/magnus/EtiquetaCampo.vue";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { store } from "@/routes/login";
@@ -38,10 +40,11 @@ defineProps<{
       v-slot="{ errors, processing }"
       class="flex flex-col gap-6"
     >
+      <NotaFormulario />
       <div class="grid gap-5">
         <div class="grid gap-2">
-          <Label for="email">Correo electrónico</Label>
-          <Input
+          <EtiquetaCampo for="email" required>Correo electrónico</EtiquetaCampo>
+          <Input aria-required="true"
             id="email"
             type="email"
             name="email"
@@ -55,12 +58,12 @@ defineProps<{
 
         <div class="grid gap-2">
           <div class="flex items-center justify-between">
-            <Label for="password">Contraseña</Label>
+            <EtiquetaCampo for="password" required>Contraseña</EtiquetaCampo>
             <TextLink v-if="canResetPassword" :href="request()" class="text-sm">
               ¿Olvidó su contraseña?
             </TextLink>
           </div>
-          <PasswordInput
+          <PasswordInput aria-required="true"
             id="password"
             name="password"
             required
@@ -86,6 +89,11 @@ defineProps<{
       <div class="text-center text-sm text-muted-foreground">
         ¿No tiene una cuenta?
         <TextLink href="/registro">Crear cuenta</TextLink>
+      </div>
+      <div class="text-center text-sm text-muted-foreground">
+        <TextLink href="/ayuda">Ayuda</TextLink>
+        ·
+        <a href="/descargar-app" class="underline underline-offset-4">Descargar la app para Android</a>
       </div>
     </Form>
   </div>

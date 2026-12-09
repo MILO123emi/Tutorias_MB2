@@ -15,12 +15,26 @@ use Throwable;
 
 class ValidacionCuentaService
 {
+    /** Pasa a true si el correo de la última revisión no se pudo enviar. */
+    private bool $correoFallido = false;
+
     public function __construct(private BitacoraService $bitacora, private AlcanceCampusService $alcance) {}
 
-    /** Bandeja de cuentas. El validador solo ve cuentas pendientes de estudiantes. */
-    public function bandeja(User $actor, ?string $estado, ?int $campusId): Builder
+    public function correoFallido(): bool
     {
-        $cuentas = User::query()->with(['campus', 'carrera'])->orderBy('revision_solicitada_at');
+        return $this->correoFallido;
+    }
+
+    /** Bandeja de cuentas. El validador solo ve cuentas pendientes de estudiantes. */
+    public function bandeja(User $actor, ?string $estado, ?int $campusId, array $filtros = []): Builder
+    {
+        // Por defecto, la solicitud más antigua primero.
+        $orden = Listado::orden($filtros['orden'] ?? null, 'asc');
+        $cuentas = User::query()->with(['campus', 'carrera'])
+            ->when(Listado::patron($filtros['buscar'] ?? null), fn (Builder $q, string $p) => $q->where(fn (Builder $w) => $w
+                ->where('name', 'like', $p)->orWhere('email', 'like', $p)->orWhere('numero_cuenta', 'like', $p)))
+            ->tap(fn ($q) => Listado::filtrarFechas($q, $filtros, 'revision_solicitada_at'))
+            ->orderBy('revision_solicitada_at', $orden)->orderBy('id', $orden);
 
         if ($actor->esAdmin()) {
             $cuentas->where('estado_cuenta', $estado ?? 'PENDIENTE');
@@ -33,6 +47,8 @@ class ValidacionCuentaService
 
     public function revisar(User $actor, User $usuario, string $resultado, ?string $categoria = null, ?string $motivo = null): User
     {
+        $this->correoFallido = false;
+
         return DB::transaction(function () use ($actor, $usuario, $resultado, $categoria, $motivo) {
             $usuario = User::whereKey($usuario->id)->lockForUpdate()->firstOrFail();
             abort_if($actor->id === $usuario->id, 403, 'No puede revisar su propia cuenta.');
@@ -59,6 +75,12 @@ class ValidacionCuentaService
                         : new CuentaRechazadaMail($usuario, $categoria ?? 'OTRO', $motivo ?? ''));
                 } catch (Throwable $e) {
                     report($e);
+                    $this->correoFallido = true;
+                    $this->bitacora->registrarCorreoFallido(
+                        $usuario,
+                        $resultado === 'APROBADA' ? 'Su cuenta fue aprobada' : 'Su cuenta fue rechazada',
+                        $e->getMessage(),
+                    );
                 }
             });
 

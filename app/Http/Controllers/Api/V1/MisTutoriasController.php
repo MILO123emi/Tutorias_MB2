@@ -20,6 +20,6 @@ class MisTutoriasController extends Controller
             'tipo' => ['nullable', Rule::in(['proximas', 'historial'])],
         ]);
 
-        return TutoriaResource::collection($consultas->misTutorias($request->user(), $datos['tipo'] ?? 'proximas'));
+        return TutoriaResource::collection($consultas->misTutorias($request->user(), $datos['tipo'] ?? 'proximas', $request->only(['buscar', 'orden', 'desde', 'hasta'])));
     }
 }

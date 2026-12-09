@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class ActualizarPerfilRequest extends FormRequest
 {
@@ -42,6 +43,13 @@ class ActualizarPerfilRequest extends FormRequest
             $rules['carrera_id'] = ['prohibited'];
         }
 
+        if ($this->user()?->esAdmin()) {
+            // Opcional en la API: la app anterior no lo manda y su campus queda igual.
+            $rules['campus_id'] = ['sometimes', 'required', 'integer', Rule::exists('campus', 'id')->where('activo', true)];
+        } else {
+            $rules['campus_id'] = ['prohibited'];
+        }
+
         return $rules;
     }
 
@@ -72,6 +80,9 @@ class ActualizarPerfilRequest extends FormRequest
             'name.required' => 'El nombre es obligatorio.',
             'telefono.required' => 'El teléfono es obligatorio.',
             'telefono.regex' => 'El teléfono debe tener 8 dígitos (ej: 1234-5678).',
+            'campus_id.required' => 'Elija un campus activo.',
+            'campus_id.integer' => 'Elija un campus activo.',
+            'campus_id.exists' => 'Elija un campus activo.',
             'carrera_id.required' => 'La carrera es obligatoria.',
             'carrera_id.exists' => 'La carrera seleccionada no existe.',
             'email.prohibited' => 'El correo electrónico no se puede cambiar.',

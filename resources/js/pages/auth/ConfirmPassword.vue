@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import NotaFormulario from "@/components/magnus/NotaFormulario.vue";
 import { Form, Head } from "@inertiajs/vue3";
 import InputError from "@/components/InputError.vue";
 import PasswordInput from "@/components/PasswordInput.vue";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import EtiquetaCampo from "@/components/magnus/EtiquetaCampo.vue";
 import { Spinner } from "@/components/ui/spinner";
 import { store } from "@/routes/password/confirm";
 
@@ -20,10 +21,11 @@ defineOptions({
     <Head title="Confirmar contraseña" />
 
     <Form v-bind="store.form()" reset-on-success v-slot="{ errors, processing }">
+      <NotaFormulario />
       <div class="space-y-6">
         <div class="grid gap-2">
-          <Label for="password">Contraseña</Label>
-          <PasswordInput
+          <EtiquetaCampo for="password" required>Contraseña</EtiquetaCampo>
+          <PasswordInput aria-required="true"
             id="password"
             name="password"
             class="mt-1 block w-full"

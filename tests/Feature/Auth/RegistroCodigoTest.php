@@ -17,7 +17,7 @@ test('envía un código a un correo institucional válido', function () {
         'correo' => 'nuevo@unicah.edu',
         'tipo' => 'VERIFICAR_CORREO',
     ]);
-    Mail::assertQueued(CodigoVerificacionMail::class);
+    Mail::assertSent(CodigoVerificacionMail::class);
 });
 
 test('rechaza un correo de otro dominio', function () {

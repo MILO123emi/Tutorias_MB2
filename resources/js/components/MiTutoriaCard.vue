@@ -29,7 +29,9 @@ const empezo = computed(() => {
 });
 const confirmada = computed(() => props.tutoria.estado === "CONFIRMADA");
 const cancelable = computed(() => confirmada.value && !empezo.value);
-const reportable = computed(() => confirmada.value && empezo.value);
+// Los plazos de confirmar y reportar los calcula el servidor con sus mismas reglas.
+const puedeConfirmar = computed(() => props.tutoria.puede_confirmar_asistencia === true);
+const reportable = computed(() => props.tutoria.puede_reportar_inasistencia === true);
 const calificable = computed(
   () => props.tutoria.estado === "COMPLETADA" && !props.tutoria.calificada,
 );
@@ -65,7 +67,7 @@ import { Star } from "@lucide/vue";
     </div>
 
     <div
-      v-if="cancelable || reportable || calificable || yaCalificada"
+      v-if="cancelable || puedeConfirmar || reportable || calificable || yaCalificada"
       class="flex mt-3"
       style="gap: 12px"
     >
@@ -76,7 +78,7 @@ import { Star } from "@lucide/vue";
         >Cancelar</BotonMarca
       >
       <BotonMarca
-        v-if="reportable"
+        v-if="puedeConfirmar"
         class="boton-marca btn-contorno flex-1"
         @click="$emit('asistencia', tutoria)"
         >Confirmar asistencia</BotonMarca

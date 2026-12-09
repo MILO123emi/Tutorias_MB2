@@ -1,4 +1,5 @@
 <script setup>
+import NotaFormulario from "@/components/magnus/NotaFormulario.vue";
 import { ref, watch } from "vue";
 
 // Pide un motivo antes de cancelar o reportar una inasistencia.
@@ -41,7 +42,8 @@ import DialogoMarca from "@/components/magnus/DialogoMarca.vue";
     :titulo="titulo"
     :descripcion="mensaje"
     @update:model-value="emit('update:modelValue', $event)"
-    ><CampoMarca
+    ><NotaFormulario />
+    <CampoMarca required
       v-model="motivo"
       textarea
       label="Motivo"

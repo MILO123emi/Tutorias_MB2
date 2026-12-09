@@ -72,11 +72,16 @@ class PostulacionService
     }
 
     /** @return LengthAwarePaginator<int, PerfilTutor> */
-    public function pendientes(?User $admin = null): LengthAwarePaginator
+    public function pendientes(?User $admin = null, array $filtros = []): LengthAwarePaginator
     {
+        // Por defecto, la postulación más antigua primero.
+        $orden = Listado::orden($filtros['orden'] ?? null, 'asc');
+
         return PerfilTutor::where('estado', 'PENDIENTE')->when($admin, fn ($q) => $q->whereHas('user', fn ($u) => $u->where('campus_id', $admin->campus_id)))
+            ->when(Listado::patron($filtros['buscar'] ?? null), fn ($q, string $p) => $q->whereHas('user', fn ($u) => $u->where(fn ($w) => $w->where('name', 'like', $p)->orWhere('email', 'like', $p))))
             ->with(['user.carrera', 'user.materias'])
-            ->orderBy('created_at')->orderBy('id')->paginate(15);
+            ->tap(fn ($q) => Listado::filtrarFechas($q, $filtros))
+            ->orderBy('created_at', $orden)->orderBy('id', $orden)->paginate(15)->withQueryString();
     }
 
     /** @param array<int, int>|null $materias */

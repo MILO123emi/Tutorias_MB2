@@ -17,7 +17,7 @@ test('envía el código de recuperación si la cuenta existe', function () {
         'correo' => 'existe@unicah.edu',
         'tipo' => 'RECUPERAR_PASS',
     ]);
-    Mail::assertQueued(CodigoVerificacionMail::class);
+    Mail::assertSent(CodigoVerificacionMail::class);
 });
 
 test('responde igual aunque la cuenta no exista y no envía nada', function () {
@@ -27,7 +27,7 @@ test('responde igual aunque la cuenta no exista y no envía nada', function () {
         ->assertOk();
 
     $this->assertDatabaseMissing('codigos_verificacion', ['correo' => 'nadie@unicah.edu']);
-    Mail::assertNothingQueued();
+    Mail::assertNothingSent();
 });
 
 test('restablece la contraseña y cierra las sesiones abiertas', function () {

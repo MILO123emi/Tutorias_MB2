@@ -62,8 +62,8 @@ test('rechaza filtros invalidos', function () {
     Sanctum::actingAs(User::factory()->admin()->create());
 
     $this->getJson('/api/v1/admin/no-realizadas?tipo=OTRO')->assertUnprocessable()->assertJsonValidationErrors('tipo');
-    $this->getJson('/api/v1/admin/no-realizadas?desde=2026-11-20&hasta=2026-11-01')
-        ->assertUnprocessable()->assertJsonValidationErrors('hasta');
+    // Un rango invertido se ignora, igual que un orden inválido.
+    $this->getJson('/api/v1/admin/no-realizadas?desde=2026-11-20&hasta=2026-11-01')->assertOk();
 });
 
 test('admin marca una no realizada como revisada por API', function () {

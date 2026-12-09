@@ -19,6 +19,11 @@ class SolicitudFoto extends Model
         'foto_nueva_url',
     ];
 
+    /** Igual al valor por defecto de la tabla, para que la respuesta recién creada ya lo traiga. */
+    protected $attributes = [
+        'estado' => 'PENDIENTE',
+    ];
+
     public function scopePendientes(Builder $query): Builder
     {
         return $query->where('estado', 'PENDIENTE');

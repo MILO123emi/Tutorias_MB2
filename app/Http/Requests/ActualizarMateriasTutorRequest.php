@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Materia;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -16,12 +17,12 @@ class ActualizarMateriasTutorRequest extends FormRequest
     {
         return [
             'materias' => ['required', 'array', 'min:1', 'max:10'],
-            'materias.*' => ['required', 'integer', 'distinct', Rule::exists('materias', 'id')->where('carrera_id', $this->user()->carrera_id)],
+            'materias.*' => ['required', 'integer', 'distinct', Rule::in(Materia::paraCarrera($this->user()->carrera_id)->pluck('id')->all())],
         ];
     }
 
     public function messages(): array
     {
-        return ['materias.*.exists' => 'Solo puede elegir materias de su carrera.'];
+        return ['materias.*.in' => 'Solo puede elegir materias de su carrera o generales.'];
     }
 }

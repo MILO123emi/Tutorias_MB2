@@ -1,4 +1,5 @@
 <script setup>
+import NotaFormulario from "@/components/magnus/NotaFormulario.vue";
 import { computed, ref } from "vue";
 import { router, useForm, usePage } from "@inertiajs/vue3";
 import BandaMarca from "@/components/magnus/BandaMarca.vue";
@@ -11,9 +12,13 @@ import EstadoVacio from "@/components/magnus/EstadoVacio.vue";
 import ListaAnimada from "@/components/magnus/ListaAnimada.vue";
 import CargaLista from "@/components/magnus/CargaLista.vue";
 import PaginacionPanel from "@/components/PaginacionPanel.vue";
+import FiltroLista from "@/components/magnus/FiltroLista.vue";
+import { useFiltrosLista } from "@/composables/useFiltrosLista";
 
 defineProps({ administradores: Object, campus: Array });
 const page = usePage();
+const lista = useFiltrosLista({ ordenPorDefecto: "asc" });
+const cambiando = ref(false);
 // El principal elige campus y tipo. El admin de campus crea solo admins de su campus.
 const esPrincipal = computed(() => !!page.props.rol?.es_admin_principal);
 const campusPropio = computed(() => page.props.auth?.user?.campus?.nombre);
@@ -50,8 +55,38 @@ const confirmacionAbierta = computed({
 });
 function cambiarEstado(persona, activar) {
     const url = `/admin/administradores/${persona.id}${activar ? "/activar" : ""}`;
-    const opciones = { preserveScroll: true, onFinish: () => (aDesactivar.value = null) };
+    const opciones = {
+        preserveScroll: true,
+        onStart: () => (cambiando.value = true),
+        onFinish: () => {
+            cambiando.value = false;
+            aDesactivar.value = null;
+        },
+    };
     activar ? router.post(url, {}, opciones) : router.delete(url, opciones);
+}
+
+// Cambiar el rol de principal también pide confirmación.
+const aCambiarRol = ref(null);
+const rolAbierto = computed({
+    get: () => !!aCambiarRol.value,
+    set: (abierta) => {
+        if (!abierta) aCambiarRol.value = null;
+    },
+});
+function cambiarRol(persona) {
+    router.post(
+        `/admin/administradores/${persona.id}/principal`,
+        { es_admin_principal: !persona.es_admin_principal },
+        {
+            preserveScroll: true,
+            onStart: () => (cambiando.value = true),
+            onFinish: () => {
+                cambiando.value = false;
+                aCambiarRol.value = null;
+            },
+        },
+    );
 }
 </script>
 
@@ -59,22 +94,23 @@ function cambiarEstado(persona, activar) {
     <div>
         <BandaMarca title="Administradores" subtitle="Cree cuentas de administración." />
         <section class="contenedor pagina space-y-6 pt-6">
-            <p v-if="page.props.errors?.general" role="alert" class="campo-error">
-                {{ page.props.errors.general }}
+            <p v-if="page.props.errors?.general || page.props.errors?.es_admin_principal" role="alert" class="campo-error">
+                {{ page.props.errors.general || page.props.errors.es_admin_principal }}
             </p>
             <form class="tarjeta space-y-4 p-5" @submit.prevent="crear">
+      <NotaFormulario />
                 <h2 class="titulo-seccion">Crear administrador</h2>
                 <div class="grid gap-4 sm:grid-cols-2">
                     <CampoMarca
                         v-model="form.name"
-                        label="Nombre"
+                        label="Nombre completo"
                         required
                         maxlength="255"
                         :error-messages="form.errors.name"
                     />
                     <CampoMarca
                         v-model="form.email"
-                        label="Correo"
+                        label="Correo electrónico"
                         type="email"
                         required
                         maxlength="255"
@@ -96,14 +132,14 @@ function cambiarEstado(persona, activar) {
                         required
                         minlength="8"
                     />
-                    <SelectMarca
+                    <SelectMarca required
                         v-if="esPrincipal"
                         v-model="form.tipo"
                         label="Tipo de administrador"
                         :items="tipos"
                         :error-messages="form.errors.es_admin_principal || form.errors.rol"
                     />
-                    <SelectMarca
+                    <SelectMarca required
                         v-if="esPrincipal"
                         v-model="form.campus_id"
                         label="Campus (obligatorio)"
@@ -120,10 +156,20 @@ function cambiarEstado(persona, activar) {
                     Un administrador principal ve todo el programa y puede crear y desactivar
                     administradores.
                 </p>
-                <BotonMarca type="submit" :disabled="form.processing">
+                <BotonMarca type="submit" :cargando="form.processing">
                     {{ form.processing ? "Creando…" : "Crear administrador" }}
                 </BotonMarca>
             </form>
+            <FiltroLista
+                :buscar="lista.buscar.value"
+                :orden="lista.orden.value"
+                etiqueta="Buscar administradores"
+                placeholder="Buscar por nombre o correo"
+                :opciones="[{ title: 'Más antiguos', value: 'asc' }, { title: 'Más recientes', value: 'desc' }]"
+                @buscar="lista.alEscribir"
+                @orden="lista.alOrdenar"
+        :desde="lista.desde.value" :hasta="lista.hasta.value" @fechas="lista.alFechas"
+            />
             <CargaLista>
                 <ListaAnimada
                     v-if="administradores.data.length"
@@ -141,26 +187,34 @@ function cambiarEstado(persona, activar) {
                         <p>{{ persona.email }}</p>
                         <p>{{ persona.campus?.nombre || "Todos los campus" }}</p>
                         <div class="mt-2 flex flex-wrap gap-2">
-                            <span v-if="persona.es_admin_principal" class="chip on">Principal</span>
+                            <span class="chip" :class="{ on: persona.es_admin_principal }">{{
+                                persona.es_admin_principal ? "Principal" : "Admin de campus"
+                            }}</span>
                             <span class="chip">{{ persona.activo ? "Activo" : "Inactivo" }}</span>
                         </div>
-                        <div
-                            v-if="esPrincipal && !persona.es_admin_principal"
-                            class="mt-4 flex gap-2"
-                        >
-                            <BotonMarca
-                                v-if="persona.activo"
-                                variante="peligro"
-                                @click="aDesactivar = persona"
-                                >Desactivar</BotonMarca
-                            >
-                            <BotonMarca v-else variante="contorno" @click="cambiarEstado(persona, true)"
-                                >Activar</BotonMarca
-                            >
+                        <div v-if="esPrincipal" class="mt-4 flex flex-wrap gap-2">
+                            <template v-if="!persona.es_admin_principal">
+                                <BotonMarca
+                                    v-if="persona.activo"
+                                    variante="peligro"
+                                    @click="aDesactivar = persona"
+                                    >Desactivar</BotonMarca
+                                >
+                                <BotonMarca v-else variante="contorno" :cargando="cambiando" @click="cambiarEstado(persona, true)"
+                                    >Activar</BotonMarca
+                                >
+                            </template>
+                            <BotonMarca v-if="persona.activo" variante="contorno" @click="aCambiarRol = persona">
+                                {{ persona.es_admin_principal ? "Quitar principal" : "Hacer principal" }}
+                            </BotonMarca>
                         </div>
                     </article>
                 </ListaAnimada>
-                <EstadoVacio v-else mascota="pulgar" texto="Todavía no hay administradores." />
+                <EstadoVacio
+                    v-else
+                    mascota="pulgar"
+                    :texto="lista.hayFiltros() ? 'No se encontraron administradores con esa búsqueda.' : 'Todavía no hay administradores.'"
+                />
             </CargaLista>
             <PaginacionPanel :links="administradores.meta?.links" />
         </section>
@@ -172,7 +226,24 @@ function cambiarEstado(persona, activar) {
         >
             <div class="acciones-dialogo">
                 <BotonMarca variante="contorno" @click="confirmacionAbierta = false">Cancelar</BotonMarca>
-                <BotonMarca variante="peligro" @click="cambiarEstado(aDesactivar, false)">Desactivar</BotonMarca>
+                <BotonMarca variante="peligro" :cargando="cambiando" @click="cambiarEstado(aDesactivar, false)">Desactivar</BotonMarca>
+            </div>
+        </DialogoMarca>
+
+        <DialogoMarca
+            v-model="rolAbierto"
+            :titulo="aCambiarRol?.es_admin_principal ? 'Quitar rol de principal' : 'Hacer administrador principal'"
+            :descripcion="
+                aCambiarRol?.es_admin_principal
+                    ? `${aCambiarRol?.name} dejará de ver todo el programa y quedará como administrador de su campus.`
+                    : `${aCambiarRol?.name} verá todo el programa: todos los campus, y podrá crear y desactivar administradores.`
+            "
+        >
+            <div class="acciones-dialogo">
+                <BotonMarca variante="contorno" @click="rolAbierto = false">Cancelar</BotonMarca>
+                <BotonMarca :cargando="cambiando" @click="cambiarRol(aCambiarRol)">
+                    {{ aCambiarRol?.es_admin_principal ? "Quitar principal" : "Hacer principal" }}
+                </BotonMarca>
             </div>
         </DialogoMarca>
     </div>

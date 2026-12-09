@@ -3,6 +3,8 @@ import { computed, onBeforeUnmount, ref } from "vue";
 import { router } from "@inertiajs/vue3";
 import BandaMarca from "@/components/magnus/BandaMarca.vue";
 import EstadoVacio from "@/components/magnus/EstadoVacio.vue";
+import ExportarBotones from "@/components/magnus/ExportarBotones.vue";
+import GraficaPanel from "@/components/magnus/GraficaPanel.vue";
 
 const props = defineProps({ tutores: Object, estudiantes: Object, filtros: Object });
 const tutorAbierto = ref(null);
@@ -70,10 +72,18 @@ const iniciales = (name) => name.split(/\s+/).slice(0, 2).map((parte) => parte[0
                 <span class="mt-2 flex flex-wrap gap-2"><span v-for="materia in tutor.materias" :key="materia.id" class="inline-flex max-w-full flex-wrap items-baseline gap-1 rounded-full border border-input bg-card px-2 py-1 text-xs text-foreground"><small class="text-[10px] text-muted-foreground">{{ materia.codigo }}</small><span class="break-words">{{ materia.nombre }}</span></span></span>
               </span>
             </button>
-            <div v-if="tutorAbierto === tutor.id" class="ml-14 mt-2 rounded-lg bg-muted/40 p-4 text-sm">
+            <div v-if="tutorAbierto === tutor.id" class="mt-2 rounded-lg bg-muted/40 p-4 text-sm sm:ml-14">
               <p v-if="cargando[tutor.id]">Cargando tutorías…</p>
               <div v-else-if="errorDetalle[tutor.id]" class="space-y-2"><p role="alert">{{ errorDetalle[tutor.id] }}</p><button class="boton-marca btn-contorno" @click="cargarDetalle(tutor.id)">Reintentar</button></div>
               <template v-else-if="detalle[tutor.id]"><p><strong>Tutorías completadas:</strong> {{ detalle[tutor.id].completadas }}</p><p><strong>Horas:</strong> {{ detalle[tutor.id].horas }}</p><p><strong>Última:</strong> {{ fecha(detalle[tutor.id].ultima_completada) }}</p>
+                <div class="mt-3"><ExportarBotones tipo="tutor" :usuario-id="tutor.id" :filtros="{}" /></div>
+                <div class="mt-4 grid gap-4 xl:grid-cols-2">
+                  <GraficaPanel titulo="Completadas por clase" :aria-label="`Tutorías completadas por clase de ${tutor.name}`" tipo="horizontal" :datos="(detalle[tutor.id].por_clase ?? []).map((fila) => ({ nombre: fila.materia.nombre, total: fila.completadas }))" />
+                  <GraficaPanel titulo="Completadas por mes · últimos 6 meses" :aria-label="`Tutorías completadas por mes de ${tutor.name}`" tipo="barra" :datos="detalle[tutor.id].por_mes ?? []" />
+                  <GraficaPanel titulo="Realizadas, canceladas y rechazadas" :aria-label="`Resultados de tutorías de ${tutor.name}`" tipo="dona" :datos="detalle[tutor.id].por_resultado ?? []">
+                    <dl class="flex flex-wrap gap-4"><div v-for="resultado in detalle[tutor.id].por_resultado ?? []" :key="resultado.nombre"><dt class="text-sm text-muted-foreground">{{ resultado.nombre }}</dt><dd class="text-lg font-bold">{{ resultado.total }}</dd></div></dl>
+                  </GraficaPanel>
+                </div>
                 <ul v-if="detalle[tutor.id].por_clase.length" class="mt-3 space-y-1"><li v-for="fila in detalle[tutor.id].por_clase" :key="fila.materia.id">{{ fila.materia.codigo }} · {{ fila.materia.nombre }}: {{ fila.completadas }}</li></ul>
               </template>
             </div>

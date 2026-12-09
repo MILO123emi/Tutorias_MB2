@@ -5,6 +5,8 @@
 
     @if ($tipo === 'RECUPERAR_PASS')
         <p>Use este código para restablecer su contraseña:</p>
+    @elseif ($tipo === 'REVALIDAR_CORREO')
+        <p>Use este código para confirmar su correo, como cada año:</p>
     @else
         <p>Use este código para verificar su correo:</p>
     @endif

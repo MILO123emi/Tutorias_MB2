@@ -17,6 +17,7 @@ class MateriaResource extends JsonResource
             'codigo' => $this->codigo,
             'nombre' => $this->nombre,
             'carrera_id' => $this->carrera_id,
+            'carrera' => $this->carrera ? ['id' => $this->carrera->id, 'nombre' => $this->carrera->nombre] : null,
         ];
     }
 }

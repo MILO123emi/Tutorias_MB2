@@ -6,9 +6,12 @@ import EmptyState from "../../components/EmptyState.vue";
 import MotivoDialog from "../../components/MotivoDialog.vue";
 
 const props = defineProps({ postulaciones: Object });
+const lista = useFiltrosLista({ ordenPorDefecto: "asc" });
+const procesando = ref(null);
 const dialogo = ref(false);
 const seleccionada = ref(null);
-const aprobar = (id) => router.post(`/admin/postulaciones/${id}/aprobar`);
+const aprobar = (id) =>
+  router.post(`/admin/postulaciones/${id}/aprobar`, {}, { preserveScroll: true, onStart: () => (procesando.value = id), onFinish: () => (procesando.value = null) });
 const abrirRechazo = (item) => {
   seleccionada.value = item;
   dialogo.value = true;
@@ -27,6 +30,8 @@ import BotonMarca from "@/components/magnus/BotonMarca.vue";
 import ListaAnimada from "@/components/magnus/ListaAnimada.vue";
 import CargaLista from "@/components/magnus/CargaLista.vue";
 import PaginacionPanel from "@/components/PaginacionPanel.vue";
+import FiltroLista from "@/components/magnus/FiltroLista.vue";
+import { useFiltrosLista } from "@/composables/useFiltrosLista";
 </script>
 
 <template>
@@ -37,6 +42,16 @@ import PaginacionPanel from "@/components/PaginacionPanel.vue";
       back="/admin"
     />
     <section class="contenedor pagina pt-6">
+      <FiltroLista
+        :buscar="lista.buscar.value"
+        :orden="lista.orden.value"
+        etiqueta="Buscar postulaciones"
+        placeholder="Buscar por nombre o correo"
+        :opciones="[{ title: 'Más antiguos', value: 'asc' }, { title: 'Más recientes', value: 'desc' }]"
+        @buscar="lista.alEscribir"
+        @orden="lista.alOrdenar"
+        :desde="lista.desde.value" :hasta="lista.hasta.value" @fechas="lista.alFechas"
+      />
       <CargaLista>
         <ListaAnimada tag="section" class="grilla" aria-label="Postulaciones pendientes">
           <article
@@ -69,10 +84,10 @@ import PaginacionPanel from "@/components/PaginacionPanel.vue";
               </div>
             </section>
             <div class="mt-auto flex flex-wrap pt-1" style="gap: 8px">
-              <BotonMarca class="boton-marca btn-primario flex-1" @click="aprobar(p.id)"
+              <BotonMarca class="flex-1" :cargando="procesando === p.id" @click="aprobar(p.id)"
                 >Aprobar</BotonMarca
               >
-              <BotonMarca class="boton-marca btn-peligro flex-1" @click="abrirRechazo(p)"
+              <BotonMarca variante="peligro" class="flex-1" @click="abrirRechazo(p)"
                 >Rechazar</BotonMarca
               >
             </div>
@@ -83,7 +98,7 @@ import PaginacionPanel from "@/components/PaginacionPanel.vue";
         <EmptyState
           v-if="!postulaciones?.data?.length"
           mascota="pulgar"
-          texto="No hay postulaciones pendientes."
+          :texto="lista.hayFiltros() ? 'No hay postulaciones con esa búsqueda.' : 'No hay postulaciones pendientes.'"
         />
       </CargaLista>
     </section>

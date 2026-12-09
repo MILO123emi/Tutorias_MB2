@@ -16,7 +16,7 @@ class SugerenciaController extends Controller
     // GET /api/v1/sugerencias  (lo que envió el usuario, con su estado y respuesta)
     public function index(Request $request, SugerenciaService $buzon): AnonymousResourceCollection
     {
-        return SugerenciaResource::collection($buzon->misSugerencias($request->user()));
+        return SugerenciaResource::collection($buzon->misSugerencias($request->user(), $request->only(['buscar', 'orden', 'desde', 'hasta'])));
     }
 
     // POST /api/v1/sugerencias

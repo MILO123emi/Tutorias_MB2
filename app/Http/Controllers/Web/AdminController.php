@@ -29,6 +29,7 @@ use App\Services\AdminResumenService;
 use App\Services\CitacionService;
 use App\Services\ConsultaAdminService;
 use App\Services\EdicionPerfilService;
+use App\Services\Listado;
 use App\Services\PerfilService;
 use App\Services\PostulacionService;
 use App\Services\ProgramaAdminService;
@@ -46,12 +47,12 @@ class AdminController extends Controller
         $campusId = $request->user()->campus_id;
         $data = $service->resumen($request->user());
 
-        return Inertia::render('admin/ResumenView', ['fecha' => $data['fecha'], 'contadores' => $data['contadores'], 'tutorias' => TutoriaResource::collection($data['tutorias_hoy']), 'graficas' => $service->graficas($request->user(), $campusId), 'campusId' => $campusId]);
+        return Inertia::render('admin/ResumenView', ['fecha' => $data['fecha'], 'contadores' => $data['contadores'], 'tutorias' => TutoriaResource::collection($data['tutorias_hoy']), 'graficas' => $service->graficas($request->user(), $campusId, Listado::buscar($request->query('facultad'))), 'campusId' => $campusId]);
     }
 
     public function postulaciones(Request $request, PostulacionService $service): InertiaResponse
     {
-        $data = PerfilTutorResource::collection($service->pendientes($request->user()));
+        $data = PerfilTutorResource::collection($service->pendientes($request->user(), Listado::desde($request)));
         $data->collection->each->conPostulante();
 
         return Inertia::render('admin/PostulacionesView', ['postulaciones' => $data]);
@@ -81,7 +82,7 @@ class AdminController extends Controller
 
     public function fotos(Request $request, PerfilService $service): InertiaResponse
     {
-        $data = SolicitudFotoResource::collection($service->fotosPendientes($request->user()));
+        $data = SolicitudFotoResource::collection($service->fotosPendientes($request->user(), Listado::desde($request)));
         $data->collection->each->conUsuario();
 
         return Inertia::render('admin/FotosView', ['fotos' => $data]);
@@ -192,11 +193,11 @@ class AdminController extends Controller
         $campusId = $datos['campus_id'] ?? $usuario->campus_id ?? Campus::where('nombre', 'San Isidro')->value('id');
 
         return Inertia::render('admin/ProgramaView', [
-            'programa' => $resumen->graficasPrograma($usuario),
+            'programa' => $resumen->graficasPrograma($usuario, null, Listado::buscar($request->query('facultad'))),
             'comparacion' => $programa->comparacion(),
             'campus' => Campus::orderBy('nombre')->get(['id', 'nombre']),
             'campusId' => (int) $campusId,
-            'graficasCampus' => $resumen->graficasPrograma($usuario, (int) $campusId),
+            'graficasCampus' => $resumen->graficasPrograma($usuario, (int) $campusId, Listado::buscar($request->query('facultad'))),
         ]);
     }
 }

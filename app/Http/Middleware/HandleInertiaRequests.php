@@ -54,7 +54,12 @@ class HandleInertiaRequests extends Middleware
             'avisosPendientes' => fn () => ($usuario = $request->user()) && $usuario->rol === 'ESTUDIANTE'
                 ? $usuario->unreadNotifications()->count() + Citacion::where('user_id', $usuario->id)->whereNull('enterado_at')->count()
                 : 0,
-            'flash' => ['ok' => fn () => $request->session()->get('ok')],
+            'flash' => [
+                'ok' => fn () => $request->session()->get('ok'),
+                'aviso' => fn () => $request->session()->get('aviso'),
+                'importacion' => fn () => $request->session()->get('importacion'),
+            ],
+            'apkVersion' => config('tutorias.apk_version'),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

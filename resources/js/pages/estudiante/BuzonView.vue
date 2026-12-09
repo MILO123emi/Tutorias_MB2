@@ -1,4 +1,5 @@
 <script setup>
+import NotaFormulario from "@/components/magnus/NotaFormulario.vue";
 import { computed, onMounted } from "vue";
 import { useForm } from "@inertiajs/vue3";
 import BandaMarca from "@/components/magnus/BandaMarca.vue";
@@ -8,8 +9,12 @@ import SelectMarca from "@/components/magnus/SelectMarca.vue";
 import EmptyState from "@/components/EmptyState.vue";
 import PaginacionPanel from "@/components/PaginacionPanel.vue";
 import { CATEGORIAS, ESTADOS, nombreCategoria } from "@/lib/buzon";
+import FiltroLista from "@/components/magnus/FiltroLista.vue";
+import { useFiltrosLista } from "@/composables/useFiltrosLista";
 
 const props = defineProps({ sugerencias: Object, tutorias: Array, limite: Number });
+
+const lista = useFiltrosLista({ ordenPorDefecto: "desc" });
 
 const tipos = [
   { value: "SUGERENCIA", title: "Sugerencia" },
@@ -45,6 +50,7 @@ const fecha = (iso) => new Date(iso).toLocaleDateString("es-HN", { timeZone: "Am
   <BandaMarca title="Buzón de sugerencias" subtitle="Cuéntenos qué mejorar o qué salió mal. La administración de su campus le responderá." />
   <section class="contenedor pagina grid gap-6 pt-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
     <form class="tarjeta grid h-fit gap-4 p-5" aria-labelledby="titulo-nuevo" @submit.prevent="enviar" data-enter>
+      <NotaFormulario />
       <h2 id="titulo-nuevo" class="titulo-seccion">Nuevo envío</h2>
       <fieldset class="grid gap-2">
         <legend class="mb-2 text-sm font-semibold">Tipo</legend>
@@ -54,7 +60,7 @@ const fecha = (iso) => new Date(iso).toLocaleDateString("es-HN", { timeZone: "Am
           </BotonMarca>
         </div>
       </fieldset>
-      <SelectMarca v-model="form.categoria" label="Categoría" :items="CATEGORIAS" :error-messages="form.errors.categoria" />
+      <SelectMarca required v-model="form.categoria" label="Categoría" :items="CATEGORIAS" :error-messages="form.errors.categoria" />
       <CampoMarca v-model="form.asunto" label="Asunto" maxlength="120" required :error-messages="form.errors.asunto" hint="Un título corto, de 5 a 120 caracteres." />
       <CampoMarca
         v-model="form.descripcion"
@@ -79,11 +85,20 @@ const fecha = (iso) => new Date(iso).toLocaleDateString("es-HN", { timeZone: "Am
       />
       <p v-if="form.errors.general" role="alert" class="campo-error">{{ form.errors.general }}</p>
       <p v-else-if="enLimite" class="info-suave">Tiene {{ limite }} envíos sin responder. Espere una respuesta antes de enviar otro.</p>
-      <BotonMarca type="submit" :disabled="form.processing || enLimite">{{ form.processing ? "Enviando…" : "Enviar" }}</BotonMarca>
+      <BotonMarca type="submit" :cargando="form.processing" :disabled="enLimite || undefined">{{ form.processing ? "Enviando…" : "Enviar" }}</BotonMarca>
     </form>
 
     <section aria-labelledby="titulo-envios" class="min-w-0">
       <h2 id="titulo-envios" class="titulo-seccion mb-4">Mis envíos</h2>
+      <FiltroLista
+        :buscar="lista.buscar.value"
+        :orden="lista.orden.value"
+        etiqueta="Buscar en mis envíos"
+        placeholder="Buscar por asunto o texto"
+        @buscar="lista.alEscribir"
+        @orden="lista.alOrdenar"
+        :desde="lista.desde.value" :hasta="lista.hasta.value" @fechas="lista.alFechas"
+      />
       <div v-if="sugerencias.data.length" class="grid gap-4">
         <article v-for="s in sugerencias.data" :key="s.id" class="tarjeta min-w-0 p-5" data-enter>
           <div class="flex flex-wrap items-center gap-2">
@@ -100,7 +115,7 @@ const fecha = (iso) => new Date(iso).toLocaleDateString("es-HN", { timeZone: "Am
           </div>
         </article>
       </div>
-      <EmptyState v-else mascota="libros" texto="Todavía no ha enviado sugerencias ni quejas." />
+      <EmptyState v-else mascota="libros" :texto="lista.hayFiltros() ? 'No se encontraron envíos con esa búsqueda.' : 'Todavía no ha enviado sugerencias ni quejas.'" />
       <PaginacionPanel :links="sugerencias.meta?.links" />
     </section>
   </section>

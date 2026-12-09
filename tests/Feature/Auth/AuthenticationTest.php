@@ -71,10 +71,13 @@ test('users are rate limited', function () {
 
     RateLimiter::increment(md5('login'.implode('|', [$user->email, '127.0.0.1'])), amount: 5);
 
-    $response = $this->post(route('login.store'), [
+    $response = $this->from(route('login'))->post(route('login.store'), [
         'email' => $user->email,
         'password' => 'wrong-password',
     ]);
 
-    $response->assertTooManyRequests();
+    // El usuario ve el aviso de espera en el formulario, no una página de error.
+    $response->assertRedirect(route('login'));
+    $response->assertSessionHasErrors(['email' => 'Demasiados intentos. Espere 60 segundos e intente de nuevo.']);
+    $this->assertGuest();
 });

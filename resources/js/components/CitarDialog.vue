@@ -1,4 +1,5 @@
 <script setup>
+import NotaFormulario from "@/components/magnus/NotaFormulario.vue";
 import { watch } from "vue";
 import { useForm } from "@inertiajs/vue3";
 import BotonMarca from "@/components/magnus/BotonMarca.vue";
@@ -57,7 +58,8 @@ const enviar = () =>
     @update:model-value="emit('update:modelValue', $event)"
   >
     <form class="grid gap-4" @submit.prevent="enviar">
-      <CampoMarca
+      <NotaFormulario />
+      <CampoMarca required
         v-model="form.mensaje"
         textarea
         label="Mensaje"

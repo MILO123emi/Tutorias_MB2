@@ -28,7 +28,7 @@ class EnviarCodigoRegistroRequest extends FormRequest
                 'bail',
                 'required',
                 'string',
-                'email',
+                config('magnus.validar_dns_correo') ? 'email:rfc,dns' : 'email:rfc',
                 'max:255',
                 function (string $attribute, mixed $value, Closure $fail) {
                     $dominio = Str::lower(config('tutorias.dominio'));
@@ -46,7 +46,7 @@ class EnviarCodigoRegistroRequest extends FormRequest
     {
         return [
             'correo.required' => 'El correo es obligatorio.',
-            'correo.email' => 'El correo no tiene un formato válido.',
+            'correo.email' => 'No encontramos el dominio de este correo. Revise que esté bien escrito.',
             'correo.unique' => 'Este correo ya tiene una cuenta.',
         ];
     }

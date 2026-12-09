@@ -3,6 +3,7 @@
 use App\Http\Middleware\CabecerasSeguridad;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureAdminPrincipal;
+use App\Http\Middleware\EnsureCorreoVigente;
 use App\Http\Middleware\EnsureCuentaActiva;
 use App\Http\Middleware\EnsureCuentaAprobada;
 use App\Http\Middleware\EnsureEstudiante;
@@ -42,6 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'estudiante' => EnsureEstudiante::class,
             'cuenta.activa' => EnsureCuentaActiva::class,
             'cuenta.aprobada' => EnsureCuentaAprobada::class,
+            'correo.vigente' => EnsureCorreoVigente::class,
             'validador' => EnsureValidador::class,
             'admin.principal' => EnsureAdminPrincipal::class,
             'tutor' => EnsureTutor::class,
@@ -59,9 +61,18 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(fn (NotFoundHttpException $e, Request $request) => $request->is('api/*')
             ? response()->json(['message' => 'No encontramos lo que buscaba.'], 404)
             : null);
-        $exceptions->render(fn (ThrottleRequestsException $e, Request $request) => $request->is('api/*')
-            ? response()->json(['message' => 'Demasiados intentos. Espere un momento.'], 429, $e->getHeaders())
-            : null);
+        $exceptions->render(function (ThrottleRequestsException $e, Request $request) {
+            if ($request->is('api/*')) {
+                return response()->json(['message' => 'Demasiados intentos. Espere un momento.'], 429, $e->getHeaders());
+            }
+            // En la web el usuario tiene que ver el aviso en el mismo formulario.
+            $segundos = (int) ($e->getHeaders()['Retry-After'] ?? 60);
+            $mensaje = "Demasiados intentos. Espere {$segundos} segundos e intente de nuevo.";
+
+            return $request->has('email')
+                ? back()->withInput($request->except('password'))->withErrors(['email' => $mensaje])
+                : back()->with('aviso', $mensaje);
+        });
         // Los 403 con mensaje propio (cuenta suspendida, rol) se conservan.
         $exceptions->render(fn (AccessDeniedHttpException $e, Request $request) => $request->is('api/*')
             ? response()->json(['message' => $e->getMessage() === 'This action is unauthorized.' || $e->getMessage() === ''

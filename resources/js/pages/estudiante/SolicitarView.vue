@@ -1,4 +1,5 @@
 <script setup>
+import NotaFormulario from "@/components/magnus/NotaFormulario.vue";
 import { fechaLarga } from "@/lib/fechas";
 import { reactive, ref } from "vue";
 import { router } from "@inertiajs/vue3";
@@ -88,8 +89,9 @@ import SelectMarca from "@/components/magnus/SelectMarca.vue";
     <BandaMarca title="Solicitar tutoría" subtitle="Cuéntenos qué necesita repasar." back corto />
     <div class="contenedor contenido-flotante solicitud-grid">
       <form class="tarjeta space-y-6 p-6" data-enter @submit.prevent="enviar">
+      <NotaFormulario />
         <p class="marca-ceja text-primary">01 · Prepare su tutoría</p>
-        <SelectMarca
+        <SelectMarca required
           v-model="form.materia"
           label="Materia"
           :items="materias"
@@ -98,7 +100,7 @@ import SelectMarca from "@/components/magnus/SelectMarca.vue";
           placeholder="Seleccione la materia"
           :error-messages="errores.materia"
           @update:model-value="errores.materia = ''"
-        /><CampoMarca
+        /><CampoMarca required
           v-model="form.tema"
           label="Tema"
           placeholder="Derivadas implícitas"
@@ -112,7 +114,7 @@ import SelectMarca from "@/components/magnus/SelectMarca.vue";
           rows="5"
           :error-messages="errores.descripcion"
           @update:model-value="errores.descripcion = ''"
-        /><BotonMarca type="submit" class="w-full" :disabled="enviando">{{
+        /><BotonMarca type="submit" class="w-full" :cargando="enviando">{{
           enviando ? "Enviando solicitud…" : "Confirmar solicitud"
         }}</BotonMarca>
       </form>

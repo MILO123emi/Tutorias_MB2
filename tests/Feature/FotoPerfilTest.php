@@ -25,7 +25,7 @@ test('si ya tiene foto, la nueva queda pendiente de aprobación', function () {
 
     $this->postJson('/api/v1/perfil/foto', [
         'foto' => UploadedFile::fake()->image('nueva.jpg'),
-    ])->assertStatus(202);
+    ])->assertStatus(202)->assertJsonPath('solicitud.estado', 'PENDIENTE');
 
     $this->assertDatabaseHas('solicitudes_foto', [
         'user_id' => $usuario->id,

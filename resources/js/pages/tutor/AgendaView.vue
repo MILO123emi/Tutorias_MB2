@@ -1,10 +1,14 @@
 <script setup>
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { router } from "@inertiajs/vue3";
 import BandaMarca from "@/components/magnus/BandaMarca.vue";
 import TutoriaCard from "../../components/TutoriaCard.vue";
 import EmptyState from "../../components/EmptyState.vue";
 import MotivoDialog from "../../components/MotivoDialog.vue";
+import FiltroLista from "@/components/magnus/FiltroLista.vue";
+import PaginacionPanel from "@/components/PaginacionPanel.vue";
+import { useFiltrosLista } from "@/composables/useFiltrosLista";
+import { mensajeError } from "@/lib/errores";
 
 const props = defineProps({ tutorias: Object, tipo: String });
 const tab = computed(() => props.tipo || "hoy");
@@ -21,6 +25,9 @@ const tutorias = computed(() =>
   })),
 );
 const lista = computed(() => tutorias.value);
+// El orden de fábrica: el historial, de lo más reciente; lo demás, lo más próximo primero.
+const filtros = useFiltrosLista({ ordenPorDefecto: () => (props.tipo === "historial" ? "desc" : "asc") });
+watch(tab, () => filtros.reiniciar());
 const cambiarTab = (tipo) =>
   router.get("/tutor/agenda", { tipo }, { preserveState: true, preserveScroll: true });
 const resumen = computed(() => {
@@ -61,7 +68,7 @@ const confirmar = (motivo) => {
     {
       preserveScroll: true,
       onError: (errors) => {
-        snack.value = { abierto: true, texto: errors.general || "No se pudo completar la acción." };
+        snack.value = { abierto: true, texto: mensajeError(errors, "No se pudo completar la acción.") };
       },
     },
   );
@@ -75,7 +82,7 @@ const confirmarAsistencia = (tutoria) =>
       onError: (errors) => {
         snack.value = {
           abierto: true,
-          texto: errors.general || "No se pudo confirmar la asistencia.",
+          texto: mensajeError(errors, "No se pudo confirmar la asistencia."),
         };
       },
     },
@@ -104,7 +111,22 @@ import CargaLista from "@/components/magnus/CargaLista.vue";
     </BandaMarca>
 
     <div class="contenedor pagina">
-      <p v-if="resumen" class="text-sm text-muted-foreground mt-4 mb-3">{{ resumen }}</p>
+      <FiltroLista
+        class="mt-4"
+        :buscar="filtros.buscar.value"
+        :orden="filtros.orden.value"
+        etiqueta="Buscar tutorías"
+        placeholder="Buscar por estudiante o clase"
+        :opciones="
+          tab === 'historial'
+            ? [{ title: 'Más recientes', value: 'desc' }, { title: 'Más antiguas', value: 'asc' }]
+            : [{ title: 'Más próximas', value: 'asc' }, { title: 'Más lejanas', value: 'desc' }]
+        "
+        @buscar="filtros.alEscribir"
+        @orden="filtros.alOrdenar"
+        :desde="filtros.desde.value" :hasta="filtros.hasta.value" @fechas="filtros.alFechas"
+      />
+      <p v-if="resumen" class="text-sm text-muted-foreground mb-3">{{ resumen }}</p>
       <CargaLista>
         <ListaAnimada v-if="lista.length" tag="div" class="agenda-timeline mt-6">
           <TutoriaCard
@@ -124,13 +146,16 @@ import CargaLista from "@/components/magnus/CargaLista.vue";
           :mascota="tab === 'historial' ? 'libros' : 'feliz'"
           v-if="!lista.length"
           :texto="
-            tab === 'hoy'
+            filtros.hayFiltros()
+              ? 'No se encontraron tutorías con esa búsqueda.'
+              : tab === 'hoy'
               ? 'No tiene tutorías para hoy.'
               : tab === 'proximas'
                 ? 'No tiene tutorías próximas.'
                 : 'Todavía no tiene tutorías en el historial.'
           "
         />
+        <PaginacionPanel :links="props.tutorias?.meta?.links" />
       </CargaLista>
     </div>
 

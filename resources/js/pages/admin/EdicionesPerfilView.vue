@@ -1,4 +1,5 @@
 <script setup>
+import NotaFormulario from "@/components/magnus/NotaFormulario.vue";
 import { nextTick, ref } from "vue";
 import { router, useForm, usePage } from "@inertiajs/vue3";
 import BandaMarca from "@/components/magnus/BandaMarca.vue";
@@ -8,9 +9,13 @@ import DialogoMarca from "@/components/magnus/DialogoMarca.vue";
 import EmptyState from "@/components/EmptyState.vue";
 import PaginacionPanel from "@/components/PaginacionPanel.vue";
 import UserAvatar from "@/components/UserAvatar.vue";
+import FiltroLista from "@/components/magnus/FiltroLista.vue";
+import { useFiltrosLista } from "@/composables/useFiltrosLista";
 
 const props = defineProps({ solicitudes: Object, estado: String, campus: Array, carreras: Array });
 const page = usePage();
+const lista = useFiltrosLista({ ordenPorDefecto: "asc" });
+const aprobando = ref(null);
 const seleccionada = ref(null);
 const form = useForm({ motivo: "" });
 const estados = [
@@ -20,8 +25,11 @@ const estados = [
 ];
 let botonRechazo;
 
+// Al cambiar de pestaña se conservan la búsqueda y el orden.
 function filtrar(estado) {
-  router.get("/admin/ediciones-perfil", { estado }, { preserveScroll: true });
+  const params = Object.fromEntries(new URL(page.url, "http://x").searchParams);
+  delete params.page;
+  router.get("/admin/ediciones-perfil", { ...params, estado }, { preserveScroll: true });
 }
 
 function nombreCampo(campo) {
@@ -35,7 +43,7 @@ function etiqueta(campo, valor) {
 }
 
 function aprobar(id) {
-  router.post(`/admin/ediciones-perfil/${id}/aprobar`, {}, { preserveScroll: true });
+  router.post(`/admin/ediciones-perfil/${id}/aprobar`, {}, { preserveScroll: true, onStart: () => (aprobando.value = id), onFinish: () => (aprobando.value = null) });
 }
 
 function abrir(solicitud, evento) {
@@ -73,6 +81,16 @@ function rechazar() {
       </BotonMarca>
     </nav>
     <p v-if="page.props.errors?.general" role="alert" class="campo-error mb-4">{{ page.props.errors.general }}</p>
+    <FiltroLista
+      :buscar="lista.buscar.value"
+      :orden="lista.orden.value"
+      etiqueta="Buscar ediciones de perfil"
+      placeholder="Buscar por nombre, correo o motivo"
+      :opciones="[{ title: 'Más recientes', value: 'desc' }, { title: 'Más antiguas', value: 'asc' }]"
+      @buscar="lista.alEscribir"
+      @orden="lista.alOrdenar"
+        :desde="lista.desde.value" :hasta="lista.hasta.value" @fechas="lista.alFechas"
+    />
     <section v-if="solicitudes.data.length" class="grilla" aria-label="Solicitudes de edición de perfil">
       <article v-for="solicitud in solicitudes.data" :key="solicitud.id" class="tarjeta min-w-0 p-5" data-enter>
         <div class="flex items-center gap-3">
@@ -94,20 +112,21 @@ function rechazar() {
         <time class="text-xs text-muted-foreground" :datetime="solicitud.created_at">{{ new Date(solicitud.created_at).toLocaleString("es-HN", { timeZone: "America/Tegucigalpa" }) }}</time>
         <p v-if="solicitud.motivo_rechazo" class="mt-2 text-sm"><strong>Motivo del rechazo:</strong> {{ solicitud.motivo_rechazo }}</p>
         <div v-if="estado === 'PENDIENTE'" class="mt-4 flex flex-wrap gap-2">
-          <BotonMarca @click="aprobar(solicitud.id)">Aprobar</BotonMarca>
+          <BotonMarca :cargando="aprobando === solicitud.id" @click="aprobar(solicitud.id)">Aprobar</BotonMarca>
           <BotonMarca variante="peligro" @click="abrir(solicitud, $event)">Rechazar</BotonMarca>
         </div>
       </article>
     </section>
-    <EmptyState v-else mascota="pulgar" :texto="estado === 'PENDIENTE' ? 'No hay ediciones de perfil pendientes.' : 'No hay solicitudes en este estado.'" />
+    <EmptyState v-else mascota="pulgar" :texto="lista.hayFiltros() ? 'No se encontraron solicitudes con esa búsqueda.' : estado === 'PENDIENTE' ? 'No hay ediciones de perfil pendientes.' : 'No hay solicitudes en este estado.'" />
     <PaginacionPanel :links="solicitudes.meta?.links" />
   </section>
   <DialogoMarca :model-value="!!seleccionada" titulo="Rechazar edición de perfil" :descripcion="seleccionada?.usuario.name" @update:model-value="!$event && cerrar()">
     <form class="space-y-4" @submit.prevent="rechazar">
+      <NotaFormulario />
       <CampoMarca v-model="form.motivo" textarea label="Motivo" rows="4" minlength="10" maxlength="500" required :error-messages="form.errors.motivo" hint="Escriba entre 10 y 500 caracteres." />
       <div class="acciones-dialogo">
         <BotonMarca type="button" variante="contorno" @click="cerrar">Volver</BotonMarca>
-        <BotonMarca type="submit" variante="peligro" :disabled="form.processing">Rechazar</BotonMarca>
+        <BotonMarca type="submit" variante="peligro" :cargando="form.processing">Rechazar</BotonMarca>
       </div>
     </form>
   </DialogoMarca>

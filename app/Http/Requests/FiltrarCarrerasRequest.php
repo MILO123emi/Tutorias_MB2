@@ -11,6 +11,9 @@ class FiltrarCarrerasRequest extends FormRequest
     {
         return [
             'buscar' => ['nullable', 'string', 'max:120'],
+            'orden' => ['nullable'],
+            'desde' => ['nullable'],
+            'hasta' => ['nullable'],
             'todas' => ['nullable', 'boolean'],
             'page' => ['sometimes', 'integer', 'min:1'],
         ];

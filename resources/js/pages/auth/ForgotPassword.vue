@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import NotaFormulario from "@/components/magnus/NotaFormulario.vue";
 import { Form, Head } from "@inertiajs/vue3";
 import InputError from "@/components/InputError.vue";
 import TextLink from "@/components/TextLink.vue";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import EtiquetaCampo from "@/components/magnus/EtiquetaCampo.vue";
 import { Spinner } from "@/components/ui/spinner";
 import { login } from "@/routes";
 import { email } from "@/routes/password";
@@ -31,9 +32,10 @@ defineProps<{
 
     <div class="space-y-6">
       <Form v-bind="email.form()" v-slot="{ errors, processing }">
+      <NotaFormulario />
         <div class="grid gap-2">
-          <Label for="email">Correo electrónico</Label>
-          <Input
+          <EtiquetaCampo for="email" required>Correo electrónico</EtiquetaCampo>
+          <Input aria-required="true" required
             id="email"
             type="email"
             name="email"

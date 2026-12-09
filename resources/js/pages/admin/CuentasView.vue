@@ -1,4 +1,5 @@
 <script setup>
+import NotaFormulario from "@/components/magnus/NotaFormulario.vue";
 import { nextTick, ref } from "vue";
 import { router, useForm, usePage } from "@inertiajs/vue3";
 import BandaMarca from "@/components/magnus/BandaMarca.vue";
@@ -11,9 +12,12 @@ import ListaAnimada from "@/components/magnus/ListaAnimada.vue";
 import CargaLista from "@/components/magnus/CargaLista.vue";
 import PaginacionPanel from "@/components/PaginacionPanel.vue";
 import UserAvatar from "@/components/UserAvatar.vue";
+import FiltroLista from "@/components/magnus/FiltroLista.vue";
+import { useFiltrosLista } from "@/composables/useFiltrosLista";
 
 const props = defineProps({ cuentas: Object, estado: String });
 const page = usePage();
+const lista = useFiltrosLista({ ordenPorDefecto: "asc" });
 const estados = [
     { value: "PENDIENTE", title: "Pendientes" },
     { value: "APROBADA", title: "Aprobadas" },
@@ -35,12 +39,11 @@ const fecha = new Intl.DateTimeFormat("es-HN", {
     timeStyle: "short",
     timeZone: "America/Tegucigalpa",
 });
+// Al cambiar de pestaña se conservan la búsqueda y el orden.
 function filtrar(estado) {
-    router.get(
-        "/admin/cuentas",
-        { estado },
-        { preserveScroll: true },
-    );
+    const params = Object.fromEntries(new URL(page.url, "http://x").searchParams);
+    delete params.page;
+    router.get("/admin/cuentas", { ...params, estado }, { preserveScroll: true });
 }
 function aprobar(id) {
     router.post(
@@ -102,6 +105,16 @@ function rechazar() {
             <p v-if="page.props.errors?.general" role="alert" class="campo-error mb-4">
                 {{ page.props.errors.general }}
             </p>
+            <FiltroLista
+                :buscar="lista.buscar.value"
+                :orden="lista.orden.value"
+                etiqueta="Buscar cuentas"
+                placeholder="Buscar por nombre, correo o número de cuenta"
+                :opciones="[{ title: 'Más antiguas', value: 'asc' }, { title: 'Más recientes', value: 'desc' }]"
+                @buscar="lista.alEscribir"
+                @orden="lista.alOrdenar"
+        :desde="lista.desde.value" :hasta="lista.hasta.value" @fechas="lista.alFechas"
+            />
             <CargaLista>
                 <ListaAnimada
                     v-if="cuentas.data.length"
@@ -151,7 +164,7 @@ function rechazar() {
                             </div>
                         </dl>
                         <div v-if="estado === 'PENDIENTE'" class="mt-4 flex flex-wrap gap-2">
-                            <BotonMarca :disabled="aprobando" @click="aprobar(cuenta.id)"
+                            <BotonMarca :cargando="aprobando" @click="aprobar(cuenta.id)"
                                 >Aprobar</BotonMarca
                             >
                             <BotonMarca variante="peligro" @click="abrir(cuenta, $event)"
@@ -164,9 +177,11 @@ function rechazar() {
                     v-else
                     mascota="pulgar"
                     :texto="
-                        estado === 'PENDIENTE'
-                            ? 'No hay cuentas pendientes de su campus.'
-                            : 'No hay cuentas en este estado.'
+                        lista.hayFiltros()
+                            ? 'No se encontraron cuentas con esa búsqueda.'
+                            : estado === 'PENDIENTE'
+                              ? 'No hay cuentas pendientes de su campus.'
+                              : 'No hay cuentas en este estado.'
                     "
                 />
             </CargaLista>
@@ -179,6 +194,7 @@ function rechazar() {
             @update:model-value="!$event && cerrar()"
         >
             <form class="space-y-4" @submit.prevent="rechazar">
+      <NotaFormulario />
                 <SelectMarca
                     v-model="form.categoria_motivo"
                     label="Categoría del motivo"
@@ -200,7 +216,7 @@ function rechazar() {
                     <BotonMarca type="button" variante="contorno" @click="cerrar"
                         >Volver</BotonMarca
                     >
-                    <BotonMarca type="submit" variante="peligro" :disabled="form.processing"
+                    <BotonMarca type="submit" variante="peligro" :cargando="form.processing"
                         >Rechazar cuenta</BotonMarca
                     >
                 </div>

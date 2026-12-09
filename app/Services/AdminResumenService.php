@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Bitacora;
+use App\Models\Carrera;
 use App\Models\PerfilTutor;
 use App\Models\SolicitudFoto;
 use App\Models\Sugerencia;
@@ -15,23 +16,23 @@ use Illuminate\Support\Facades\DB;
 
 class AdminResumenService
 {
-    /** @return array{estados: array<int, array{nombre: string, total: int}>, semanales: array<int, array{semana: string, total: int}>, materias: array<int, array{nombre: string, total: int}>} */
-    public function graficas(User $actor, ?int $campusId = null): array
+    /** @return array{estados: array<int, array{nombre: string, total: int}>, semanales: array<int, array{semana: string, total: int}>, materias: array<int, array{nombre: string, total: int}>, carreras: array<int, array{nombre: string, total: int}>} */
+    public function graficas(User $actor, ?int $campusId = null, ?string $facultad = null): array
     {
         abort_if($actor->campus_id === null, 403, 'Su cuenta no tiene un campus asignado.');
         $campusId = $actor->campus_id;
 
-        return $this->graficasCampus($campusId);
+        return $this->graficasCampus($campusId, $facultad);
     }
 
-    public function graficasPrograma(User $actor, ?int $campusId = null): array
+    public function graficasPrograma(User $actor, ?int $campusId = null, ?string $facultad = null): array
     {
         abort_unless($actor->esAdminPrincipal(), 403);
 
-        return $this->graficasCampus($campusId);
+        return $this->graficasCampus($campusId, $facultad);
     }
 
-    private function graficasCampus(?int $campusId): array
+    private function graficasCampus(?int $campusId, ?string $facultad): array
     {
         $base = Tutoria::query()->when($campusId, fn ($q) => $q->whereHas('estudiante', fn ($u) => $u->where('campus_id', $campusId)));
         $estados = (clone $base)->select('estado', DB::raw('count(*) as total'))->groupBy('estado')->orderBy('estado')->get()
@@ -46,7 +47,17 @@ class AdminResumenService
             ->select('materias.nombre', DB::raw('count(*) as total'))->groupBy('materias.id', 'materias.nombre')
             ->orderByDesc('total')->limit(5)->get()->map(fn ($fila) => ['nombre' => $fila->nombre, 'total' => (int) $fila->total])->all();
 
-        return compact('estados', 'semanales', 'materias');
+        $facultades = Carrera::whereNotNull('facultad')->where('facultad', '<>', '')->distinct()->orderBy('facultad')->pluck('facultad')->all();
+        $facultad = in_array($facultad, $facultades, true) ? $facultad : null;
+        $carreras = (clone $base)->join('users as alumnos', 'alumnos.id', '=', 'tutorias.estudiante_id')
+            ->leftJoin('carreras', 'carreras.id', '=', 'alumnos.carrera_id')
+            ->when($facultad !== null, fn ($q) => $q->where('carreras.facultad', $facultad))
+            ->select(DB::raw("coalesce(carreras.nombre, 'Sin carrera') as nombre"), DB::raw('count(*) as total'))
+            ->groupBy(DB::raw("coalesce(carreras.nombre, 'Sin carrera')"))
+            ->orderByDesc('total')->orderBy('nombre')->get()
+            ->map(fn ($fila) => ['nombre' => $fila->nombre, 'total' => (int) $fila->total])->all();
+
+        return compact('estados', 'semanales', 'materias', 'carreras', 'facultades', 'facultad');
     }
 
     /** @return array{fecha: string, contadores: array<string, int>, tutorias_hoy: Collection<int, Tutoria>} */

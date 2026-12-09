@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Materia;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -39,7 +40,7 @@ class SolicitarPostulacionRequest extends FormRequest
                 'required',
                 'integer',
                 'distinct',
-                Rule::exists('materias', 'id')->where('carrera_id', $this->user()?->carrera_id),
+                Rule::in(Materia::paraCarrera($this->user()?->carrera_id)->pluck('id')->all()),
             ],
             'estado' => ['prohibited'],
             'user_id' => ['prohibited'],
@@ -57,7 +58,7 @@ class SolicitarPostulacionRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'materias.*.exists' => 'Solo puede postularse en materias de su carrera.',
+            'materias.*.in' => 'Solo puede postularse en materias de su carrera o generales.',
         ];
     }
 }

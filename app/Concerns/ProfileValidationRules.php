@@ -42,7 +42,7 @@ trait ProfileValidationRules
         return [
             'required',
             'string',
-            'email',
+            config('magnus.validar_dns_correo') ? 'email:rfc,dns' : 'email:rfc',
             'max:255',
             $userId === null
                 ? Rule::unique(User::class)

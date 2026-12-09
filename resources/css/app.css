@@ -512,6 +512,13 @@ input::-ms-clear {
   min-width: 0;
   width: 100%;
 }
+/* Desde y Hasta van lado a lado desde tablet. */
+@media (min-width: 640px) {
+  .fechas-listado .campo {
+    width: auto;
+    flex: 1 1 12rem;
+  }
+}
 .campo label {
   font-size: 13px;
   font-weight: 800;

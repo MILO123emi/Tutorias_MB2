@@ -1,11 +1,15 @@
 <script setup>
 import BandaMarca from "@/components/magnus/BandaMarca.vue";
+import ExportarBotones from "@/components/magnus/ExportarBotones.vue";
+import FiltroFacultad from "@/components/magnus/FiltroFacultad.vue";
 import GraficaPanel from "@/components/magnus/GraficaPanel.vue";
 import { Link, usePage } from "@inertiajs/vue3";
 import { computed } from "vue";
 
 const props = defineProps({ fecha: String, contadores: Object, tutorias: Object, graficas: Object, campus: Array, campusId: Number });
 const page = usePage();
+// URL no está disponible dentro de la plantilla; se lee aquí.
+const facultadActual = computed(() => new URL(page.url, "http://x").searchParams.get("facultad") || undefined);
 const tituloCampus = computed(() => page.props.auth?.user?.campus?.nombre ? `Campus ${page.props.auth.user.campus.nombre}, de un vistazo` : "Resumen del programa");
 import { GraduationCap, Image, ClipboardList, History, CalendarDays, MessageSquareText, UsersRound } from "@lucide/vue";
 const iconos = [GraduationCap, Image, ClipboardList, History, MessageSquareText];
@@ -28,10 +32,14 @@ import EstadoVacio from "@/components/magnus/EstadoVacio.vue";
       subtitle="Pendientes de revisión y tutorías de hoy."
     />
     <section class="contenedor contenido-flotante pb-12">
+      <div class="flex justify-end pb-3"><ExportarBotones tipo="resumen" :filtros="{ facultad: facultadActual }" /></div>
       <section class="grid gap-4 pb-8 lg:grid-cols-2" aria-label="Gráficas del campus">
         <GraficaPanel titulo="Tutorías por estado" aria-label="Gráfica de dona de tutorías por estado" tipo="dona" :datos="graficas?.estados ?? []" />
         <GraficaPanel titulo="Tutorías por semana · últimas 8 semanas" aria-label="Tutorías por semana en las últimas ocho semanas" tipo="barra" :datos="graficas?.semanales ?? []" />
         <GraficaPanel titulo="5 materias con más tutorías" aria-label="Cinco materias con más tutorías" tipo="horizontal" :datos="graficas?.materias ?? []" />
+        <GraficaPanel titulo="Tutorías por carrera" aria-label="Gráfica de dona de tutorías por carrera del estudiante" tipo="dona" :datos="graficas?.carreras ?? []">
+            <FiltroFacultad :facultades="graficas?.facultades ?? []" :propiedades="['graficas']" />
+          </GraficaPanel>
       </section>
       <section class="kpi-grid" aria-label="Resumen de actividad">
         <SpotlightCard data-enter>

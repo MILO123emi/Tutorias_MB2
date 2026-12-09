@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, Link } from "@inertiajs/vue3";
 import { ref } from "vue";
-import { Search, CalendarDays, GraduationCap, ArrowRight } from "@lucide/vue";
+import { Search, CalendarDays, GraduationCap, ArrowRight, Download } from "@lucide/vue";
 import { dashboard, login } from "@/routes";
 import LogoMagnus from "@/components/LogoMagnus.vue";
 import PalabrasEntrada from "@/components/magnus/PalabrasEntrada.vue";
@@ -19,7 +19,8 @@ useMotion(root);
         ><LogoMagnus :size="42" />Magnus Academy</Link
       >
       <nav class="flex flex-wrap items-center gap-3" aria-label="Acceso">
-        <Link v-if="$page.props.auth.user" :href="dashboard()" class="boton-marca btn-primario"
+        <Link href="/ayuda" class="boton-marca btn-contorno">Ayuda</Link
+        ><Link v-if="$page.props.auth.user" :href="dashboard()" class="boton-marca btn-primario"
           >Mi espacio<ArrowRight :size="18" /></Link
         ><template v-else
           ><Link :href="login()" class="boton-marca btn-contorno">Iniciar sesión</Link
@@ -41,12 +42,17 @@ useMotion(root);
               En <ShinyText>Magnus Academy</ShinyText> usted conecta con estudiantes que le ayudan a
               entender. Elija un tutor, encuentre su horario y aprenda en comunidad.
             </p>
-            <div class="mt-8" data-enter>
+            <div class="mt-8 flex flex-wrap gap-3" data-enter>
               <Link
                 :href="$page.props.auth.user ? dashboard() : login()"
                 class="boton-marca btn-sol"
                 >Encontrar mi tutor<ArrowRight :size="18"
               /></Link>
+              <a href="/descargar-app" class="boton-marca btn-vidrio"
+                ><Download :size="18" />Descargar la app para Android<span v-if="$page.props.apkVersion">
+                  · v{{ $page.props.apkVersion }}</span
+                ></a
+              >
             </div>
           </div>
           <Mascota tipo="feliz" flotar class="welcome-mascota" />

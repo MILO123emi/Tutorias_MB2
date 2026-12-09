@@ -1,4 +1,5 @@
 <script setup>
+import NotaFormulario from "@/components/magnus/NotaFormulario.vue";
 import { reactive, ref } from "vue";
 import { router } from "@inertiajs/vue3";
 import BandaMarca from "@/components/magnus/BandaMarca.vue";
@@ -12,6 +13,9 @@ import CargaLista from "@/components/magnus/CargaLista.vue";
 import EmptyState from "../../components/EmptyState.vue";
 import CitarDialog from "../../components/CitarDialog.vue";
 import PaginacionPanel from "@/components/PaginacionPanel.vue";
+import FiltroLista from "@/components/magnus/FiltroLista.vue";
+import ExportarBotones from "@/components/magnus/ExportarBotones.vue";
+import { useFiltrosLista } from "@/composables/useFiltrosLista";
 
 const props = defineProps({ noRealizadas: Object, resumen: Object, filtros: Object, graficas: Object });
 
@@ -30,17 +34,17 @@ const TIPOS = {
   SIN_CONFIRMAR: ["Sin confirmar", "pill-amarillo"],
 };
 
+const lista = useFiltrosLista({ ordenPorDefecto: "desc" });
+
 const form = reactive({
   grupo: props.filtros?.grupo ?? "",
   revisado: props.filtros?.revisado ?? "",
-  desde: props.filtros?.desde ?? "",
-  hasta: props.filtros?.hasta ?? "",
 });
 
 const filtrar = () =>
   router.get(
     "/admin/no-realizadas",
-    Object.fromEntries(Object.entries(form).filter(([, value]) => value !== "")),
+    { ...Object.fromEntries(Object.entries(form).filter(([, value]) => value !== "")), ...lista.parametros() },
     { preserveState: true, preserveScroll: true },
   );
 
@@ -64,7 +68,9 @@ const titulo = (item) => {
 const responsable = (item) =>
   item.tipo.endsWith("_ESTUDIANTE") ? item.tutoria?.estudiante : item.tutoria?.tutor;
 
-const revisar = (item) => router.post(`/admin/no-realizadas/${item.id}/revisar`, {}, { preserveScroll: true });
+const revisando = ref(null);
+const revisar = (item) =>
+  router.post(`/admin/no-realizadas/${item.id}/revisar`, {}, { preserveScroll: true, onStart: () => (revisando.value = item.id), onFinish: () => (revisando.value = null) });
 
 const dialogo = ref(false);
 const seleccionada = ref(null);
@@ -108,7 +114,20 @@ const abrirCitacion = (item) => {
         </p>
       </div>
 
+<FiltroLista
+        :buscar="lista.buscar.value"
+        :orden="lista.orden.value"
+        etiqueta="Buscar tutorías no realizadas"
+        placeholder="Buscar por tutor, estudiante o clase"
+        :opciones="[{ title: 'Más recientes', value: 'desc' }, { title: 'Más antiguas', value: 'asc' }]"
+        @buscar="lista.alEscribir"
+        @orden="lista.alOrdenar"
+        :desde="lista.desde.value" :hasta="lista.hasta.value" @fechas="lista.alFechas"
+      />
+      <div class="mb-4 flex justify-end"><ExportarBotones tipo="no-realizadas" :filtros="filtros" /></div>
+
       <form class="tarjeta filtros p-5 mb-6" @submit.prevent="filtrar">
+      <NotaFormulario />
         <SelectMarca
           v-model="form.revisado"
           label="Revisión"
@@ -118,8 +137,6 @@ const abrirCitacion = (item) => {
             { title: 'Revisadas', value: '1' },
           ]"
         />
-        <CampoMarca v-model="form.desde" type="date" label="Desde" />
-        <CampoMarca v-model="form.hasta" type="date" label="Hasta" />
         <BotonMarca type="submit" variante="contorno">Filtrar</BotonMarca>
       </form>
 
@@ -153,7 +170,7 @@ const abrirCitacion = (item) => {
               <strong>Motivo para la otra parte:</strong> {{ item.motivo_para_contraparte }}
             </p>
             <div class="flex flex-wrap mt-4" style="gap: 8px">
-              <BotonMarca v-if="!item.revisado" @click="revisar(item)">Marcar revisado</BotonMarca>
+              <BotonMarca v-if="!item.revisado" :cargando="revisando === item.id" @click="revisar(item)">Marcar revisado</BotonMarca>
               <BotonMarca
                 v-if="responsable(item)"
                 variante="contorno"
