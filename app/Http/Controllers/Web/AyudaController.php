@@ -13,8 +13,7 @@ class AyudaController extends Controller
     private const MANUALES = [
         'estudiante' => ['Estudiante', 'manual-estudiante.pdf'],
         'tutor' => ['Tutor', 'manual-tutor.pdf'],
-        'administrador' => ['Administrador', 'manual-administrador.pdf'],
-        'validador' => ['Validador', 'manual-validador.pdf'],
+        // Los manuales de administrador y validador no son públicos: se entregan aparte.
     ];
 
     // GET /ayuda (público)
