@@ -89,8 +89,8 @@ class TutoresPruebaSeeder extends Seeder
             $perfil->total_cumplidas = $total;
             $perfil->save();
 
-            // Tres materias de su carrera, distintas para cada tutor.
-            $materias = Materia::where('carrera_id', $carreraId)
+            // Tres materias de su carrera o generales, distintas para cada tutor.
+            $materias = Materia::paraCarrera($carreraId)
                 ->orderBy('id')
                 ->skip(($i * 3) % 12)
                 ->take(3)

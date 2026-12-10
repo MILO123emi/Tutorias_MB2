@@ -74,7 +74,7 @@ test('la demo carga sobre una base con cuentas demo de otra versión sin repetir
         ->toBe(User::whereNotNull('numero_cuenta')->distinct()->count('numero_cuenta'));
 });
 
-test('la demo trae 10 clases con código y carrera, y las carreras que usa con código, sin las 561 materias reales', function () {
+test('la demo trae 10 clases con código y carrera, y las carreras que usa con código, sin el catálogo real de materias', function () {
     sembrarDemo($this);
 
     expect(Materia::count())->toBe(10)

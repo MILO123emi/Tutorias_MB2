@@ -25,7 +25,7 @@ use RuntimeException;
 /**
  * Datos de demostración: pocos, fijos y repetibles.
  * Uso en una base vacía: php artisan migrate:fresh --seed --seeder=DemoSeeder
- * No carga las 561 materias reales; usa 10 clases de ejemplo con código inventado, cada una
+ * No carga las 101 materias reales; usa 10 clases de ejemplo con código inventado, cada una
  * ligada a una carrera que también recibe un código inventado.
  */
 class DemoSeeder extends Seeder
@@ -200,7 +200,9 @@ class DemoSeeder extends Seeder
             $this->carreras[$carrera->nombre] = $carrera;
         }
         foreach (self::CLASES as $codigo => [$nombre, $carrera]) {
-            $materia = Materia::firstOrNew(['nombre' => $nombre, 'carrera_id' => $this->carreras[$carrera]->id]);
+            // Si el catálogo real ya está cargado, se reutiliza la clase general del mismo nombre.
+            $materia = Materia::where('nombre', $nombre)->whereNull('carrera_id')->first()
+                ?? Materia::firstOrNew(['nombre' => $nombre, 'carrera_id' => $this->carreras[$carrera]->id]);
             $materia->codigo ??= $codigo;
             $materia->save();
             $this->clases[$codigo] = $materia;
