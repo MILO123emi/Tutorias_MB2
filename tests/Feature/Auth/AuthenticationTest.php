@@ -81,3 +81,37 @@ test('users are rate limited', function () {
     $response->assertSessionHasErrors(['email' => 'Demasiados intentos. Espere 60 segundos e intente de nuevo.']);
     $this->assertGuest();
 });
+
+test('al entrar con otro rol no vuelve a una página guardada que ese rol no puede abrir', function () {
+    // Un invitado abre /admin: el middleware auth guarda /admin como url.intended.
+    $this->get(route('admin.resumen'))->assertRedirect(route('login'));
+
+    $estudiante = User::factory()->estudiante()->create();
+
+    $this->post(route('login.store'), [
+        'email' => $estudiante->email,
+        'password' => 'password',
+    ])->assertRedirect(route('dashboard', absolute: false));
+});
+
+test('al entrar con el rol correcto sí vuelve a la página guardada', function () {
+    $this->get(route('admin.resumen'))->assertRedirect(route('login'));
+
+    $admin = User::factory()->admin()->create();
+
+    $this->post(route('login.store'), [
+        'email' => $admin->email,
+        'password' => 'password',
+    ])->assertRedirect(route('admin.resumen'));
+});
+
+test('un validador con /admin/cuentas guardada vuelve a esa página al entrar', function () {
+    $this->get(route('admin.cuentas'))->assertRedirect(route('login'));
+
+    $validador = User::factory()->validador()->create();
+
+    $this->post(route('login.store'), [
+        'email' => $validador->email,
+        'password' => 'password',
+    ])->assertRedirect(route('admin.cuentas'));
+});
